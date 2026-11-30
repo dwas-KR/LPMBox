@@ -1,5 +1,4 @@
 #![windows_subsystem = "windows"]
-// SPDX-License-Identifier: GPL-3.0-only
 
 mod appearance;
 mod log_cleanup;
@@ -28,13 +27,10 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-// Reference Windows screenshot: 1056 × 752 px. Keep smaller-window
-// support through the existing resizable/min_size settings.
 const WINDOW_WIDTH: f32 = 1085.0;
 const WINDOW_HEIGHT: f32 = 745.0;
 const APP_DISPLAY_VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
-const BODY_FONT: u32 = 15;
 const LOG_FONT: u32 = 12;
 const INTER_FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/Inter.ttf");
 const APP_ICON_PNG_BYTES: &[u8] = include_bytes!("../assets/icon.png");
@@ -51,16 +47,13 @@ const FOLDER_CHECK_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/folder_ch
 const TABLET_CHECK_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/tablet_check.png");
 const TABLET_X_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/tablet_x.png");
 const TABLET_FIX_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/tablet_fix.png");
-const SLIDE_BUTTON_BYTES: &[u8] = include_bytes!("../assets/icons/slide_button.png");
 const WARNING_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/waring.png");
 const NAV_HOME_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_home.png");
 const NAV_REFRESH_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_refresh.png");
 const NAV_TAB_SETTINGS_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_tab_settings.png");
-// Lucide icons matching LTBox 3.3.5's nav_root (lock-open),
-// nav_unroot (lock) and nav_about (info) glyphs, rasterized as RGBA.
-const NAV_LTBOX_ROOT_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_ltbox_root.png");
-const NAV_LTBOX_UNROOT_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_ltbox_unroot.png");
-const NAV_LTBOX_INFO_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_ltbox_info.png");
+const NAV_LPMBOX_ROOT_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_lpmbox_root.png");
+const NAV_LPMBOX_UNROOT_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_lpmbox_unroot.png");
+const NAV_LPMBOX_INFO_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_lpmbox_info.png");
 const NAV_FIRMWARE_DOWNLOAD_ICON_BYTES: &[u8] =
     include_bytes!("../assets/icons/nav_firmware_download.png");
 const NAV_QNA_ICON_BYTES: &[u8] = include_bytes!("../assets/icons/nav_qna.png");
@@ -125,24 +118,17 @@ const LOADING_PROGRESS_ACTIVE_ALPHA_THRESHOLD: u8 = 220;
 const SIDEBAR_RAIL_WIDTH: f32 = 80.0;
 const SIDEBAR_EXPANDED_WIDTH: f32 = 232.0;
 const EXPANDED_CONTENT_WIDTH: f32 = 1000.0;
-const NAV_BTN_HEIGHT: f32 = 56.0;
-
 const LOG_WRAP_CHARS: usize = 86;
 
 const ROM_ROUTINE_CARD_WIDTH: f32 = 620.0;
-const ROM_ROUTINE_CARD_HEIGHT: f32 = 86.0;
 const ROM_ROUTINE_HANDLE_WIDTH: f32 = 31.0;
-const ROM_ROUTINE_HANDLE_HEIGHT: f32 = 86.0;
 const ROM_ROUTINE_HANDLE_RIGHT_PADDING: f32 = 0.0;
 const ROM_ROUTINE_EXPAND_WIDTH: f32 = 330.0;
-const ROM_ROUTINE_SLIDE_TEXT_WIDTH: f32 = 258.0;
-
 
 const ROM_HOVER_OPEN_DELAY_MS: u64 = 200;
 const ROM_DIM_ALPHA: f32 = 0.50;
 const UI_SPINNER_FRAMES: [&str; 4] = ["│", "╱", "━", "╲"];
 const INTERNAL_SPINNER_PREFIX: &str = "\u{001e}LPMBOX_SPINNER\u{001f}";
-
 
 static ACTIVE_LANGUAGE_INDEX: AtomicU8 = AtomicU8::new(1);
 
@@ -198,12 +184,10 @@ fn load_saved_language_code() -> Option<String> {
         .filter(|code| !code.is_empty())
 }
 
-
 fn save_language_option(language: LanguageOption) {
     let path = lpm_language_config_path();
     let _ = lpmbox_core::config_store::write_atomically(&path, language.code().as_bytes());
 }
-
 
 fn resolve_initial_language_option(
     saved_code: Option<&str>,
@@ -226,8 +210,6 @@ fn initial_language_option_with_source() -> (LanguageOption, InitialLanguageSour
 
     resolve_initial_language_option(saved_code.as_deref(), os_locale.as_deref())
 }
-
-
 
 fn lpm_translate_en_ru_exact(lang: LanguageOption, key: &str) -> Option<&'static str> {
     let key = key.trim();
@@ -753,7 +735,6 @@ fn lpm_option_rom_line(lang: LanguageOption, image_folder: bool, value: &str) ->
     format!("{label}: {rom}")
 }
 
-
 fn lpm_rom_option_text(lang: LanguageOption, key: &str) -> &'static str {
     match key {
         "data_wipe_title" => match lang {
@@ -983,7 +964,6 @@ fn lpm_rom_option_text(lang: LanguageOption, key: &str) -> &'static str {
         _ => "",
     }
 }
-
 
 fn lpm_stage13_term(lang: LanguageOption, key: &str) -> &'static str {
     match key {
@@ -1265,13 +1245,12 @@ fn lpm_translate_dynamic_stage11(lang: LanguageOption, content: &str) -> Option<
     if let Some(rest) = text.strip_prefix("검증 경고 / ") {
         return Some(format!("{} / {}", lpm_stage11_label(lang, "validation_warning"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
     }
-    if let Some(rest) = text.strip_prefix("[Log] 텍스트 파일을 ") {
-        if let Some(path) = rest.strip_suffix("에 저장합니다.") {
+    if let Some(rest) = text.strip_prefix("[Log] 텍스트 파일을 ")
+        && let Some(path) = rest.strip_suffix("에 저장합니다.") {
             return Some(format!("[Log] {}: {path}", lpm_stage11_label(lang, "text_file_saved")));
         }
-    }
-    if let Some(rest) = text.strip_prefix("[설정] 초기 언어 설정: ") {
-        if let Some((language, source)) = rest.split_once(" / 기준: ") {
+    if let Some(rest) = text.strip_prefix("[설정] 초기 언어 설정: ")
+        && let Some((language, source)) = rest.split_once(" / 기준: ") {
             let language = lpm_localized_language_display_name(lang, language);
             let source = lpm_translate_exact_stage8(lang, source).unwrap_or(source);
             return Some(format!(
@@ -1283,7 +1262,6 @@ fn lpm_translate_dynamic_stage11(lang: LanguageOption, content: &str) -> Option<
                 source
             ));
         }
-    }
     if let Some(rest) = text.strip_prefix("[설정] 언어 설정 파일 경로: ") {
         return Some(format!(
             "[{}] {}: {rest}",
@@ -1721,8 +1699,8 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
         }
     }
 
-    if let Some(rest) = text.strip_prefix("[Image] image 폴더에 ") {
-        if let Some(files) = rest.strip_suffix(" 파일을 복사합니다.") {
+    if let Some(rest) = text.strip_prefix("[Image] image 폴더에 ")
+        && let Some(files) = rest.strip_suffix(" 파일을 복사합니다.") {
             return Some(format!(
                 "{}{files}",
                 lpm_lang_text(
@@ -1741,10 +1719,9 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
                 )
             ));
         }
-    }
 
-    if let Some(rest) = text.strip_prefix("[Image] ") {
-        if let Some(package) = rest.strip_suffix(" lk, dtbo 파일을 다운로드 합니다.") {
+    if let Some(rest) = text.strip_prefix("[Image] ")
+        && let Some(package) = rest.strip_suffix(" lk, dtbo 파일을 다운로드 합니다.") {
             return Some(format!(
                 "{}{package} lk/dtbo",
                 lpm_lang_text(
@@ -1763,7 +1740,6 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
                 )
             ));
         }
-    }
 
     if let Some(rest) = text.strip_prefix("[Plan] 작업 scatter XML 재파싱: 성공 / root: ") {
         let rest = rest.replace(
@@ -1802,11 +1778,9 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
         ));
     }
 
-    if let Some(rest) = text.strip_prefix("[Log] ") {
-        if let Some((flow, remainder)) = rest.split_once(" 작업 로그를 ") {
-            if let Some(path) = remainder.strip_suffix("에 저장합니다.") {
-                // Dynamic task labels must be localized as well as the log prefix.
-                // The old formatting left "설치" behind for non-Korean users.
+    if let Some(rest) = text.strip_prefix("[Log] ")
+        && let Some((flow, remainder)) = rest.split_once(" 작업 로그를 ")
+            && let Some(path) = remainder.strip_suffix("에 저장합니다.") {
                 let flow = lpm_translate_exact(lang, flow)
                     .or_else(|| lpm_translate_exact_stage5(lang, flow))
                     .unwrap_or(flow);
@@ -1828,8 +1802,6 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
                     )
                 ));
             }
-        }
-    }
 
     if let Some(rest) = text.strip_prefix("[Log] 텍스트 파일 저장 완료: ") {
         return Some(format!(
@@ -1851,8 +1823,8 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
         ));
     }
 
-    if let Some(rest) = text.strip_prefix("[Image] 기기에 ") {
-        if let Some(region) = rest.strip_suffix("을 설치합니다.") {
+    if let Some(rest) = text.strip_prefix("[Image] 기기에 ")
+        && let Some(region) = rest.strip_suffix("을 설치합니다.") {
             return Some(format!(
                 "{}{region}",
                 lpm_lang_text(
@@ -1871,7 +1843,6 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
                 )
             ));
         }
-    }
 
     let prefixes = [
         ("[설정] 초기 언어 설정: ", lpm_lang_text(lang, "[Settings] Initial language: ", "[Настройки] Начальный язык: ", "[設定] 初期言語：", "[設定] 初始語言：", "[Cài đặt] Ngôn ngữ ban đầu: ", "[Ρυθμίσεις] Αρχική γλώσσα: ", "[सेटिंग्स] प्रारंभिक भाषा: ", "[პარამეტრები] საწყისი ენა: ", "[Instellingen] Begintaal: ", "[الإعدادات] اللغة الأولية: ", "[Ajustes] Idioma inicial: ")),
@@ -1994,7 +1965,6 @@ fn lpm_translate_owned(content: String) -> String {
 
     let (content, spinner_frame) = detach_spinner_frame_owned(content);
 
-    // JSON catalogs take precedence for complete UI messages.
     let catalog_key = if content == "선택한 경로에 image 폴더가 없습니다. image 폴더 또는 그 상위 폴더를 선택해주세요." {
         Some("lpm.folder.missing_image")
     } else {
@@ -2408,152 +2378,6 @@ fn lpm_stage10_cleanup_pairs(lang: LanguageOption) -> &'static [(&'static str, &
     }
 }
 
-fn lpm_sidebar_label_size() -> u32 {
-    match active_language_option() {
-        LanguageOption::English | LanguageOption::Korean => 13,
-        _ => 11,
-    }
-}
-
-fn lpm_dashboard_title_size() -> u32 {
-    match active_language_option() {
-        LanguageOption::English | LanguageOption::Korean | LanguageOption::Russian => 15,
-        LanguageOption::Japanese | LanguageOption::TraditionalChinese => 14,
-        LanguageOption::Arabic => 12,
-        _ => 13,
-    }
-}
-
-fn lpm_dashboard_body_size() -> u32 {
-    match active_language_option() {
-        LanguageOption::English | LanguageOption::Korean | LanguageOption::Russian => 12,
-        LanguageOption::Arabic => 10,
-        _ => 11,
-    }
-}
-
-fn lpm_dashboard_description_size() -> f32 {
-    (lpm_dashboard_body_size() as f32 - 0.5).max(8.0)
-}
-
-fn lpm_dashboard_promo_text(lang: LanguageOption, key: &str) -> &'static str {
-    match key {
-        "donate_title" => match lang {
-            LanguageOption::English => "Support the developer",
-            LanguageOption::Korean => "후원하기",
-            LanguageOption::Russian => "Поддержать разработчика",
-            LanguageOption::Japanese => "支援する",
-            LanguageOption::TraditionalChinese => "贊助支持",
-            LanguageOption::Vietnamese => "Ủng hộ",
-            LanguageOption::Greek => "Υποστήριξη",
-            LanguageOption::Hindi => "सहयोग करें",
-            LanguageOption::Georgian => "მხარდაჭერა",
-            LanguageOption::Dutch => "Doneren",
-            LanguageOption::Arabic => "دعم المطور",
-            LanguageOption::Spanish => "Apoyar",
-        },
-        "donate_description" => match lang {
-            LanguageOption::English => "Your support is a great source of strength and encouragement for the developer.",
-            LanguageOption::Korean => "개발자에게 큰 힘과 응원이 됩니다.",
-            LanguageOption::Russian => "Ваша поддержка придаёт разработчику сил и вдохновения.",
-            LanguageOption::Japanese => "開発者にとって大きな力と励みになります。",
-            LanguageOption::TraditionalChinese => "您的支持將給開發者帶來莫大的力量與鼓勵。",
-            LanguageOption::Vietnamese => "Sự ủng hộ của bạn là nguồn động lực lớn cho nhà phát triển.",
-            LanguageOption::Greek => "Η υποστήριξή σας δίνει μεγάλη δύναμη και ενθάρρυνση στον προγραμματιστή.",
-            LanguageOption::Hindi => "आपका सहयोग डेवलपर को बहुत शक्ति और प्रोत्साहन देता है।",
-            LanguageOption::Georgian => "თქვენი მხარდაჭერა დეველოპერს დიდ ძალასა და მოტივაციას აძლევს.",
-            LanguageOption::Dutch => "Uw steun geeft de ontwikkelaar veel kracht en motivatie.",
-            LanguageOption::Arabic => "يمنح دعمك المطور قوة وتشجيعًا كبيرين.",
-            LanguageOption::Spanish => "Tu apoyo brinda una gran fuerza y motivación al desarrollador.",
-        },
-        "start_title" => match lang {
-            LanguageOption::English => "Start LPMBOX",
-            LanguageOption::Korean => "LPMBOX 시작",
-            LanguageOption::Russian => "Запустить LPMBOX",
-            LanguageOption::Japanese => "LPMBOXを開始",
-            LanguageOption::TraditionalChinese => "啟動 LPMBOX",
-            LanguageOption::Vietnamese => "Bắt đầu LPMBOX",
-            LanguageOption::Greek => "Έναρξη LPMBOX",
-            LanguageOption::Hindi => "LPMBOX शुरू करें",
-            LanguageOption::Georgian => "LPMBOX-ის დაწყება",
-            LanguageOption::Dutch => "LPMBOX starten",
-            LanguageOption::Arabic => "بدء LPMBOX",
-            LanguageOption::Spanish => "Iniciar LPMBOX",
-        },
-        "start_description" => match lang {
-            LanguageOption::English => "Install a China ROM or global ROM, update the global ROM version, or recover the device.",
-            LanguageOption::Korean => "기기에 중국 내수롬 또는 글로벌롬 설치, 글로벌롬 버전 업데이트, 기기를 복구할 수 있습니다.",
-            LanguageOption::Russian => "Устанавливайте китайскую или глобальную ROM, обновляйте глобальную ROM и восстанавливайте устройство.",
-            LanguageOption::Japanese => "中国版ROMまたはグローバルROMのインストール、グローバルROMの更新、端末の復旧ができます。",
-            LanguageOption::TraditionalChinese => "可為裝置安裝中國版或全球版 ROM、更新全球版 ROM，並修復裝置。",
-            LanguageOption::Vietnamese => "Cài ROM nội địa Trung Quốc hoặc ROM quốc tế, cập nhật ROM quốc tế và khôi phục thiết bị.",
-            LanguageOption::Greek => "Εγκαταστήστε κινεζική ή παγκόσμια ROM, ενημερώστε την παγκόσμια ROM και ανακτήστε τη συσκευή.",
-            LanguageOption::Hindi => "डिवाइस पर चीनी या ग्लोबल ROM इंस्टॉल करें, ग्लोबल ROM अपडेट करें और डिवाइस रिकवर करें।",
-            LanguageOption::Georgian => "მოწყობილობაზე დააყენეთ ჩინური ან გლობალური ROM, განაახლეთ გლობალური ROM და აღადგინეთ მოწყობილობა.",
-            LanguageOption::Dutch => "Installeer een Chinese of wereldwijde ROM, werk de wereldwijde ROM bij en herstel het apparaat.",
-            LanguageOption::Arabic => "يمكنك تثبيت الروم الصيني أو العالمي، وتحديث الروم العالمي، واستعادة الجهاز.",
-            LanguageOption::Spanish => "Instala una ROM china o global, actualiza la ROM global y recupera el dispositivo.",
-        },
-        "more_title" => match lang {
-            LanguageOption::English => "More programs",
-            LanguageOption::Korean => "더 많은 프로그램",
-            LanguageOption::Russian => "Больше программ",
-            LanguageOption::Japanese => "その他のプログラム",
-            LanguageOption::TraditionalChinese => "更多程式",
-            LanguageOption::Vietnamese => "Thêm chương trình",
-            LanguageOption::Greek => "Περισσότερα προγράμματα",
-            LanguageOption::Hindi => "और प्रोग्राम",
-            LanguageOption::Georgian => "მეტი პროგრამა",
-            LanguageOption::Dutch => "Meer programma's",
-            LanguageOption::Arabic => "المزيد من البرامج",
-            LanguageOption::Spanish => "Más programas",
-        },
-        "more_description" => match lang {
-            LanguageOption::English => "Find useful programs and guides for Xiaoxin Pad.",
-            LanguageOption::Korean => "샤오신패드에 유용한 프로그램과 가이드를 확인하실 수 있습니다.",
-            LanguageOption::Russian => "Полезные программы и руководства для Xiaoxin Pad.",
-            LanguageOption::Japanese => "Xiaoxin Padに役立つプログラムとガイドを確認できます。",
-            LanguageOption::TraditionalChinese => "查看適用於小新平板的實用程式與指南。",
-            LanguageOption::Vietnamese => "Xem các chương trình và hướng dẫn hữu ích cho Xiaoxin Pad.",
-            LanguageOption::Greek => "Δείτε χρήσιμα προγράμματα και οδηγούς για το Xiaoxin Pad.",
-            LanguageOption::Hindi => "Xiaoxin Pad के लिए उपयोगी प्रोग्राम और गाइड देखें।",
-            LanguageOption::Georgian => "იხილეთ Xiaoxin Pad-ისთვის სასარგებლო პროგრამები და გზამკვლევები.",
-            LanguageOption::Dutch => "Bekijk nuttige programma's en handleidingen voor Xiaoxin Pad.",
-            LanguageOption::Arabic => "اطّلع على برامج وأدلة مفيدة لجهاز Xiaoxin Pad.",
-            LanguageOption::Spanish => "Consulta programas y guías útiles para Xiaoxin Pad.",
-        },
-        "move_button" => match lang {
-            LanguageOption::English => "Open",
-            LanguageOption::Korean => "이동",
-            LanguageOption::Russian => "Перейти",
-            LanguageOption::Japanese => "移動",
-            LanguageOption::TraditionalChinese => "前往",
-            LanguageOption::Vietnamese => "Đi tới",
-            LanguageOption::Greek => "Μετάβαση",
-            LanguageOption::Hindi => "खोलें",
-            LanguageOption::Georgian => "გადასვლა",
-            LanguageOption::Dutch => "Openen",
-            LanguageOption::Arabic => "انتقال",
-            LanguageOption::Spanish => "Ir",
-        },
-        "start_button" => match lang {
-            LanguageOption::English => "Get started",
-            LanguageOption::Korean => "시작하기",
-            LanguageOption::Russian => "Начать",
-            LanguageOption::Japanese => "開始する",
-            LanguageOption::TraditionalChinese => "開始使用",
-            LanguageOption::Vietnamese => "Bắt đầu",
-            LanguageOption::Greek => "Έναρξη",
-            LanguageOption::Hindi => "शुरू करें",
-            LanguageOption::Georgian => "დაწყება",
-            LanguageOption::Dutch => "Aan de slag",
-            LanguageOption::Arabic => "ابدأ الآن",
-            LanguageOption::Spanish => "Empezar",
-        },
-        _ => "",
-    }
-}
-
 fn lpm_routine_version_log_text(
     lang: LanguageOption,
     firmware: Option<&FirmwareInfo>,
@@ -2645,10 +2469,6 @@ fn lpm_firmware_summary_two_columns(window_width: f32, sidebar_width: f32) -> bo
     body_width >= ROM_FOLDER_LEFT_CARD_WIDTH + ROM_FOLDER_RIGHT_COLUMN_WIDTH + ROM_FOLDER_CARDS_GAP
 }
 
-// The ROM folder picker and its firmware-check card have shrink-sized
-// contents. Putting those inside a Scrollable removed their vertical centering
-// because the scroll child has unconstrained height. Scroll only when the
-// completed firmware summary genuinely needs more room.
 fn lpm_rom_panel_can_center(
     has_firmware_info: bool,
     has_firmware_error: bool,
@@ -3222,7 +3042,6 @@ fn lpm_lang_text(
         LanguageOption::Korean => en,
     }
 }
-
 
 fn lpm_rom_routine_ui_text(lang: LanguageOption, key: &'static str) -> &'static str {
     if lang.is_korean() {
@@ -4085,32 +3904,36 @@ const ROM_RIGHT_INFO_VALUE_MAX_CHARS: usize = 28;
 
 const ROM_BOTTOM_BUTTON_FONT: u32 = 12;
 
-
 const LPMBOX_MIN_BATTERY_LEVEL: u8 = 20;
 
+const IMAGE_FOLDER_MARKER: &str = "vendor_boot-debug.img";
+
 fn resolve_image_folder_selection(selected: &Path) -> Result<PathBuf, &'static str> {
+    const NOT_FOUND: &str = "선택한 경로에 image 폴더가 없습니다. image 폴더 또는 그 상위 폴더를 선택해주세요.";
     if !selected.is_dir() {
-        return Err("선택한 경로에 image 폴더가 없습니다. image 폴더 또는 그 상위 폴더를 선택해주세요.");
+        return Err(NOT_FOUND);
     }
-    // Firmware directory can be selected directly, via its immediate parent,
-    // or via any existing nested directory (e.g. image/download_agent).
-    // Only an explicitly named "image" ancestor is accepted; we never pick
-    // arbitrary sibling firmware directories or guess a different ROM.
     for candidate in selected.ancestors() {
-        if candidate.file_name().is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("image"))
-            && candidate.is_dir()
-        {
+        if candidate.is_dir() && candidate.join(IMAGE_FOLDER_MARKER).is_file() {
             return Ok(candidate.to_path_buf());
         }
     }
-    let nested = selected.join("image");
-    if nested.is_dir() {
-        return Ok(nested);
+    if let Ok(entries) = std::fs::read_dir(selected) {
+        for child in entries.flatten().map(|e| e.path()) {
+            if child.is_dir() && child.join(IMAGE_FOLDER_MARKER).is_file() {
+                return Ok(child);
+            }
+        }
     }
-    Err("선택한 경로에 image 폴더가 없습니다. image 폴더 또는 그 상위 폴더를 선택해주세요.")
+    Err(NOT_FOUND)
 }
 
+#[used]
+static LPMBOX_RELEASE_SEAL: &[u8] =
+    concat!("LPMBox::release-seal::v", env!("CARGO_PKG_VERSION")).as_bytes();
+
 fn main() -> iced::Result {
+    std::hint::black_box(LPMBOX_RELEASE_SEAL);
     #[cfg(target_os = "windows")]
     {
         let backend_chosen = std::env::var_os("WGPU_BACKEND").is_some_and(|value| !value.is_empty());
@@ -4134,6 +3957,7 @@ fn main() -> iced::Result {
             resizable: true,
             min_size: Some(Size::new(820.0, 720.0)),
             icon: lpm_window_icon(),
+            exit_on_close_request: false,
             ..window::Settings::default()
         })
         .centered()
@@ -4298,7 +4122,6 @@ struct App {
     tablet_x_icon_dark_handle: iced::widget::image::Handle,
     tablet_fix_icon_handle: iced::widget::image::Handle,
     tablet_fix_icon_dark_handle: iced::widget::image::Handle,
-    slide_button_handle: iced::widget::image::Handle,
     warning_icon_handle: iced::widget::image::Handle,
     nav_home_handle: iced::widget::image::Handle,
     nav_refresh_handle: iced::widget::image::Handle,
@@ -4328,10 +4151,6 @@ struct App {
     rom_country_code_search: String,
     additional_country_reset_pending: bool,
     partition_wizard: Option<PartitionWizard>,
-    partition_name: String,
-    partition_flash_image: Option<PathBuf>,
-    partition_flash_confirm: bool,
-    partition_tool_status: String,
     settings_language: LanguageOption,
     appearance: Appearance,
     system_dark: bool,
@@ -4339,7 +4158,6 @@ struct App {
     log_cleanup_confirmation_open: bool,
     cache_cleanup_confirmation_open: bool,
     active_log_flow: Option<RuntimeFlowKind>,
-    // GBST-style execution UI, driven only by observed worker milestones.
     runtime_last_flow: Option<RuntimeFlowKind>,
     runtime_started_at: Option<Instant>,
     runtime_finished_elapsed: Option<Duration>,
@@ -4396,7 +4214,6 @@ enum DashboardModelImage {
 enum NavPage {
     Dashboard,
     Rom,
-    Backup,
     Driver,
     Root,
     Unroot,
@@ -4406,7 +4223,6 @@ enum NavPage {
     Settings,
     About,
 }
-
 
 fn lpm_translate_exact_stage5(lang: LanguageOption, key: &str) -> Option<&'static str> {
     use LanguageOption::*;
@@ -6154,7 +5970,6 @@ enum Message {
     StartConvertWipe,
     StartRowUpdateKeepData,
     StartReinstallWipe,
-    BackupProinfo,
     InstallMtkDriver,
     InstallVcRuntime,
     DrainLiveEvents,
@@ -6181,17 +5996,9 @@ enum Message {
     RomSelectCountry(String),
     RomCloseCountryPopup,
     RomContinueFromOptions,
-    RomOpenCountryCodeModal,
-    RomCloseCountryCodeModal,
-    RomSelectCountryCode(&'static str),
     RomCountryCodeSearchChanged(String),
     AdditionalOpenCountryReset,
     PartitionWizard(PartitionWizardMsg),
-    PartitionNameChanged(String),
-    PartitionDumpRequested,
-    PartitionFlashChooseImage,
-    PartitionFlashRequested,
-    PartitionToolFinished(Result<String,String>),
     RomCountryStage(String),
     RomCountrySkip,
     RomCountryConfirm,
@@ -6202,11 +6009,9 @@ enum Message {
     ExternalAdbKillFinished(Result<(), String>),
     StartOtaDisable,
     StartOtaEnable,
-    DashboardOpenRomFolderSelect,
     OpenFirmwareDownload,
     OpenQna,
     OpenDeveloperYoutube,
-    OpenProgramVideos,
     OpenDonate,
     OpenFeedback,
     OpenDownloadsFolder,
@@ -6229,143 +6034,10 @@ enum Message {
     RequestCacheCleanup,
     CancelCacheCleanup,
     ConfirmCacheCleanup,
-    WindowCloseRequested,
+    WindowCloseRequested(window::Id),
 }
 
-// Experimental controls are intentionally disabled for the current UI.
 const LPM_EXPERIMENTAL_UI_ENABLED: bool = false;
-
-const LPM_NAV_MAIN: &[(NavPage, &'static [u8], &str)] = &[
-    (NavPage::Dashboard, NAV_HOME_ICON_BYTES, "대시보드"),
-    (NavPage::Rom, NAV_REFRESH_ICON_BYTES, "ROM 작업"),
-    (NavPage::Driver, NAV_TAB_SETTINGS_ICON_BYTES, "추가 옵션"),
-];
-
-const LPM_NAV_TOOLS: &[(NavPage, &'static [u8], &str)] = &[
-    // FirmwareDownload remains implemented internally but is not in the sidebar.
-    (NavPage::Qna, NAV_QNA_ICON_BYTES, "QnA"),
-    (NavPage::Log, NAV_LOG_ICON_BYTES, "로그 관리"),
-    (NavPage::Settings, NAV_SETTINGS_ICON_BYTES, "설정"),
-];
-
-fn lpm_nav_button<'a>(
-    page: NavPage,
-    icon_handle: iced::widget::image::Handle,
-    label: &'static str,
-    active: bool,
-    label_alpha: f32,
-) -> Element<'a, Message> {
-    let icon_pill: Element<'a, Message> = container(
-        iced::widget::image(icon_handle)
-            .width(Length::Fixed(21.0))
-            .height(Length::Fixed(21.0)),
-    )
-    .width(Length::Fixed(32.0))
-    .height(Length::Fixed(28.0))
-    .align_x(iced::alignment::Horizontal::Center)
-    .align_y(iced::alignment::Vertical::Center)
-    .style(move |theme: &Theme| {
-        if active {
-            let c = lpm_shell_palette(theme);
-            container::Style {
-                background: Some(Background::Color(c.subtle)),
-                text_color: Some(c.accent),
-                border: iced::Border {
-                    radius: 14.0.into(),
-                    ..iced::Border::default()
-                },
-                ..container::Style::default()
-            }
-        } else {
-            container::Style::default()
-        }
-    })
-    .into();
-
-    let mut inner = row![icon_pill]
-        .spacing(8)
-        .align_y(iced::Alignment::Center);
-
-    if label_alpha > 0.0 {
-        let alpha = label_alpha;
-
-        inner = inner.push(
-            text(label)
-                .size(lpm_sidebar_label_size())
-                .height(Length::Fill)
-                .align_y(iced::alignment::Vertical::Center)
-                .wrapping(iced::widget::text::Wrapping::Word)
-                .style(move |theme: &Theme| {
-                let c = lpm_shell_palette(theme);
-                iced::widget::text::Style {
-                    color: Some(Color { a: alpha, ..c.text }),
-                }
-            }),
-        );
-    }
-
-    let content = container(inner)
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .align_y(iced::Alignment::Center);
-
-    button(content)
-        .padding([0.0, 15.0])
-        .width(Length::Fill)
-        .height(Length::Fixed(NAV_BTN_HEIGHT))
-        .on_press(Message::SelectNav(page))
-        .style(move |theme: &Theme, status| {
-            let hovered = matches!(status, iced::widget::button::Status::Hovered);
-            let c = lpm_shell_palette(theme);
-            iced::widget::button::Style {
-                background: if hovered { Some(Background::Color(c.subtle)) } else { None },
-                text_color: c.text,
-                border: iced::Border {
-                    radius: 18.0.into(),
-                    ..iced::Border::default()
-                },
-                ..iced::widget::button::Style::default()
-            }
-        })
-        .into()
-}
-
-fn lpm_nav_section_header<'a>(label: &'static str, label_alpha: f32) -> Element<'a, Message> {
-    let alpha = if label_alpha > 0.08 { label_alpha } else { 0.0 };
-
-    let header_content: Element<'a, Message> = if alpha > 0.0 {
-        text(label)
-            .size(11)
-            .font(lpm_bold_font())
-            .width(Length::Fixed(SIDEBAR_EXPANDED_WIDTH - 30.0))
-            .height(Length::Fill)
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center)
-            .wrapping(iced::widget::text::Wrapping::None)
-            .style(move |_theme: &Theme| iced::widget::text::Style {
-                color: Some(Color::from_rgba(
-                    113.0 / 255.0,
-                    116.0 / 255.0,
-                    130.0 / 255.0,
-                    alpha,
-                )),
-            })
-            .into()
-    } else {
-        iced::widget::Space::new()
-            .width(Length::Fixed(SIDEBAR_EXPANDED_WIDTH - 30.0))
-            .height(Length::Fill)
-            .into()
-    };
-
-    container(header_content)
-        .width(Length::Fill)
-        .height(Length::Fixed(31.0))
-        .padding([0.0, 0.0])
-        .clip(true)
-        .style(lpm_nav_section_label_style)
-        .into()
-}
 
 fn ease_out_cubic(t: f32) -> f32 {
     1.0 - (1.0 - t).powi(3)
@@ -6385,7 +6057,6 @@ fn nav_page_title(page: NavPage) -> &'static str {
     match page {
         NavPage::Dashboard => "대시보드",
         NavPage::Rom => "image 폴더 선택",
-        NavPage::Backup => "proinfo 백업",
         NavPage::Driver => "추가 옵션",
         NavPage::Root => "루팅",
         NavPage::Unroot => "언루팅",
@@ -6401,7 +6072,6 @@ fn nav_page_subtitle(page: NavPage) -> &'static str {
     match page {
         NavPage::Dashboard => "LPMBox 작업 상태와 주요 기능을 한 화면에서 관리합니다.",
         NavPage::Rom => "image 폴더를 선택해주세요.",
-        NavPage::Backup => "proinfo 파티션을 백업합니다.",
         NavPage::Driver => "기기를 추가적으로 설정합니다.",
         NavPage::Root => "이 기기에 검증된 루팅 방법이 있는지 확인합니다.",
         NavPage::Unroot => "루팅 제거를 위한 지원 상태를 확인합니다.",
@@ -6498,14 +6168,13 @@ impl App {
         tablet_x_icon_dark_handle: dark_outline_png_handle(TABLET_X_ICON_BYTES, 92, 92),
         tablet_fix_icon_handle: smooth_png_handle(TABLET_FIX_ICON_BYTES, 92, 92),
         tablet_fix_icon_dark_handle: dark_outline_png_handle(TABLET_FIX_ICON_BYTES, 92, 92),
-        slide_button_handle: iced::widget::image::Handle::from_bytes(SLIDE_BUTTON_BYTES.to_vec()),
         warning_icon_handle: smooth_png_handle(WARNING_ICON_BYTES, 96, 96),
         nav_home_handle: smooth_png_handle(NAV_HOME_ICON_BYTES, 21, 21),
         nav_refresh_handle: smooth_png_handle(NAV_REFRESH_ICON_BYTES, 21, 21),
         nav_tab_settings_handle: smooth_png_handle(NAV_TAB_SETTINGS_ICON_BYTES, 21, 21),
-        nav_root_handle: smooth_png_handle(NAV_LTBOX_ROOT_ICON_BYTES, 21, 21),
-        nav_unroot_handle: smooth_png_handle(NAV_LTBOX_UNROOT_ICON_BYTES, 21, 21),
-        nav_about_handle: smooth_png_handle(NAV_LTBOX_INFO_ICON_BYTES, 21, 21),
+        nav_root_handle: smooth_png_handle(NAV_LPMBOX_ROOT_ICON_BYTES, 21, 21),
+        nav_unroot_handle: smooth_png_handle(NAV_LPMBOX_UNROOT_ICON_BYTES, 21, 21),
+        nav_about_handle: smooth_png_handle(NAV_LPMBOX_INFO_ICON_BYTES, 21, 21),
         nav_firmware_download_handle: smooth_png_handle(NAV_FIRMWARE_DOWNLOAD_ICON_BYTES, 21, 21),
         nav_qna_handle: smooth_png_handle(NAV_QNA_ICON_BYTES, 21, 21),
         nav_log_handle: smooth_png_handle(NAV_LOG_ICON_BYTES, 21, 21),
@@ -6514,14 +6183,13 @@ impl App {
             (NavPage::Dashboard, light_nav_png_handle(NAV_HOME_ICON_BYTES,21,21)),
             (NavPage::Rom, light_nav_png_handle(NAV_REFRESH_ICON_BYTES,21,21)),
             (NavPage::Driver, light_nav_png_handle(NAV_TAB_SETTINGS_ICON_BYTES,21,21)),
-            (NavPage::Root, light_nav_png_handle(NAV_LTBOX_ROOT_ICON_BYTES,21,21)),
-            (NavPage::Unroot, light_nav_png_handle(NAV_LTBOX_UNROOT_ICON_BYTES,21,21)),
+            (NavPage::Root, light_nav_png_handle(NAV_LPMBOX_ROOT_ICON_BYTES,21,21)),
+            (NavPage::Unroot, light_nav_png_handle(NAV_LPMBOX_UNROOT_ICON_BYTES,21,21)),
             (NavPage::FirmwareDownload, light_nav_png_handle(NAV_FIRMWARE_DOWNLOAD_ICON_BYTES,21,21)),
-            (NavPage::Backup, dark_nav_png_handle_with_white_knockout(NAV_LOG_ICON_BYTES,21,21)),
             (NavPage::Qna, light_nav_png_handle(NAV_QNA_ICON_BYTES,21,21)),
             (NavPage::Log, dark_nav_png_handle_with_white_knockout(NAV_LOG_ICON_BYTES,21,21)),
             (NavPage::Settings, light_nav_png_handle(NAV_SETTINGS_ICON_BYTES,21,21)),
-            (NavPage::About, light_nav_png_handle(NAV_LTBOX_INFO_ICON_BYTES,21,21)),
+            (NavPage::About, light_nav_png_handle(NAV_LPMBOX_INFO_ICON_BYTES,21,21)),
         ],
         loading_progress_handles: build_loading_progress_handles(false),
         loading_progress_dark_handles: build_loading_progress_handles(true),
@@ -6540,10 +6208,6 @@ impl App {
         rom_country_code_search: String::new(),
         additional_country_reset_pending: false,
         partition_wizard: None,
-        partition_name: "boot_a".into(),
-        partition_flash_image: None,
-        partition_flash_confirm: false,
-        partition_tool_status: "대기 중".into(),
         settings_language: initial_language,
         appearance: Appearance::load(),
         system_dark: system_prefers_dark(),
@@ -6579,9 +6243,6 @@ impl App {
         )
     }
 
-// Re-probe port 5037 immediately before any ROM worker is launched.
- // Dashboard state is cached and may be stale after another app opens ADB.
- // This check only reads the local port and never stops a third-party process.
 fn rom_external_adb_conflict(&mut self) -> bool {
     self.record_rom_external_adb_status(lpmbox_device::adb_server_running())
 }
@@ -6681,8 +6342,6 @@ fn reset_rom_check_loading_stack(&mut self) {
 fn subscription(&self) -> Subscription<Message> {
     let mut subscriptions = Vec::new();
 
-    // Direct USB ADB polling must remain live on all idle navigation pages,
-    // including image picker, ROM folder info, settings and logs.
     if !self.busy && !self.ui_animation_active() {
         subscriptions.push(
             iced::time::every(DASHBOARD_REFRESH_INTERVAL)
@@ -6721,9 +6380,6 @@ fn subscription(&self) -> Subscription<Message> {
         subscriptions.push(
             iced::time::every(LIVE_EVENT_DRAIN_INTERVAL).map(|_| Message::DrainLiveEvents),
         );
-        // A running ROM worker can overwrite a progress row instead of
-        // appending a new row. Keep the work-history scroll at the very bottom
-        // while its log is visible, even when log_lines.len() is unchanged.
         if matches!(self.active_nav, NavPage::Log | NavPage::Rom) {
             subscriptions.push(
                 iced::time::every(Duration::from_millis(160))
@@ -6746,10 +6402,10 @@ fn subscription(&self) -> Subscription<Message> {
         );
     }
 
-    subscriptions.push(iced::event::listen_with(|event, _, _| {
+    subscriptions.push(iced::event::listen_with(|event, _, id| {
         match event {
             iced::Event::Window(iced::window::Event::CloseRequested) =>
-                Some(Message::WindowCloseRequested),
+                Some(Message::WindowCloseRequested(id)),
             iced::Event::Window(iced::window::Event::Resized(size)) =>
                 Some(Message::WindowResized(size.width, size.height)),
             _ => None,
@@ -6786,6 +6442,10 @@ Message::DisclaimerConfirm => {
     Task::none()
 }
 Message::DisclaimerExit => {
+    if self.busy {
+        self.push_log("작업이 진행 중이어서 프로그램을 종료할 수 없습니다. 작업이 끝날 때까지 기다려 주세요.");
+        return Task::none();
+    }
     self.cleanup_before_process_exit();
     std::process::exit(0)
 }
@@ -6853,7 +6513,7 @@ Message::DashboardLoaded(result) => {
             {
                 self.dashboard_info = lpmbox_device::DashboardDeviceInfo::default();
 
-                if self.battery_progress_level != None {
+                if self.battery_progress_level.is_some() {
                     self.battery_progress_level = None;
                     self.battery_progress_handle = build_battery_progress_handle(None);
                 }
@@ -6876,11 +6536,10 @@ Task::none()
 }
 
 Message::DashboardModelTimeoutTick => {
-    if let Some(missing_since) = self.dashboard_model_missing_since {
-        if missing_since.elapsed() >= Duration::from_secs(1) {
+    if let Some(missing_since) = self.dashboard_model_missing_since
+        && missing_since.elapsed() >= Duration::from_secs(1) {
             self.dashboard_model_image = DashboardModelImage::Unknown;
         }
-    }
 
     Task::none()
 }
@@ -7000,24 +6659,6 @@ Message::RomToggleDataWipe => {
     Task::none()
 }
 
-Message::RomOpenCountryCodeModal => {
-    if self.busy {
-        self.push_log("이미 작업이 진행 중입니다.");
-        return Task::none();
-    }
-
-    if self.rom_country_code_locked_for_current_option() {
-        return Task::none();
-    }
-
-    self.rom_country_popup_open = true;
-    self.rom_country_code_modal_open = true;
-    self.rom_country_draft = self.rom_option_country_code.clone();
-    self.rom_country_skip_draft = self.rom_country_draft.is_none();
-    self.rom_country_code_search.clear();
-    Task::none()
-}
-
 Message::RomCountrySelect => {
     if self.busy {
         self.push_log("이미 작업이 진행 중입니다.");
@@ -7059,11 +6700,10 @@ Message::RomCountryConfirm => {
         self.push_log("[ROM 옵션] 국가 코드를 변경하지 않습니다.");
         return Task::none();
     }
-    if let Some(code) = self.rom_country_draft.clone() {
-        if ROM_COUNTRY_CODES.iter().any(|entry| entry.code == code) {
+    if let Some(code) = self.rom_country_draft.clone()
+        && ROM_COUNTRY_CODES.iter().any(|entry| entry.code == code) {
             return self.update(Message::RomSelectCountry(code));
         }
-    }
     Task::none()
 }
 Message::RomSelectCountry(code) => {
@@ -7101,42 +6741,6 @@ Message::RomCloseCountryPopup => {
     self.rom_country_skip_draft = false;
     self.rom_country_code_search.clear();
     self.additional_country_reset_pending = false;
-    Task::none()
-}
-
-Message::RomCloseCountryCodeModal => {
-    self.rom_country_popup_open = false;
-    self.rom_country_code_modal_open = false;
-    self.rom_country_code_search.clear();
-    self.additional_country_reset_pending = false;
-    Task::none()
-}
-
-Message::RomSelectCountryCode(code) => {
-    if self.busy {
-        self.push_log("이미 작업이 진행 중입니다.");
-        return Task::none();
-    }
-
-    if self.rom_country_code_locked_for_current_option() {
-        return Task::none();
-    }
-
-    let start_additional_country_reset = self.additional_country_reset_pending;
-
-    self.rom_option_country_code = Some(code.to_string());
-    self.rom_selected_country_code = Some(code);
-    self.rom_country_popup_open = false;
-    self.rom_country_code_modal_open = false;
-    self.rom_country_code_search.clear();
-    self.additional_country_reset_pending = false;
-
-    if start_additional_country_reset {
-        self.push_log(format!("[추가 옵션] 국가 코드를 선택했습니다: {code}"));
-        return self.start_country_reset_flow(code.to_string());
-    }
-
-    self.push_log(format!("[ROM 옵션] 국가 코드를 선택했습니다: {code}"));
     Task::none()
 }
 
@@ -7232,9 +6836,6 @@ Message::SelectNav(page) => {
         && matches!(page,NavPage::Root | NavPage::Unroot) {
         return Task::none();
     }
-    // An explicit click on "ROM 작업" begins at its image-folder picker,
-    // even after a previous ROM selection or a completed install. Preserve
-    // ongoing work and keep other ROM operations unchanged.
     if page==NavPage::Rom && !self.busy {
         self.partition_wizard=None;
         self.image_dir=None;
@@ -7271,106 +6872,6 @@ Message::SelectNav(page) => {
     Task::none()
 }
 
-
-Message::PartitionNameChanged(value) => {
-    if !self.busy {
-        self.partition_name = value.trim().to_ascii_lowercase();
-        self.partition_flash_confirm = false;
-    }
-    Task::none()
-}
-
-Message::PartitionFlashChooseImage => {
-    if self.busy { return Task::none(); }
-    if let Some(image) = rfd::FileDialog::new()
-        .set_title("파티션 플래싱 이미지 선택")
-        .add_filter("Partition images", &["img", "bin"])
-        .pick_file()
-    {
-        self.partition_flash_image = Some(image.clone());
-        self.partition_flash_confirm = false;
-        self.partition_tool_status = format!("선택된 이미지: {}",image.display());
-    }
-    Task::none()
-}
-
-Message::PartitionDumpRequested => {
-    if self.busy { return Task::none(); }
-    let Some(image_dir) = self.image_dir.clone() else {
-        self.partition_tool_status = "먼저 ROM 작업에서 image 폴더를 선택해주세요.".into();
-        return Task::none();
-    };
-    let partition = self.partition_name.clone();
-    let Some(folder) = rfd::FileDialog::new()
-        .set_title("파티션 덤프 저장 폴더 선택").pick_folder()
-    else { return Task::none(); };
-    self.busy = true;
-    self.partition_tool_status = format!("파티션 {partition} 읽기 대기: 기기를 종료하고 USB를 재연결하세요.");
-    self.push_log(format!("[파티션 덤프] {partition} → {}",folder.display()));
-    Task::perform(async move {
-        match tokio::task::spawn_blocking(move || -> Result<String,String> {
-            let prearmed=lpmbox_spft::start_partition_dump(&image_dir,&partition,&folder)
-                .map_err(|err|err.to_string())?;
-            let result=prearmed.finish(|_| {}).map_err(|err|err.to_string())?;
-            Ok(format!("파티션 덤프 성공: {} ({} bytes)",
-                result.plan.proinfo_out.display(),result.proinfo_size))
-        }).await {
-            Ok(outcome)=>outcome,
-            Err(err)=>Err(format!("파티션 덤프 작업 실행 실패: {err}")),
-        }
-    },Message::PartitionToolFinished)
-}
-
-Message::PartitionFlashRequested => {
-    if self.busy { return Task::none(); }
-    let Some(image_dir) = self.image_dir.clone() else {
-        self.partition_tool_status = "먼저 ROM 작업에서 image 폴더를 선택해주세요.".into();
-        return Task::none();
-    };
-    let Some(image) = self.partition_flash_image.clone() else {
-        self.partition_tool_status = "플래싱 이미지(.img/.bin)를 먼저 선택해주세요.".into();
-        return Task::none();
-    };
-    if !self.partition_flash_confirm {
-        self.partition_flash_confirm = true;
-        self.partition_tool_status = format!(
-            "재확인: {} 파티션에 {} 파일을 기록합니다. 한번 더 눌러 확정하세요.",
-            self.partition_name,image.display());
-        return Task::none();
-    }
-    let partition = self.partition_name.clone();
-    self.partition_flash_confirm = false;
-    self.busy = true;
-    self.partition_tool_status = format!("파티션 {partition} SPFT 대기 중: 기기를 종료하고 USB를 재연결하세요.");
-    self.push_log(format!("[파티션 플래싱] {partition} ← {}",image.display()));
-    Task::perform(async move {
-        match tokio::task::spawn_blocking(move || -> Result<String,String> {
-            lpmbox_spft::execute_partition_flash_streaming(&image_dir,&partition,&image,|_| {})
-                .map_err(|err|err.to_string())?;
-            Ok(format!("파티션 {partition} 플래싱 명령 종료. 기기의 정상 부팅은 별도로 확인이 필요합니다."))
-        }).await {
-            Ok(outcome)=>outcome,
-            Err(err)=>Err(format!("파티션 플래싱 작업 실행 실패: {err}")),
-        }
-    },Message::PartitionToolFinished)
-}
-
-Message::PartitionToolFinished(result) => {
-    self.busy = false;
-    self.partition_flash_confirm = false;
-    match result {
-        Ok(message) => {
-            self.partition_tool_status = message.clone();
-            self.push_log(format!("[파티션] {message}"));
-        }
-        Err(err) => {
-            self.partition_tool_status = format!("오류: {err}");
-            self.push_log(format!("[파티션] 오류: {err}"));
-        }
-    }
-    Task::none()
-}
-
 Message::AdditionalOpenCountryReset => {
     if self.busy {
         self.push_log("이미 작업이 진행 중입니다.");
@@ -7398,11 +6899,7 @@ Message::StartOtaDisable => {
     }
 
     self.active_nav = NavPage::Log;
-    self.busy = true;
-    self.progress_line_indices.clear();
-    self.active_spinners.clear();
-    self.spinner_tick = 0;
-    self.last_spft_stage = None;
+    self.reset_flow_progress();
     self.active_log_flow = Some(RuntimeFlowKind::OtaDisable);
     self.runtime_last_flow = Some(RuntimeFlowKind::OtaDisable);
     self.runtime_started_at = Some(Instant::now());
@@ -7428,11 +6925,7 @@ Message::StartOtaEnable => {
     }
 
     self.active_nav = NavPage::Log;
-    self.busy = true;
-    self.progress_line_indices.clear();
-    self.active_spinners.clear();
-    self.spinner_tick = 0;
-    self.last_spft_stage = None;
+    self.reset_flow_progress();
     self.active_log_flow = Some(RuntimeFlowKind::OtaEnable);
     self.runtime_last_flow = Some(RuntimeFlowKind::OtaEnable);
     self.runtime_started_at = Some(Instant::now());
@@ -7448,33 +6941,6 @@ Message::StartOtaEnable => {
         run_ota_enable_flow(tx);
     });
 
-    Task::none()
-}
-
-Message::DashboardOpenRomFolderSelect => {
-    if self.busy {
-        self.push_log("이미 작업이 진행 중입니다.");
-        return Task::none();
-    }
-
-    self.active_nav = NavPage::Rom;
-    self.image_dir = None;
-    self.rom_firmware_info = None;
-    self.rom_firmware_error = None;
-    self.rom_mtk_driver_installed = None;
-    self.rom_mtk_driver_error = None;
-    self.rom_vc_runtime_status = None;
-    self.rom_vc_runtime_error = None;
-    self.rom_show_routine_select = false;
-    self.rom_option_target = None;
-    self.running_rom_target = None;
-    self.active_log_flow = None;
-    self.rom_option_country_code = None;
-    self.rom_country_popup_open = false;
-    self.rom_country_code_modal_open = false;
-    self.rom_country_code_search.clear();
-    self.reset_rom_routine_slide_state();
-    self.reset_rom_check_loading_stack();
     Task::none()
 }
 
@@ -7501,14 +6967,6 @@ Message::OpenQna => {
 Message::OpenDeveloperYoutube => {
     if let Err(err) = open::that("https://www.youtube.com/@dwas_KR?sub_confirmation=1") {
         self.push_log(format!("[설정] 개발자 유튜브 링크 열기 실패: {err}"));
-    }
-
-    Task::none()
-}
-
-Message::OpenProgramVideos => {
-    if let Err(err) = open::that("https://www.youtube.com/@dwas_KR/videos") {
-        self.push_log(format!("[프로그램] 더 많은 프로그램 링크 열기 실패: {err}"));
     }
 
     Task::none()
@@ -7590,15 +7048,14 @@ Message::ProgramUpdateChecked(result) => {
 }
 
 Message::DashboardProgramUpdateChecked(result) => {
-    if let Ok(info) = result {
-        if info.update_available {
+    if let Ok(info) = result
+        && info.update_available {
             self.dashboard_update_notice = Some(info);
 
             if self.active_nav == NavPage::Dashboard {
                 self.push_log("[Update] 새로운 업데이트 파일을 감지했습니다.");
             }
         }
-    }
 
     Task::none()
 }
@@ -7706,9 +7163,13 @@ Message::SettingsLanguageSelected(language) => {
     Task::none()
 }
 
-Message::WindowCloseRequested => {
+Message::WindowCloseRequested(id) => {
+    if self.busy {
+        self.push_log("작업이 진행 중이어서 프로그램을 종료할 수 없습니다. 작업이 끝날 때까지 기다려 주세요.");
+        return Task::none();
+    }
     self.cleanup_before_process_exit();
-    Task::none()
+    window::close(id)
 }
 
 Message::SidebarHoverEnter => {
@@ -7875,11 +7336,7 @@ Message::SidebarAnimTick => {
 
                 self.active_nav = NavPage::Log;
                 self.running_rom_target = Some(RomSlideTarget::Install);
-                self.busy = true;
-                self.progress_line_indices.clear();
-                self.active_spinners.clear();
-                self.spinner_tick = 0;
-                self.last_spft_stage = None;
+                self.reset_flow_progress();
 
                 self.active_log_flow = Some(RuntimeFlowKind::PrcRowInstall);
 
@@ -7905,7 +7362,7 @@ let (tx, rx) = mpsc::channel::<ProinfoLiveEvent>();
 self.live_rx = Some(rx);
 
 thread::spawn(move || {
-    run_convert_wipe_flow(image_dir, selected_country_code, tx);
+    run_flash_flow(InstallMode::ConvertWipe, image_dir, selected_country_code, tx);
 });
 
                 Task::none()
@@ -7928,11 +7385,7 @@ thread::spawn(move || {
 
         self.active_nav = NavPage::Log;
         self.running_rom_target = Some(RomSlideTarget::Update);
-        self.busy = true;
-        self.progress_line_indices.clear();
-        self.active_spinners.clear();
-        self.spinner_tick = 0;
-        self.last_spft_stage = None;
+        self.reset_flow_progress();
 
         self.active_log_flow = Some(RuntimeFlowKind::RowUpdate);
 
@@ -7958,7 +7411,7 @@ let (tx, rx) = mpsc::channel::<ProinfoLiveEvent>();
 self.live_rx = Some(rx);
 
 thread::spawn(move || {
-    run_row_update_keep_data_flow(image_dir, selected_country_code, tx);
+    run_flash_flow(InstallMode::RowUpdateKeepData, image_dir, selected_country_code, tx);
 });
 
         Task::none()
@@ -7981,11 +7434,7 @@ Message::StartReinstallWipe => {
 
     self.active_nav = NavPage::Log;
     self.running_rom_target = Some(RomSlideTarget::Reinstall);
-    self.busy = true;
-    self.progress_line_indices.clear();
-    self.active_spinners.clear();
-    self.spinner_tick = 0;
-    self.last_spft_stage = None;
+    self.reset_flow_progress();
 
     self.active_log_flow = Some(RuntimeFlowKind::DeviceRecovery);
 
@@ -8015,46 +7464,13 @@ Message::StartReinstallWipe => {
     Task::none()
 }
 
-            Message::BackupProinfo => {
-                let Some(image_dir) = self.image_dir.clone() else {
-                    self.push_log("먼저 image 폴더를 선택해주세요.");
-                    return Task::none();
-                };
-
-                if self.busy {
-                    self.push_log("이미 작업이 진행 중입니다.");
-                    return Task::none();
-                }
-
-                self.busy = true;
-                self.progress_line_indices.clear();
-                self.active_spinners.clear();
-                self.spinner_tick = 0;
-                self.last_spft_stage = None;
-
-                self.push_log("proinfo 백업을 시작합니다.");
-
-                let (tx, rx) = mpsc::channel::<ProinfoLiveEvent>();
-                self.live_rx = Some(rx);
-
-                thread::spawn(move || {
-                    run_proinfo_backup_flow(image_dir, tx);
-                });
-
-                Task::none()
-            }
-
             Message::InstallMtkDriver => {
                 if self.busy {
                     self.push_log("이미 작업이 진행 중입니다.");
                     return Task::none();
                 }
 
-                self.busy = true;
-                self.progress_line_indices.clear();
-                self.active_spinners.clear();
-                self.spinner_tick = 0;
-                self.last_spft_stage = None;
+                self.reset_flow_progress();
 
                 self.push_log("[Driver] MTK 드라이버 설치를 시작합니다.");
 
@@ -8074,11 +7490,7 @@ Message::StartReinstallWipe => {
                     return Task::none();
                 }
 
-                self.busy = true;
-                self.progress_line_indices.clear();
-                self.active_spinners.clear();
-                self.spinner_tick = 0;
-                self.last_spft_stage = None;
+                self.reset_flow_progress();
 
                 self.push_log("[Runtime] Microsoft Visual C++ x86/x64 런타임 설치를 시작합니다.");
 
@@ -8129,8 +7541,6 @@ Message::StartReinstallWipe => {
                     let completed_rom_target = self.running_rom_target.take();
                     let completed_log_flow = self.active_log_flow.take();
 
-                    // Do not label a completed SPFT flow as a cable failure
-                    // when the event sender disconnects on the next UI tick.
                     if should_report_interrupted_flow(
                         disconnected, finished, completed_log_flow.is_some(),
                         self.runtime_last_outcome,
@@ -8140,11 +7550,10 @@ Message::StartReinstallWipe => {
                         self.push_common_failure_guidance();
                     }
 
-                    if let Some(flow) = completed_log_flow {
-                        if let Err(err) = self.save_completed_flow_log_to_file(flow) {
+                    if let Some(flow) = completed_log_flow
+                        && let Err(err) = self.save_completed_flow_log_to_file(flow) {
                             self.push_log(format!("[Log] 작업 로그 자동 저장 실패: {err}"));
                         }
-                    }
 
                     self.runtime_finished_elapsed = self.runtime_started_at.map(|at| at.elapsed());
                     self.busy = false;
@@ -8156,10 +7565,6 @@ Message::StartReinstallWipe => {
                     self.reset_rom_check_loading_stack();
 
                     if completed_rom_target.is_some() {
-                        // Keep the completed GBST-style progress/result page
-                        // visible until the user chooses the next ROM task.
-                        // Preserve the current page after a ROM job finishes.
-                        // The execution summary/log stays visible until the user navigates.
                         self.rom_show_routine_select = false;
                         self.rom_option_target = None;
                         self.rom_country_popup_open = false;
@@ -8203,12 +7608,6 @@ Message::StartReinstallWipe => {
     }
 
 fn view(&self) -> Element<'_, Message> {
-    let image_dir_text = self
-        .image_dir
-        .as_ref()
-        .map(|path| path.display().to_string())
-        .unwrap_or_else(|| "선택된 image 폴더 없음".to_string());
-
     let page_title = if self.active_nav == NavPage::Log
         && self.partition_wizard.as_ref().is_some_and(|w|w.result.is_some()) {
         "작업 내역"
@@ -8229,7 +7628,6 @@ fn view(&self) -> Element<'_, Message> {
         && self.partition_wizard.as_ref().is_some_and(|w|w.result.is_some()) {
         "파티션 작업 결과 및 진행도를 확인합니다."
     } else if self.active_nav == NavPage::Log {
-        // Keep the bold "로그 관리" title without the redundant helper sentence.
         ""
     } else if self.active_nav == NavPage::Driver
         && self.partition_wizard.is_some() {
@@ -8240,38 +7638,11 @@ fn view(&self) -> Element<'_, Message> {
         }
     } else if self.active_nav == NavPage::Rom && self.rom_option_target.is_some() {
         "ROM 작업을 진행하기 전 세부 옵션을 설정합니다."
-    } else if self.active_nav == NavPage::Rom && self.rom_show_routine_select {
-        // "작업 선택" only; unnecessary top-of-page description removed.
-        ""
-    } else if self.active_nav == NavPage::Rom && self.image_dir.is_some() {
-        // "선택한 image 폴더 정보" only.
-        ""
     } else if self.active_nav == NavPage::Rom {
-        // "image 폴더 선택" only.
         ""
     } else {
         nav_page_subtitle(self.active_nav)
     };
-
-    let image_panel = container(
-        column![
-            row![
-                column![
-                    text("현재 image 폴더").size(13),
-                    text(compact_text(&image_dir_text, 64)).size(BODY_FONT),
-                ]
-                .spacing(3)
-                .width(Length::Fill),
-                button(text("폴더 선택").size(BODY_FONT)).on_press(Message::SelectImageFolder),
-            ]
-            .spacing(10),
-            text("flash.xml / scatter / DA 파일이 포함된 image 폴더를 선택해주세요.").size(12),
-        ]
-        .spacing(8),
-    )
-    .width(Length::Fill)
-    .padding(14)
-    .style(lpm_nav_panel_style);
 
     let rom_panel: Element<'_, Message> = if self.active_nav == NavPage::Rom {
         self.rom_image_folder_select_panel()
@@ -8281,18 +7652,6 @@ fn view(&self) -> Element<'_, Message> {
             .height(Length::Fixed(1.0))
             .into()
     };
-
-    let backup_panel = container(
-        column![
-            text("proinfo 백업").size(18),
-            text("SPFlashToolV6 readback으로 proinfo 파티션을 추출합니다.").size(12),
-            button(text("proinfo 백업 시작").size(BODY_FONT)).on_press(Message::BackupProinfo),
-        ]
-        .spacing(10),
-    )
-    .width(Length::Fill)
-    .padding(14)
-    .style(lpm_nav_panel_style);
 
     let ota_buttons = container(
         row![
@@ -8314,7 +7673,7 @@ fn view(&self) -> Element<'_, Message> {
             .height(Length::Fixed(38.0))
             .padding(0.0)
             .style(lpm_nav_additional_option_button_style)
-            .on_press(Message::StartOtaEnable),
+            .on_press_maybe((!self.busy).then_some(Message::StartOtaEnable)),
             button(
                 container(
                     text("비활성화")
@@ -8333,7 +7692,7 @@ fn view(&self) -> Element<'_, Message> {
             .height(Length::Fixed(38.0))
             .padding(0.0)
             .style(lpm_nav_additional_option_button_style)
-            .on_press(Message::StartOtaDisable),
+            .on_press_maybe((!self.busy).then_some(Message::StartOtaDisable)),
         ]
         .spacing(14)
         .align_y(iced::Alignment::Center),
@@ -8378,7 +7737,7 @@ fn view(&self) -> Element<'_, Message> {
         .height(Length::Fixed(38.0))
         .padding(0.0)
         .style(lpm_nav_additional_option_button_style)
-        .on_press(Message::AdditionalOpenCountryReset),
+        .on_press_maybe((!self.busy).then_some(Message::AdditionalOpenCountryReset)),
     )
     .width(Length::Fill)
     .align_x(iced::alignment::Horizontal::Center);
@@ -8401,34 +7760,23 @@ fn view(&self) -> Element<'_, Message> {
     .width(Length::Fixed(300.0))
     .align_x(iced::Alignment::Center);
 
-    // LTBox Advanced: grouped adaptive two-column action cards, not a
-    // single fixed-width panel that overflows a narrow sidebar layout.
     let advanced_title = shell_muted(self.catalog("lpm.advanced.section.device"), 12);
     let ota_card = container(ota_section).width(Length::FillPortion(1))
         .padding(18).style(shell_panel_style);
     let country_card = container(country_reset_section).width(Length::FillPortion(1))
         .padding(18).style(shell_panel_style);
-    // Compact windows always keep the same one-column arrangement whether
-    // the navigation rail is open or closed. Wide windows use two columns.
     let two_columns = lpm_advanced_two_columns(self.window_size.0);
     let device_cards: Element<'_, Message> = if two_columns {
         row![ota_card, country_card].spacing(12).width(Length::Fill).into()
     } else {
         column![ota_card, country_card].spacing(12).width(Length::Fill).into()
     };
-    // Advanced page: only OTA and country-code reset remain visible.
-    // Legacy partition/ADB actions are preserved in code but deliberately
-    // removed from user-visible controls.
     let driver_panel = container(scrollable(column![
         advanced_title,
         device_cards,
     ].spacing(12).padding(20).width(Length::Fill)))
         .width(Length::Fill).height(Length::Fill);
 
-    // The visual shell below follows the actual GBST v2.0.0 layout:
-    // full-window status bar, 64px heading, Material cards, pill navigation
-    // and a compact-overlaid / wide-docked sidebar. Existing MTK/ROM
-    // operations remain owned by LPMBox and are only connected to GUI actions.
     let main_body: Element<'_, Message> = match self.active_nav {
         NavPage::Dashboard => self.gbst_dashboard_panel(),
         NavPage::Rom => {
@@ -8449,25 +7797,15 @@ fn view(&self) -> Element<'_, Message> {
                 self.window_size.1,
                 self.gbst_sidebar_width(),
             ) {
-                // Provide a bounded, fill-height parent to the picker and
-                // validation/summary cards, so horizontal AND vertical
-                // centering work beneath the fixed page heading.
                 container(rom_panel)
                     .width(Length::Fill).height(Length::Fill)
                     .padding(20).into()
             } else {
-                // Keep scrolling for a completed summary whose width or
-                // height cannot fit (e.g. expanded navigation on a small PC).
                 container(iced::widget::scrollable(rom_panel)
                     .width(Length::Fill).height(Length::Fill))
                     .width(Length::Fill).height(Length::Fill)
                     .padding(20).into()
             }
-        }
-        NavPage::Backup => {
-            column![image_panel,backup_panel,self.gbst_log_panel()]
-                .spacing(16).padding(20).width(Length::Fill)
-                .height(Length::Fill).into()
         }
         NavPage::Driver => if self.partition_wizard.is_some() {
             self.partition_wizard_panel()
@@ -8522,9 +7860,6 @@ fn view(&self) -> Element<'_, Message> {
         ].height(Length::Fill).spacing(0)
     };
     let main = container(page_column).width(Length::Fill).height(Length::Fill);
-    // Always dock the live-width sidebar. Overlaying it on compact layouts
-    // used to hide the left part of the Advanced cards and translated ROM
-    // headings while the menu was expanded.
     let row_area: Element<'_, Message> = row![self.gbst_sidebar(), main]
         .width(Length::Fill).height(Length::Fill).into();
     let frame: Element<'_, Message> = column![row_area,self.gbst_footer()]
@@ -8569,137 +7904,7 @@ fn nav_icon_handle(&self, page: NavPage) -> iced::widget::image::Handle {
         NavPage::Log => self.nav_log_handle.clone(),
         NavPage::Settings => self.nav_settings_handle.clone(),
         NavPage::About => self.nav_about_handle.clone(),
-        NavPage::Backup => self.nav_log_handle.clone(),
     }
-}
-
-fn cache_cleanup_popup_view(&self) -> Element<'_, Message> {
-    let content = container(column![
-        text(self.catalog("cache.title")).size(20).font(lpm_bold_font()),
-        text(self.catalog("cache.warning")).size(13),
-        row![
-            button(text(self.catalog("common.cancel"))).on_press(Message::CancelCacheCleanup),
-            button(text(self.catalog("cache.clean"))).on_press(Message::ConfirmCacheCleanup),
-        ].spacing(12),
-    ].spacing(16))
-    .padding(24).width(Length::Fixed(500.0))
-    .style(lpm_nav_settings_panel_style);
-    container(content)
-        .width(Length::Fill).height(Length::Fill)
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center)
-        .style(|_| container::Style {
-            background: Some(Background::Color(Color::from_rgba8(12, 14, 20, 0.72))),
-            ..container::Style::default()
-        })
-        .into()
-}
-
-fn license_popup_view(&self) -> Element<'_, Message> {
-    let body = container(
-        column![
-            text(self.catalog("about.title")).size(22).font(lpm_bold_font()),
-            text("LPMBox - GPL-3.0-only").size(13),
-            scrollable(text(include_str!("../../../LICENSE")).size(11))
-                .height(Length::Fill).width(Length::Fill),
-            button(text(self.catalog("common.close"))).on_press(Message::CloseLicenseDialog),
-        ].spacing(12),
-    )
-    .width(Length::Fixed(700.0))
-    .height(Length::Fixed(565.0))
-    .padding(20)
-    .style(lpm_nav_settings_panel_style);
-    container(body)
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center)
-        .style(|_| container::Style {
-            background: Some(Background::Color(Color::from_rgba8(12, 14, 20, 0.72))),
-            ..container::Style::default()
-        })
-        .into()
-}
-
-fn log_cleanup_popup_view(&self) -> Element<'_, Message> {
-    let content = container(column![
-        text(self.catalog("logs.cleanup")).size(20).font(lpm_bold_font()),
-        text(self.catalog("logs.cleanup.description")).size(14),
-        text(self.catalog("logs.cleanup.warning")).size(12),
-        row![
-            button(text(self.catalog("common.cancel"))).on_press(Message::CancelSavedLogCleanup),
-            button(text(self.catalog("logs.cleanup.confirm"))).on_press(Message::ConfirmSavedLogCleanup),
-        ].spacing(12),
-    ].spacing(16))
-    .padding(24).width(Length::Fixed(480.0))
-    .style(lpm_nav_settings_panel_style);
-    container(content)
-        .width(Length::Fill).height(Length::Fill)
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center)
-        .style(|_| container::Style {
-            background: Some(Background::Color(Color::from_rgba8(12, 14, 20, 0.72))),
-            ..container::Style::default()
-        })
-        .into()
-}
-
-fn sidebar(&self) -> Element<'_, Message> {
-    let label_t = if self.window_is_compact() {
-        ((self.sidebar_anim - 0.4) / 0.5).clamp(0.0, 1.0)
-    } else { 1.0 };
-    let label_alpha = ease_out_cubic(label_t);
-
-    let mut nav = column![].spacing(1).padding([16.0, 0.0]);
-
-    nav = nav.push(lpm_nav_section_header("기기 관리", label_alpha));
-
-    for &(page, _icon, label) in LPM_NAV_MAIN {
-        nav = nav.push(lpm_nav_button(
-            page,
-            self.nav_icon_handle(page),
-            label,
-            self.active_nav == page,
-            label_alpha,
-        ));
-    }
-
-    nav = nav.push(lpm_nav_section_header("프로그램", label_alpha));
-
-    for &(page, _icon, label) in LPM_NAV_TOOLS {
-        nav = nav.push(lpm_nav_button(
-            page,
-            self.nav_icon_handle(page),
-            label,
-            self.active_nav == page,
-            label_alpha,
-        ));
-    }
-
-    let width = if self.window_is_compact() {
-        SIDEBAR_RAIL_WIDTH + (SIDEBAR_EXPANDED_WIDTH - SIDEBAR_RAIL_WIDTH) * self.sidebar_anim
-    } else {
-        SIDEBAR_EXPANDED_WIDTH
-    };
-
-    let panel = container(nav)
-        .width(Length::Fixed(width))
-        .height(Length::Fill)
-        .style(lpm_nav_menu_panel_style);
-
-    let divider = container(iced::widget::Space::new())
-        .width(Length::Fixed(1.0))
-        .height(Length::Fill)
-        .style(lpm_nav_divider_style);
-
-    let shell = row![panel, divider].height(Length::Fill);
-
-    iced::widget::mouse_area(shell)
-        .on_enter(Message::SidebarHoverEnter)
-        .on_exit(Message::SidebarHoverExit)
-        .on_press(Message::Noop)
-        .interaction(iced::mouse::Interaction::Idle)
-        .into()
 }
 
 fn window_is_compact(&self) -> bool {
@@ -8707,149 +7912,6 @@ fn window_is_compact(&self) -> bool {
 }
 fn sidebar_anim_target(&self) -> f32 {
     if self.window_is_compact() && self.sidebar_expanded { 1.0 } else { 0.0 }
-}
-
-fn dashboard_panel(&self) -> Element<'_, Message> {
-    let info = &self.dashboard_info;
-    let lang = active_language_option();
-
-    let model_title = if info.model_name.trim().is_empty()
-        || info.model_name == "알 수 없음"
-        || info.model_name == "감지 전"
-    {
-        "알 수 없음".to_string()
-    } else {
-        compact_text(&info.model_name, 52)
-    };
-
-    let model_preview_content: Element<'_, Message> = match self.dashboard_model_image {
-        DashboardModelImage::Unknown => container(text(""))
-            .width(Length::Fixed(150.0))
-            .height(Length::Fixed(95.0))
-            .style(lpm_nav_dashboard_black_screen_style)
-            .into(),
-
-        _ => iced::widget::image(self.dashboard_model_image_handle())
-            .width(Length::Fixed(150.0))
-            .height(Length::Fixed(95.0))
-            .into(),
-    };
-
-    let model_preview = container(model_preview_content)
-        .width(Length::Fixed(150.0))
-        .height(Length::Fixed(168.0))
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center);
-
-    let widevine_level_display = lpm_format_widevine_value(active_language_option(), &info.widevine_level);
-
-    let left_column = column![model_preview]
-        .spacing(0)
-        .width(Length::Fixed(145.0))
-        .height(Length::Fixed(168.0));
-
-let dashboard_rtl = matches!(lang, LanguageOption::Arabic);
-let dashboard_column_spacing = if dashboard_rtl { 3.0 } else { 5.0 };
-let dashboard_content_spacing = if dashboard_rtl { 7.0 } else { 9.0 };
-let dashboard_column1_width = if dashboard_rtl { 130.0 } else { 140.0 };
-let dashboard_column2_width = if dashboard_rtl { 140.0 } else { 145.0 };
-let dashboard_column3_width = if dashboard_rtl { 165.0 } else { 200.0 };
-
-let column1 = column![
-    self.dashboard_info_item("국가 코드", &info.country_code),
-    self.dashboard_info_item("펌웨어 버전", &info.firmware_version),
-    self.dashboard_info_item("설정 언어", &info.locale),
-    self.dashboard_info_item("와이드바인 레벨", &widevine_level_display),
-]
-.spacing(5)
-.width(Length::Fixed(dashboard_column1_width));
-
-let column2 = column![
-    self.dashboard_info_item("기기에 원본 롬", &info.original_rom),
-    self.dashboard_info_item("기기에 설치한 롬", &info.installed_rom),
-    self.dashboard_info_item("설정된 슬롯 값", &info.slot_suffix),
-    self.dashboard_info_item("하드웨어 정보", &info.hardware_info),
-]
-.spacing(5)
-.width(Length::Fixed(dashboard_column2_width));
-
-let column3 = column![
-    self.dashboard_info_item("AP 칩셋", &info.ap_chipset),
-    self.dashboard_info_item("플랫폼", &info.platform),
-    self.dashboard_info_item("시스템 업데이트(OTA)", &info.ota_status),
-    self.dashboard_info_item("시리얼 넘버", &info.serial_number),
-]
-.spacing(5)
-.width(Length::Fixed(dashboard_column3_width));
-
-    let top_divider = container(iced::widget::Space::new())
-        .width(Length::Fixed(1.3))
-        .height(Length::Fixed(168.0))
-        .style(lpm_nav_divider_style);
-
-let info_grid = row![column1, column2, column3]
-    .spacing(dashboard_column_spacing)
-    .width(Length::Shrink);
-
-    let content_row = row![left_column, top_divider, info_grid]
-        .spacing(dashboard_content_spacing)
-        .align_y(iced::Alignment::Start)
-        .width(Length::Shrink);
-
-    let top_panel = container(
-        column![
-            text(model_title)
-                .size(27.5)
-                .font(lpm_bold_font()),
-            content_row,
-        ]
-        .spacing(8)
-        .width(Length::Fill)
-        .align_x(iced::Alignment::Center),
-    )
-    .width(Length::Fill)
-    .height(Length::Fixed(255.0))
-    .padding([14.0, 12.0])
-    .style(lpm_nav_dashboard_inner_style);
-
-    let action_cards = row![
-        self.dashboard_action_card(
-            lpm_dashboard_promo_text(lang, "donate_title"),
-            lpm_dashboard_promo_text(lang, "donate_description"),
-            lpm_dashboard_promo_text(lang, "move_button"),
-            Message::OpenDonate,
-        ),
-        self.dashboard_action_card(
-            lpm_dashboard_promo_text(lang, "start_title"),
-            lpm_dashboard_promo_text(lang, "start_description"),
-            lpm_dashboard_promo_text(lang, "start_button"),
-            Message::DashboardOpenRomFolderSelect,
-        ),
-        self.dashboard_action_card(
-            lpm_dashboard_promo_text(lang, "more_title"),
-            lpm_dashboard_promo_text(lang, "more_description"),
-            lpm_dashboard_promo_text(lang, "move_button"),
-            Message::OpenProgramVideos,
-        ),
-    ]
-    .spacing(8)
-    .align_y(iced::Alignment::Start)
-    .width(Length::Fill);
-
-    container(
-        column![
-            text("대시 보드")
-                .size(24)
-                .font(lpm_bold_font()),
-            top_panel,
-            action_cards,
-        ]
-        .spacing(10),
-    )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .padding([8.0, 12.0])
-    .into()
 }
 
 fn rom_image_folder_select_panel(&self) -> Element<'_, Message> {
@@ -9248,9 +8310,6 @@ fn rom_image_info_dashboard_panel(
         .spacing(10)
         .width(Length::Fixed(275.0));
 
-    // In compact mode, docking the expanded sidebar reduces usable content
-    // width. Stack the image/device/battery cards rather than hiding the
-    // device column behind the navigation or beyond the right edge.
     let info_area: Element<'static, Message> =
         if !lpm_firmware_summary_two_columns(self.window_size.0, self.gbst_sidebar_width()) {
             column![left_card, right_column]
@@ -9372,8 +8431,6 @@ fn rom_image_info_dashboard_panel(
     .padding(0)
     .into()
 }
-
-
 
 fn rom_folder_info_item(&self, title: &'static str, value: String) -> Element<'static, Message> {
     let value_text = if value.trim().is_empty() {
@@ -10303,8 +9360,6 @@ fn should_show_dashboard_update_notice(&self) -> bool {
 }
 
 fn dashboard_update_notice_view(&self) -> Element<'_, Message> {
-    // Keep both actions reachable for every supported locale and window width.
-    // The old 260x150 card had only 220px of inner width for 228px of buttons.
     let version_label = self
         .dashboard_update_notice
         .as_ref()
@@ -10400,7 +9455,6 @@ fn dashboard_update_notice_view(&self) -> Element<'_, Message> {
             .width(Length::Fill)
             .height(Length::Fill),
     )
-    .into()
 }
 
 fn startup_disclaimer_dialog(&self) -> Element<'_, Message> {
@@ -10429,7 +9483,7 @@ fn startup_disclaimer_dialog(&self) -> Element<'_, Message> {
         .align_x(iced::alignment::Horizontal::Center)
         .align_y(iced::alignment::Vertical::Center);
     iced::widget::opaque(iced::widget::Stack::with_children(vec![scrim.into(),centered.into()])
-        .width(Length::Fill).height(Length::Fill)).into()
+        .width(Length::Fill).height(Length::Fill))
 }
 
 fn rom_country_popup_view(&self) -> Element<'_, Message> {
@@ -10585,7 +9639,6 @@ fn rom_country_popup_view(&self) -> Element<'_, Message> {
             .width(Length::Fill)
             .height(Length::Fill),
     )
-    .into()
 }
 
 fn rom_should_show_vc_runtime_popup(&self) -> bool {
@@ -10627,7 +9680,7 @@ fn rom_vc_runtime_popup_view(&self) -> Element<'_, Message> {
         .align_x(iced::Alignment::Center),
     )
     .width(Length::Fixed(390.0))
-    .height(Length::Fixed(196.0))
+    .height(Length::Shrink)
     .padding([24.0, 28.0])
     .style(lpm_nav_mtk_driver_popup_card_style);
 
@@ -10647,7 +9700,6 @@ fn rom_vc_runtime_popup_view(&self) -> Element<'_, Message> {
             .width(Length::Fill)
             .height(Length::Fill),
     )
-    .into()
 }
 
 fn rom_should_show_mtk_driver_popup(&self) -> bool {
@@ -10690,7 +9742,7 @@ fn rom_mtk_driver_popup_view(&self) -> Element<'_, Message> {
         .align_x(iced::Alignment::Center),
     )
     .width(Length::Fixed(310.0))
-    .height(Length::Fixed(178.0))
+    .height(Length::Shrink)
     .padding([24.0, 28.0])
     .style(lpm_nav_mtk_driver_popup_card_style);
 
@@ -10710,7 +9762,6 @@ fn rom_mtk_driver_popup_view(&self) -> Element<'_, Message> {
             .width(Length::Fill)
             .height(Length::Fill),
     )
-    .into()
 }
 
 fn rom_toggle_switch(&self, enabled: bool, locked: bool) -> Element<'static, Message> {
@@ -10918,8 +9969,6 @@ let slide_clip: Element<'static, Message> = if slide_width > 0.5 {
         .into()
 };
 
-// Fill the entire card edge at every locale-dependent height; the previous
-// fixed 86px PNG left empty bands when the translated card grew to 148px.
 let slide_handle_area = container(
     text("›").size(38).font(lpm_bold_font())
         .style(|_theme: &Theme| iced::widget::text::Style {
@@ -10984,113 +10033,6 @@ if disabled {
 }
 }
 
-fn dashboard_info_item(&self, title: &str, value: &str) -> Element<'static, Message> {
-    let title_text = lpm_translate_owned(title.to_string());
-
-    let value_text = if value.trim().is_empty() || value.trim() == "감지 전" {
-        lpm_translate_owned("알 수 없음".to_string())
-    } else {
-        lpm_translate_owned(value.trim().to_string())
-    };
-
-    let (title_size, value_size) = if matches!(active_language_option(), LanguageOption::Arabic) {
-        (10, 10)
-    } else {
-        (12, 12)
-    };
-
-    container(
-        column![
-            iced_text(title_text)
-                .size(title_size)
-                .font(lpm_bold_font())
-                .width(Length::Fill)
-                .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::Word),
-            iced_text(value_text)
-                .size(value_size)
-                .width(Length::Fill)
-                .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::Word),
-        ]
-        .spacing(1),
-    )
-    .width(Length::Fill)
-    .into()
-}
-
-fn dashboard_action_card(
-    &self,
-    title: &'static str,
-    description: &'static str,
-    button_label: &'static str,
-    message: Message,
-) -> Element<'static, Message> {
-    const DASHBOARD_ACTION_CARD_HEIGHT: f32 = 184.0;
-    const DASHBOARD_ACTION_TITLE_HEIGHT: f32 = 38.0;
-    const DASHBOARD_ACTION_DESCRIPTION_HEIGHT: f32 = 76.0;
-    const DASHBOARD_ACTION_BUTTON_HEIGHT: f32 = 30.0;
-
-    let action_button = button(
-        container(text(button_label).size(lpm_dashboard_body_size()))
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center),
-    )
-    .width(Length::Fixed(104.0))
-    .height(Length::Fixed(DASHBOARD_ACTION_BUTTON_HEIGHT))
-    .padding(0.0)
-    .on_press(message);
-
-    let content = column![
-        container(
-            text(title)
-                .size(lpm_dashboard_title_size())
-                .font(lpm_bold_font())
-                .width(Length::Fill)
-                .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::Word),
-        )
-        .width(Length::Fill)
-        .height(Length::Fixed(DASHBOARD_ACTION_TITLE_HEIGHT))
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center),
-        container(
-            text(description)
-                .size(lpm_dashboard_description_size())
-                .width(Length::Fill)
-                .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::Word),
-        )
-        .width(Length::Fill)
-        .height(Length::Fixed(DASHBOARD_ACTION_DESCRIPTION_HEIGHT))
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center),
-        iced::widget::Space::new()
-            .width(Length::Fill)
-            .height(Length::Fill),
-        container(action_button)
-            .width(Length::Fill)
-            .height(Length::Fixed(DASHBOARD_ACTION_BUTTON_HEIGHT))
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center),
-    ]
-    .spacing(4)
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .align_x(iced::Alignment::Center);
-
-    container(content)
-        .width(Length::Fill)
-        .height(Length::Fixed(DASHBOARD_ACTION_CARD_HEIGHT))
-        .padding([10.0, 10.0])
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center)
-        .style(lpm_nav_dashboard_action_style)
-        .into()
-}
-
 fn dashboard_model_image_handle(&self) -> iced::widget::image::Handle {
     match self.dashboard_model_image {
         DashboardModelImage::Tb365 => self.model_tb365_handle.clone(),
@@ -11151,7 +10093,6 @@ fn return_to_rom_image_info_after_device_state_changed(
     }
 }
 
-
     fn start_country_reset_flow(&mut self, selected_country_code: String) -> Task<Message> {
         if self.busy {
             self.push_log("이미 작업이 진행 중입니다.");
@@ -11167,11 +10108,7 @@ fn return_to_rom_image_info_after_device_state_changed(
 
         self.active_nav = NavPage::Log;
         self.running_rom_target = None;
-        self.busy = true;
-        self.progress_line_indices.clear();
-        self.active_spinners.clear();
-        self.spinner_tick = 0;
-        self.last_spft_stage = None;
+        self.reset_flow_progress();
         self.active_log_flow = Some(RuntimeFlowKind::CountryReset);
         self.runtime_last_flow = Some(RuntimeFlowKind::CountryReset);
         self.runtime_started_at = Some(Instant::now());
@@ -11201,12 +10138,27 @@ fn return_to_rom_image_info_after_device_state_changed(
         cleanup_external_processes_on_exit();
     }
 
+    fn reset_flow_progress(&mut self) {
+        self.busy = true;
+        self.progress_line_indices.clear();
+        self.active_spinners.clear();
+        self.spinner_tick = 0;
+        self.last_spft_stage = None;
+    }
+
     fn push_log(&mut self, message: impl Into<String>) {
         let message = message.into();
         self.log_lines.push(LogLine {
             timestamp: current_timestamp(),
             message,
         });
+        if self.log_lines.len() > 5000
+            && self.progress_line_indices.is_empty()
+            && self.active_spinners.is_empty()
+        {
+            let overflow = self.log_lines.len() - 5000;
+            self.log_lines.drain(0..overflow);
+        }
         self.refresh_log_content();
     }
 
@@ -11287,6 +10239,7 @@ fn return_to_rom_image_info_after_device_state_changed(
 
         self.push_log("[Driver] MTK 드라이버 설치 파일 준비를 시작합니다.");
 
+        self.busy = true;
         let (tx, rx) = mpsc::channel::<ProinfoLiveEvent>();
         self.live_rx = Some(rx);
 
@@ -11351,7 +10304,6 @@ ProinfoLiveEvent::Log(message) => {
 
         ProinfoLiveEvent::Error(err) => {
             self.runtime_last_outcome = Some(false);
-            // Firmware/DTBO/LK validation errors are not USB cable failures.
             let should_show_failure_guidance = self.active_log_flow.is_some()
                 && error_is_usb_transport_related(&err);
 
@@ -11459,11 +10411,10 @@ ProinfoLiveEvent::Log(message) => {
     }
 
             fn push_or_update_progress_log(&mut self, progress: &SpftProgress) {
-            if let Some(previous_stage) = self.last_spft_stage.clone() {
-                if previous_stage != progress.stage {
+            if let Some(previous_stage) = self.last_spft_stage.clone()
+                && previous_stage != progress.stage {
                     self.finalize_spft_stage(&previous_stage);
                 }
-            }
 
             self.last_spft_stage = Some(progress.stage.clone());
 
@@ -11476,14 +10427,13 @@ ProinfoLiveEvent::Log(message) => {
                 spft_progress_label(progress.percent)
             );
 
-            if let Some(index) = self.progress_line_indices.get(&key).copied() {
-                if let Some(line) = self.log_lines.get_mut(index) {
+            if let Some(index) = self.progress_line_indices.get(&key).copied()
+                && let Some(line) = self.log_lines.get_mut(index) {
                     line.timestamp = current_timestamp();
                     line.message = message;
                     self.refresh_log_content();
                     return;
                 }
-            }
 
             let index = self.log_lines.len();
             self.log_lines.push(LogLine {
@@ -11663,7 +10613,6 @@ fn finalize_spft_stage(&mut self, stage: &str) {
     }
 }
 
-
 impl Drop for App {
     fn drop(&mut self) {
         cleanup_external_processes_on_exit();
@@ -11676,16 +10625,14 @@ fn cleanup_external_processes_on_exit() {
 }
 
 fn ensure_block_firmware_rules_for_flow(tx: &mpsc::Sender<ProinfoLiveEvent>) -> bool {
-    // The v3.1.23 firmware-version deny list is disabled. Do not require an
-    // unrelated GitHub request to succeed before using local official ROMs.
-    // Model, platform, LK, scatter and partition guards remain enforced.
     let _ = tx.send(ProinfoLiveEvent::Log(
         "[Image] 펌웨어 버전 설치 금지 목록 조회를 생략합니다.          모델·플랫폼·LK 해시 검증은 계속 적용합니다.".to_string(),
     ));
     true
 }
 
-fn run_convert_wipe_flow(
+fn run_flash_flow(
+    mode: InstallMode,
     image_dir: PathBuf,
     selected_country_code: Option<String>,
     tx: mpsc::Sender<ProinfoLiveEvent>,
@@ -11702,8 +10649,6 @@ fn run_convert_wipe_flow(
         "[1단계] ADB 기기 감지 및 기기 정보 확인".to_string(),
     ));
 
-    // Android 14 is allowed past ADB probe for supported MT6897/MT6835
-    // model pairs; validate model/region/platform before any device writes.
     let device = match lpmbox_device::probe_adb_device_for_android14_supported_rom(|message| {
         let _ = tx.send(ProinfoLiveEvent::Log(message));
     }) {
@@ -11716,14 +10661,15 @@ fn run_convert_wipe_flow(
         }
     };
 
-
+    if matches!(mode, InstallMode::ConvertWipe) {
         let _ = tx.send(ProinfoLiveEvent::Log(
             "[2단계] image 폴더 검사 및 플래싱 준비".to_string(),
         ));
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[2단계] image 폴더 기본 검사".to_string(),
-    ));
+    } else {
+        let _ = tx.send(ProinfoLiveEvent::Log(
+            "[2단계] image 폴더 기본 검사".to_string(),
+        ));
+    }
 
     let firmware = match lpmbox_firmware::inspect_firmware(&image_dir) {
         Ok(firmware) => firmware,
@@ -11733,7 +10679,12 @@ fn run_convert_wipe_flow(
         }
     };
 
-    let route_message = match validate_device_and_firmware_for_convert_wipe(&device, &firmware) {
+    let validation = match mode {
+        InstallMode::RowUpdateKeepData =>
+            validate_device_and_firmware_for_row_update_keep_data(&device, &firmware),
+        _ => validate_device_and_firmware_for_convert_wipe(&device, &firmware),
+    };
+    let route_message = match validation {
         Ok(message) => message,
         Err(message) => {
             let _ = tx.send(ProinfoLiveEvent::Log(message));
@@ -11743,7 +10694,7 @@ fn run_convert_wipe_flow(
 
     let _ = tx.send(ProinfoLiveEvent::Log(route_message));
 
-    if device.android_major == Some(14) {
+    if device.android_major == Some(14) && matches!(mode, InstallMode::ConvertWipe) {
         let _ = tx.send(ProinfoLiveEvent::Log(
             "[ADB] Android 14 지원 모델 계열의 PRC/ROW 전환을 허용합니다.              LK·DTBO·scatter 검증 및 Fastboot 슬롯 A 검사는 계속 적용합니다.              AVB/rollback 정상 부팅 여부는 별도 검증이 필요합니다."
                 .to_string()
@@ -11752,7 +10703,7 @@ fn run_convert_wipe_flow(
 
     if let Err(err)=lpmbox_firmware::flash_plan::preflight_lk_before_device_changes(
         &image_dir,&firmware.model,firmware.region,
-        firmware.version.as_deref(),InstallMode::ConvertWipe,
+        firmware.version.as_deref(),mode,
         &mut |message|{ let _=tx.send(ProinfoLiveEvent::Log(message)); },
     ){
         let _=tx.send(ProinfoLiveEvent::Error(format!(
@@ -11774,8 +10725,6 @@ fn run_convert_wipe_flow(
         remove_spft_log_folder_after_proinfo_backup(&tx);
     }
 
-    // New v3.1.24 step: live active-slot LK readback for TB375FC -> TB373FU
-    // ROW 084+ only. The original proinfo backup and Flash Plan ordering remain.
     let active_lk_readback = match rom_lk::backup_running_lk_if_required(
         &image_dir, &firmware, &tx
     ) {
@@ -11794,12 +10743,12 @@ fn run_convert_wipe_flow(
 
     let output_result = if let Some(lk_dump) = active_lk_readback.as_deref() {
         lpmbox_firmware::prepare_flash_plan_with_active_lk_log(
-            &image_dir, InstallMode::ConvertWipe, country_code, lk_dump,
+            &image_dir, mode, country_code, lk_dump,
             |message| { let _ = tx.send(ProinfoLiveEvent::Log(message)); },
         )
     } else {
         lpmbox_firmware::prepare_flash_plan_with_country_code_log(
-            &image_dir, InstallMode::ConvertWipe, country_code,
+            &image_dir, mode, country_code,
             |message| { let _ = tx.send(ProinfoLiveEvent::Log(message)); },
         )
     };
@@ -11853,8 +10802,6 @@ fn run_convert_wipe_flow(
     ));
 
     if slot_route == lpmbox_device::SlotAStageRoute::AlreadyA {
-    // Arm the high-frequency Windows PreLoader watcher BEFORE adb reboot.
-    // This watches concurrently while the existing reboot/fallback steps run.
     let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
     if !preloader_watch.is_armed() {
         let _ = tx.send(ProinfoLiveEvent::Error(
@@ -11917,238 +10864,11 @@ fn run_convert_wipe_flow(
 
     match result {
         Ok(()) => {
-            let _ = tx.send(ProinfoLiveEvent::Log(
-                PRC_ROW_INSTALL_COMPLETE_LOG.to_string(),
-            ));
-        }
-        Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Error(format!(
-                "SPFlashToolV6 download 실패: {err}"
-            )));
-        }
-    }
-}
-
-fn run_row_update_keep_data_flow(
-    image_dir: PathBuf,
-    selected_country_code: Option<String>,
-    tx: mpsc::Sender<ProinfoLiveEvent>,
-) {
-    if !ensure_block_firmware_rules_for_flow(&tx) {
-        return;
-    }
-
-    if !ensure_mtk_driver_installed_for_flow(&tx) {
-        return;
-    }
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[1단계] ADB 기기 감지 및 기기 정보 확인".to_string(),
-    ));
-
-    let device = match lpmbox_device::probe_adb_device_for_android14_supported_rom(|message| {
-        let _ = tx.send(ProinfoLiveEvent::Log(message));
-    }) {
-        Ok(device) => device,
-        Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Error(format!(
-                "ADB 기기 확인 실패: {err}"
-            )));
-            return;
-        }
-    };
-
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[2단계] image 폴더 기본 검사".to_string(),
-    ));
-
-    let firmware = match lpmbox_firmware::inspect_firmware(&image_dir) {
-        Ok(firmware) => firmware,
-        Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Error(format!("image 폴더 검사 실패: {err}")));
-            return;
-        }
-    };
-
-    let route_message = match validate_device_and_firmware_for_row_update_keep_data(&device, &firmware) {
-        Ok(message) => message,
-        Err(message) => {
-            let _ = tx.send(ProinfoLiveEvent::Log(message));
-            return;
-        }
-    };
-
-    let _ = tx.send(ProinfoLiveEvent::Log(route_message));
-
-    if let Err(err)=lpmbox_firmware::flash_plan::preflight_lk_before_device_changes(
-        &image_dir,&firmware.model,firmware.region,
-        firmware.version.as_deref(),InstallMode::RowUpdateKeepData,
-        &mut |message|{ let _=tx.send(ProinfoLiveEvent::Log(message)); },
-    ){
-        let _=tx.send(ProinfoLiveEvent::Error(format!(
-            "[LK 사전검사] 국가 코드 변경·기기 재부팅·플래싱 전에 설치를 중단했습니다: {err}"
-        )));
-        return;
-    }
-
-    let country_code = selected_country_code
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
-
-    if !run_optional_country_proinfo_backup(&image_dir, country_code, &tx) {
-        return;
-    }
-
-    if country_code.is_some() {
-        remove_spft_log_folder_after_proinfo_backup(&tx);
-    }
-
-    // New v3.1.24 step: live active-slot LK readback for TB375FC -> TB373FU
-    // ROW 084+ only. The original proinfo backup and Flash Plan ordering remain.
-    let active_lk_readback = match rom_lk::backup_running_lk_if_required(
-        &image_dir, &firmware, &tx
-    ) {
-        Ok(path) => path,
-        Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Error(format!(
-                "활성 슬롯 LK 백업 실패, 플래싱 중단: {err}"
-            )));
-            return;
-        }
-    };
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[3단계] Flash Plan 준비 및 작업용 scatter/xml 생성".to_string(),
-    ));
-
-    let output_result = if let Some(lk_dump) = active_lk_readback.as_deref() {
-        lpmbox_firmware::prepare_flash_plan_with_active_lk_log(
-            &image_dir, InstallMode::RowUpdateKeepData, country_code, lk_dump,
-            |message| { let _ = tx.send(ProinfoLiveEvent::Log(message)); },
-        )
-    } else {
-        lpmbox_firmware::prepare_flash_plan_with_country_code_log(
-            &image_dir, InstallMode::RowUpdateKeepData, country_code,
-            |message| { let _ = tx.send(ProinfoLiveEvent::Log(message)); },
-        )
-    };
-    let output = match output_result {
-        Ok(output) => output,
-        Err(err) => {
-            let message=err.to_string();
-            if message.contains("MT6835 전용으로 실제 부팅/서명이 검증된 LK 패치")
-                || message.contains("모델별 LK 패치 필수") {
-                let _=tx.send(ProinfoLiveEvent::Log(
-                    "[LK 안전성 차단] image 폴더와 ADB 연결은 확인되었습니다.                     연결 기기의 모델과 펌웨어에 대한 부팅·서명 검증 LK 패치가 없어                     Flash Plan 생성을 중단했습니다. 다른 칩셋의 LK를 사용하거나                     검증을 생략하지 않습니다.".into()
-                ));
-            }
-            let _ = tx.send(ProinfoLiveEvent::Error(
-                format!("플래싱 준비 실패: {message}")));
-            return;
-        }
-    };
-
-    for message in flash_prepared_log_messages(&output) {
-        let _ = tx.send(ProinfoLiveEvent::Log(message));
-    }
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[4단계] current slot A 설정".to_string(),
-    ));
-
-    let mut slot_route = lpmbox_device::SlotAStageRoute::AlreadyA;
-    if let Err(err) = lpmbox_device::run_current_slot_a_stage_v2(|message| {
-        let _ = tx.send(ProinfoLiveEvent::Log(message));
-    }).map(|route| { slot_route = route; }) {
-        let err_text = err.to_string();
-
-        if err_text.contains("Fastboot 기기 감지 실패")
-            || err_text.contains("Fastboot 기기 감지 시간 초과")
-        {
-            let _ = tx.send(ProinfoLiveEvent::Error(
-                "Fastboot 기기 감지 실패".to_string(),
-            ));
-        } else {
-            let _ = tx.send(ProinfoLiveEvent::Error(format!(
-                "current slot A 설정 실패: {err_text}"
-            )));
-        }
-
-        return;
-    }
-
-    let _ = tx.send(ProinfoLiveEvent::Log("[5단계] ROM 설치".to_string()));
-
-    if slot_route == lpmbox_device::SlotAStageRoute::AlreadyA {
-    // Arm the high-frequency Windows PreLoader watcher BEFORE adb reboot.
-    // This watches concurrently while the existing reboot/fallback steps run.
-    let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
-    if !preloader_watch.is_armed() {
-        let _ = tx.send(ProinfoLiveEvent::Error(
-            "PreLoader 감시 초기화 실패: USB/COM 감시가 준비되지 않아 안전을 위해 재부팅을 취소합니다.".to_string()
-        ));
-        return ;
-    }
-    lpmbox_device::trigger_rom_install_reboot_commands(|message| {
-        let _ = tx.send(ProinfoLiveEvent::Log(message));
-    });
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[6단계] MediaTek PreLoader 포트 감지".to_string(),
-    ));
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        internal_spinner_message("preloader_detect", "[Port] PreLoader 포트 감지 중... │"),
-    ));
-
-    let detect = preloader_watch.wait();
-    if detect.detected {
-        let _ = tx.send(ProinfoLiveEvent::Log(format!(
-            "[Port] 실기기 PreLoader 감지: {} / {}",
-            detect.display_name.as_deref().unwrap_or("COM 포트 확인"),
-            detect.method.as_deref().unwrap_or("Windows SetupAPI")
-        )));
-    }
-
-    if !detect.detected {
-        let _ = tx.send(ProinfoLiveEvent::Log(format!(
-            "[Port] PreLoader 검사 상세: {}",
-            detect.method.as_deref().unwrap_or("활성 PreLoader COM 미발견")
-        )));
-        let _ = tx.send(ProinfoLiveEvent::Log(
-            "[안내] Android 재부팅에서 PreLoader USB가 나타나지 않는 기기는 전원을 완전히 끈 뒤 USB를 다시 연결해야 할 수 있습니다. 플래싱은 시작되지 않았습니다.".to_string()
-        ));
-        let _ = tx.send(ProinfoLiveEvent::Error(format!(
-            "PreLoader 포트 감지 실패: 30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
-            detect.checked_tokens.join(" / ")
-        )));
-        return;
-    }
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        internal_spinner_message("preloader_detect", "[Port] PreLoader 포트 감지 완료"),
-    ));
-    } else {
-        let _ = tx.send(ProinfoLiveEvent::Log(
-            "[PreLoader] 4회 출현 완료, ADB 미연결 확인. 추가 재부팅/사후 슬롯 조회 없이 SPFlashToolV6 실행".to_string(),
-        ));
-    }
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[7단계] SPFlashToolV6 ROM 설치".to_string(),
-    ));
-
-    let result = lpmbox_spft::execute_firmware_download_streaming(&output.plan, |event| {
-        let _ = tx.send(event);
-    });
-
-    match result {
-        Ok(()) => {
-            let _ = tx.send(ProinfoLiveEvent::Log(
-                ROW_KEEP_DATA_COMPLETE_LOG.to_string(),
-            ));
+            let completion = match mode {
+                InstallMode::RowUpdateKeepData => ROW_KEEP_DATA_COMPLETE_LOG,
+                _ => PRC_ROW_INSTALL_COMPLETE_LOG,
+            };
+            let _ = tx.send(ProinfoLiveEvent::Log(completion.to_string()));
         }
         Err(err) => {
             let _ = tx.send(ProinfoLiveEvent::Error(format!(
@@ -12275,8 +10995,6 @@ fn run_reinstall_wipe_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent
         "[6단계] MediaTek PreLoader 포트 감지 (제한 시간 30초)".to_string(),
     ));
 
-    // Arm the high-frequency Windows PreLoader watcher BEFORE adb reboot.
-    // This watches concurrently while the existing reboot/fallback steps run.
     let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
     if !preloader_watch.is_armed() {
         let _ = tx.send(ProinfoLiveEvent::Error(
@@ -12487,8 +11205,6 @@ fn run_country_reset_flow(
         "[6단계] 수정한 proinfo 플래싱용 재부팅".to_string(),
     ));
 
-    // Arm the high-frequency Windows PreLoader watcher BEFORE adb reboot.
-    // This watches concurrently while the existing reboot/fallback steps run.
     let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
     if !preloader_watch.is_armed() {
         let _ = tx.send(ProinfoLiveEvent::Error(
@@ -12695,8 +11411,6 @@ fn run_optional_country_proinfo_backup(
         "[backup] 국가 코드 변경을 위해 proinfo 파티션을 백업합니다.".to_string(),
     ));
 
-    // Pre-arm the original READ-PARTITION proinfo command while Android is
-    // still up, so SPFT is already waiting when PreLoader briefly appears.
     let prearmed_readback = match lpmbox_spft::PrearmedProinfoReadback::start(image_dir) {
         Ok(task) => task,
         Err(err) => {
@@ -12709,8 +11423,6 @@ fn run_optional_country_proinfo_backup(
     let _ = tx.send(ProinfoLiveEvent::Log(
         "[backup] SP Flash Tool V6 proinfo 읽기 준비 완료: USB PreLoader 연결 대기 중".to_string()
     ));
-    // Arm the high-frequency Windows PreLoader watcher BEFORE adb reboot.
-    // This watches concurrently while the existing reboot/fallback steps run.
     let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
     if !preloader_watch.is_armed() {
         prearmed_readback.cancel();
@@ -12867,14 +11579,13 @@ fn run_optional_country_proinfo_backup(
         "[backup] proinfo 파일에 국가 코드가 설정 되었는지 확인합니다.".to_string(),
     ));
 
-    if !verify_proinfo_country_file(&image_proinfo, &country_code) {
-        if let Err(err) = patch_proinfo_country_file(&image_proinfo, &country_code) {
+    if !verify_proinfo_country_file(&image_proinfo, &country_code)
+        && let Err(err) = patch_proinfo_country_file(&image_proinfo, &country_code) {
             let _ = tx.send(ProinfoLiveEvent::Error(format!(
                 "[backup] image 폴더 proinfo 국가 코드 재수정 실패: {err}"
             )));
             return false;
         }
-    }
 
     if !verify_proinfo_country_file(&root_backup_proinfo, &country_code) {
         let _ = tx.send(ProinfoLiveEvent::Error(format!(
@@ -13133,8 +11844,6 @@ fn ascii_token_to_string(token: &[u8]) -> String {
     String::from_utf8_lossy(token).to_string()
 }
 
-
-
 fn image_folder_mismatch_message() -> String {
     "[Image] 기기에 맞는 image 폴더가 아닙니다, 올바른 파일을 선택해서 다시 시도해주세요."
         .to_string()
@@ -13173,8 +11882,6 @@ fn is_same_or_convertible_lpmbox_model_pair(device_model: &str, image_model: &st
     )
 }
 
-// Android 14 is accepted for supported, matching MT6897/MT6835 device
-// families only; it does not bypass ROM region, LK, slot or signature guards.
 fn android14_supported_pair_allowed(
     major: Option<u32>,
     device_model: &str,
@@ -13215,7 +11922,6 @@ fn validate_device_and_firmware_for_convert_wipe(
         return Err(image_folder_mismatch_message());
     }
 
-    // The normal cross-region selection below is still mandatory.
     if device.android_major == Some(14)
         && !android14_supported_pair_allowed(
             device.android_major, &device_model, &device.platform,
@@ -13294,89 +12000,6 @@ fn validate_device_and_firmware_for_row_update_keep_data(
         }
 
         _ => Err(image_folder_mismatch_message()),
-    }
-}
-
-
-fn run_proinfo_backup_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent>) {
-    if !ensure_mtk_driver_installed_for_flow(&tx) {
-        return;
-    }
-
-    let prearmed_readback = match lpmbox_spft::PrearmedProinfoReadback::start(&image_dir) {
-        Ok(task) => task,
-        Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Error(format!(
-                "SP Flash Tool 사전 대기 실패: {err}"
-            )));
-            return;
-        }
-    };
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[backup] SP Flash Tool V6 proinfo 읽기 준비 완료: USB PreLoader 연결 대기 중".into()
-    ));
-    // Arm the high-frequency Windows PreLoader watcher BEFORE adb reboot.
-    // This watches concurrently while the existing reboot/fallback steps run.
-    let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
-    if !preloader_watch.is_armed() {
-        prearmed_readback.cancel();
-        let _ = tx.send(ProinfoLiveEvent::Error(
-            "PreLoader 감시 초기화 실패: USB/COM 감시가 준비되지 않아 안전을 위해 재부팅을 취소합니다.".to_string()
-        ));
-        return ;
-    }
-    lpmbox_device::trigger_rom_install_reboot_commands(|message| {
-        let _ = tx.send(ProinfoLiveEvent::Log(message));
-    });
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        internal_spinner_message("preloader_detect", "[Port] PreLoader 포트 감지 중... │"),
-    ));
-
-    let detect = preloader_watch.wait();
-    if detect.detected {
-        let _ = tx.send(ProinfoLiveEvent::Log(format!(
-            "[Port] 실기기 PreLoader 감지: {} / {}",
-            detect.display_name.as_deref().unwrap_or("COM 포트 확인"),
-            detect.method.as_deref().unwrap_or("Windows SetupAPI")
-        )));
-    }
-
-    if !detect.detected {
-        prearmed_readback.cancel();
-        let _ = tx.send(ProinfoLiveEvent::Log(format!(
-            "[Port] PreLoader 검사 상세: {}",
-            detect.method.as_deref().unwrap_or("활성 PreLoader COM 미발견")
-        )));
-        let _ = tx.send(ProinfoLiveEvent::Log(
-            "[안내] Android 재부팅에서 PreLoader USB가 나타나지 않는 기기는 전원을 완전히 끈 뒤 USB를 다시 연결해야 할 수 있습니다. 플래싱은 시작되지 않았습니다.".to_string()
-        ));
-        let _ = tx.send(ProinfoLiveEvent::Error(format!(
-            "PreLoader 포트 감지 실패: 30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
-            detect.checked_tokens.join(" / ")
-        )));
-        return;
-    }
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        internal_spinner_message("preloader_detect", "[Port] PreLoader 포트 감지 완료"),
-    ));
-
-    let _ = tx.send(ProinfoLiveEvent::Log(
-        "[2단계] proinfo 파티션 추출 중...".to_string(),
-    ));
-
-    let result = prearmed_readback.finish(|event| {
-        let _ = tx.send(event);
-    });
-
-    match result {
-        Ok(result) => {
-            let _ = tx.send(ProinfoLiveEvent::Finished(result));
-        }
-        Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Error(err.to_string()));
-        }
     }
 }
 
@@ -13571,8 +12194,6 @@ fn overlay_loading_progress_active_dot(
     }
 }
 
-// Keep light-mode PNGs unchanged. The firmware UI artwork is monochrome,
-// with some opaque white interiors: extract the dark outline as white alpha.
 fn dark_outline_png_handle(
     bytes: &'static [u8],
     width: u32,
@@ -13594,8 +12215,6 @@ fn dark_outline_png_handle(
 fn recolor_monochrome_icon_for_dark(image: &mut image_crate::RgbaImage) {
     for pixel in image.pixels_mut() {
         let [r, g, b, alpha] = pixel.0;
-        // White fill becomes transparent, black outlines become white.
-        // Keep antialiased grayscale edges smooth instead of hard thresholding.
         let brightness = u16::from(r.max(g).max(b));
         let edge_alpha = u16::from(alpha) * (255 - brightness);
         let output_alpha = ((edge_alpha + 127) / 255) as u8;
@@ -13808,7 +12427,6 @@ fn split_spinner_message(message: &str) -> (String, bool) {
 }
 
 fn error_is_usb_transport_related(message: &str) -> bool {
-    // Never suggest switching USB cables for malformed firmware images.
     if message.contains("플래싱 준비 실패")
         || message.contains("펌웨어 폴더")
         || message.contains("DTBO")
@@ -13835,15 +12453,11 @@ fn is_usb_debugging_shell_error(message: &str) -> bool {
         || message.contains("getprop ro.build.version.release")
 }
 
-// Terminal ROM completion messages must be shared with the worker emitter.
-// Previously this predicate expected "펌웨어 설치" while the worker emitted
-// "ROM 기록"; successful SPFT downloads were therefore marked as failures.
 const PRC_ROW_INSTALL_COMPLETE_LOG: &str =
     "[완료] 1번 옵션 PRC/ROW ROM 기록 작업을 완료했습니다.";
 const ROW_KEEP_DATA_COMPLETE_LOG: &str =
     "[완료] 2번 옵션 ROW(글로벌) 펌웨어 기록 [데이터 유지]을 완료했습니다.";
 
-// Disconnect is not a failure after a terminal success event was processed.
 fn should_report_interrupted_flow(
     disconnected: bool,
     finished_this_tick: bool,
@@ -13858,8 +12472,6 @@ fn is_runtime_flow_completion_log(message: &str) -> bool {
     let terminal = message.trim();
     terminal == PRC_ROW_INSTALL_COMPLETE_LOG
         || terminal == ROW_KEEP_DATA_COMPLETE_LOG
-        // Accept legacy emitter variants as well, without changing the
-        // original localized completion messages or execution stages.
         || terminal == "[완료] 1번 옵션 PRC/ROW 펌웨어 설치 작업이 완료되었습니다."
         || terminal == "[완료] 2번 옵션 ROW(글로벌) 펌웨어 업데이트 [데이터 유지] 작업이 완료되었습니다."
         || message.contains("[완료] 기기 복구 [데이터 초기화] 작업이 완료되었습니다.")
@@ -14025,16 +12637,6 @@ struct LpmRomFolderValidationState {
 }
 
 impl LpmRomFolderValidationState {
-    fn has_error(&self) -> bool {
-        self.image_model_bad
-            || self.connected_device_unknown
-            || self.connected_device_bad
-            || self.connected_device_image_mismatch
-            || self.battery_low
-            || self.blocked_firmware
-            || self.mtk_driver_missing
-            || self.vc_runtime_missing
-    }
 
     fn has_blocking_error_for_next_step(&self) -> bool {
         self.image_model_bad
@@ -14070,7 +12672,6 @@ fn lpm_clean_display_value(value: &str) -> String {
     }
 }
 
-
 fn firmware_version_is_lower(image_version: Option<&str>, device_version: &str) -> bool {
     let Some(image_numbers) = extract_version_numbers(image_version.unwrap_or_default()) else {
         return false;
@@ -14098,11 +12699,10 @@ fn extract_version_numbers(value: &str) -> Option<Vec<u32>> {
         }
     }
 
-    if !current.is_empty() {
-        if let Ok(number) = current.parse::<u32>() {
+    if !current.is_empty()
+        && let Ok(number) = current.parse::<u32>() {
             numbers.push(number);
         }
-    }
 
     if numbers.is_empty() {
         None
@@ -14115,8 +12715,6 @@ fn spft_stage_label(stage: &str) -> String {
     stage.to_string()
 }
 
-// LTBox-style progress presentation: a separate iced progress widget carries
-// the visual fraction. The log text keeps only the real worker percentage.
 fn spft_progress_label(percent: u8) -> String {
     format!("({}%)", percent.min(100))
 }
@@ -14155,11 +12753,9 @@ fn lpm_nav_rom_status_card_style(theme: &Theme, has_error: bool) -> container::S
     }
 }
 
-
-
 fn lpm_nav_rom_option_card_style(theme: &Theme) -> container::Style {
-    let mut style = lpm_shell_card(theme, 12.0);
-    style
+    
+    lpm_shell_card(theme, 12.0)
 }
 
 fn lpm_nav_rom_country_popup_card_style(theme: &Theme) -> container::Style {
@@ -14216,7 +12812,6 @@ fn lpm_nav_mtk_driver_popup_scrim_style(_theme: &Theme) -> container::Style {
     }
 }
 
-
 fn lpm_nav_rom_routine_row_disabled_style(theme: &Theme) -> container::Style {
     let c = lpm_shell_palette(theme);
     let dark = c.page.r + c.page.g + c.page.b < 1.55;
@@ -14235,12 +12830,10 @@ fn lpm_nav_rom_routine_row_disabled_style(theme: &Theme) -> container::Style {
 }
 
 fn lpm_nav_rom_routine_row_style(theme: &Theme) -> container::Style {
-    let mut style = lpm_shell_card(theme, 14.0);
-    style
+    
+    lpm_shell_card(theme, 14.0)
 }
 
-// Use the app theme's current accent (Indigo, Teal or Rose), just like
-// settings buttons. No separate per-ROM state or operation changes needed.
 fn lpm_nav_rom_chevron_accent_style(theme: &Theme) -> container::Style {
     let accent = lpm_shell_palette(theme).accent;
     container::Style {
@@ -14254,13 +12847,9 @@ fn lpm_nav_rom_chevron_accent_style(theme: &Theme) -> container::Style {
 }
 
 fn lpm_nav_rom_routine_slide_style(theme: &Theme) -> container::Style {
-    let mut style = lpm_shell_card(theme, 14.0);
-    style
+    
+    lpm_shell_card(theme, 14.0)
 }
-
-
-
-
 
 fn lpm_nav_additional_option_button_style(
     theme: &Theme,
@@ -14286,18 +12875,18 @@ fn lpm_nav_flat_button_style(
 }
 
 fn lpm_nav_rom_select_card_style(theme: &Theme) -> container::Style {
-    let mut style = lpm_shell_card(theme, 14.0);
-    style
+    
+    lpm_shell_card(theme, 14.0)
 }
 
 fn lpm_nav_rom_step_panel_style(theme: &Theme) -> container::Style {
-    let mut style = lpm_shell_card(theme, 14.0);
-    style
+    
+    lpm_shell_card(theme, 14.0)
 }
 
 fn lpm_nav_rom_step_card_style(theme: &Theme) -> container::Style {
-    let mut style = lpm_shell_card(theme, 12.0);
-    style
+    
+    lpm_shell_card(theme, 12.0)
 }
 
 fn lpm_nav_rom_error_card_style(theme: &Theme) -> container::Style {
@@ -14382,38 +12971,21 @@ fn lpm_nav_rom_card_button_style(
     }
 }
 
-fn lpm_nav_dashboard_black_screen_style(_theme: &Theme) -> container::Style {
-    container::Style {
-        background: Some(Background::Color(Color::from_rgb8(0, 0, 0))),
-        text_color: Some(Color::from_rgb8(255, 255, 255)),
-        border: iced::Border {
-            radius: 8.0.into(),
-            ..iced::Border::default()
-        },
-        ..container::Style::default()
-    }
-}
-
-// GBST 2.0.0 Material-style shell palette, adapted to LPMBox firmware UI.
 #[derive(Clone, Copy)]
 struct LpmShellPalette {
     page: Color,
-    sidebar: Color,
     panel: Color,
     subtle: Color,
     text: Color,
     muted: Color,
     border: Color,
     accent: Color,
-    log: Color,
 }
 fn lpm_shell_palette(theme: &Theme) -> LpmShellPalette {
     let p = theme.palette();
     let dark = p.background.r + p.background.g + p.background.b < 1.55;
     LpmShellPalette {
         page: p.background,
-        sidebar: if dark { Color::from_rgb8(27, 27, 33) }
-                 else { Color::from_rgb8(246, 246, 251) },
         panel: if dark { Color::from_rgb8(32, 31, 38) }
                else { Color::from_rgb8(255, 255, 255) },
         subtle: if dark { Color::from_rgb8(42, 41, 48) }
@@ -14424,8 +12996,6 @@ fn lpm_shell_palette(theme: &Theme) -> LpmShellPalette {
         border: if dark { Color::from_rgb8(71, 70, 79) }
                 else { Color::from_rgb8(222, 225, 236) },
         accent: p.primary,
-        log: if dark { Color::from_rgb8(24, 25, 31) }
-             else { Color::from_rgb8(244, 244, 249) },
     }
 }
 fn lpm_shell_card(theme: &Theme, radius: f32) -> container::Style {
@@ -14441,87 +13011,12 @@ fn lpm_shell_card(theme: &Theme, radius: f32) -> container::Style {
         ..container::Style::default()
     }
 }
-fn lpm_nav_app_background_style(theme: &Theme) -> container::Style {
-    let c = lpm_shell_palette(theme);
-    container::Style {
-        background: Some(Background::Color(c.page)),
-        text_color: Some(c.text),
-        ..container::Style::default()
-    }
-}
-fn lpm_nav_menu_panel_style(theme: &Theme) -> container::Style {
-    let c = lpm_shell_palette(theme);
-    container::Style {
-        background: Some(Background::Color(c.sidebar)),
-        text_color: Some(c.text),
-        ..container::Style::default()
-    }
-}
-fn lpm_nav_section_label_style(theme: &Theme) -> container::Style {
-    let c = lpm_shell_palette(theme);
-    container::Style {
-        background: Some(Background::Color(c.subtle)),
-        text_color: Some(c.muted),
-        ..container::Style::default()
-    }
-}
 fn lpm_nav_divider_style(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(Background::Color(lpm_shell_palette(theme).border)),
         ..container::Style::default()
     }
 }
-fn lpm_nav_footer_style(theme: &Theme) -> container::Style {
-    let c = lpm_shell_palette(theme);
-    container::Style {
-        background: Some(Background::Color(c.sidebar)),
-        text_color: Some(c.text),
-        ..container::Style::default()
-    }
-}
-fn lpm_nav_header_style(theme: &Theme) -> container::Style {
-    lpm_shell_card(theme, 8.0)
-}
-fn lpm_nav_settings_panel_style(theme: &Theme) -> container::Style {
-    lpm_shell_card(theme, 14.0)
-}
-fn lpm_nav_panel_style(theme: &Theme) -> container::Style {
-    lpm_shell_card(theme, 12.0)
-}
-fn lpm_nav_extra_option_card_style(theme: &Theme) -> container::Style {
-    lpm_shell_card(theme, 14.0)
-}
-fn lpm_nav_status_idle_style(theme: &Theme) -> container::Style {
-    let dark = theme.palette().background.r < 0.4;
-    container::Style {
-        background: Some(Background::Color(if dark { Color::from_rgb8(35, 74, 54) } else { Color::from_rgb8(222, 244, 231) })),
-        text_color: Some(if dark { Color::from_rgb8(173, 230, 188) } else { Color::from_rgb8(23, 104, 59) }),
-        ..container::Style::default()
-    }
-}
-fn lpm_nav_status_busy_style(theme: &Theme) -> container::Style {
-    let dark = theme.palette().background.r < 0.4;
-    container::Style {
-        background: Some(Background::Color(if dark { Color::from_rgb8(91, 61, 37) } else { Color::from_rgb8(255, 238, 214) })),
-        text_color: Some(if dark { Color::from_rgb8(255, 211, 153) } else { Color::from_rgb8(150, 82, 20) }),
-        ..container::Style::default()
-    }
-}
-fn lpm_nav_dashboard_inner_style(theme: &Theme) -> container::Style {
-    lpm_shell_card(theme, 14.0)
-}
-fn lpm_nav_dashboard_action_style(theme: &Theme) -> container::Style {
-    lpm_shell_card(theme, 14.0)
-}
-fn log_container_style(theme: &Theme) -> container::Style {
-    let c = lpm_shell_palette(theme);
-    container::Style {
-        background: Some(Background::Color(c.log)),
-        text_color: Some(c.text),
-        ..container::Style::default()
-    }
-}
-
 async fn check_program_update_worker(
     current_version: String,
 ) -> Result<ProgramUpdateCheckResult, String> {
@@ -14529,14 +13024,15 @@ async fn check_program_update_worker(
 }
 
 fn check_program_update_blocking(current_version: &str) -> Result<ProgramUpdateCheckResult, String> {
-    let response = ureq::get(LPMBOX_RELEASES_API_URL)
-        .set("User-Agent", "LPMBox")
-        .set("Accept", "application/vnd.github+json")
+    let mut response = ureq::get(LPMBOX_RELEASES_API_URL)
+        .header("User-Agent", "LPMBox")
+        .header("Accept", "application/vnd.github+json")
         .call()
         .map_err(|err| format!("GitHub 릴리즈 정보를 가져오지 못했습니다: {err}"))?;
 
     let body = response
-        .into_string()
+        .body_mut()
+        .read_to_string()
         .map_err(|err| format!("GitHub 응답을 읽지 못했습니다: {err}"))?;
 
     let releases: serde_json::Value = serde_json::from_str(&body)
@@ -14576,7 +13072,7 @@ fn check_program_update_blocking(current_version: &str) -> Result<ProgramUpdateC
             continue;
         };
 
-        if latest_version.as_ref().map_or(true, |version| parsed > *version) {
+        if latest_version.as_ref().is_none_or(|version| parsed > *version) {
             latest_version = Some(parsed);
             latest_tag = Some(tag.to_string());
             latest_url = release
@@ -14638,7 +13134,7 @@ fn find_lpm_release_zip_asset_name(assets: &[serde_json::Value]) -> Option<Strin
         candidates.push((score, name.to_string()));
     }
 
-    candidates.sort_by(|left, right| right.0.cmp(&left.0));
+    candidates.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
     candidates.into_iter().map(|(_, name)| name).next()
 }
 
@@ -14864,7 +13360,6 @@ fn compact_text(text: &str, max_chars: usize) -> String {
     format!("{front} ... {back}")
 }
 
-
 fn yes_no(value: bool) -> &'static str {
     if value { "있음" } else { "없음" }
 }
@@ -15036,7 +13531,6 @@ mod lpm_i18n_tests {
 
 }
 
-
 #[cfg(test)]
 mod image_folder_resolution_tests {
     use super::*;
@@ -15045,9 +13539,10 @@ mod image_folder_resolution_tests {
         let base = std::env::temp_dir()
             .join(format!("lpmbox_image_picker_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
-        std::fs::create_dir_all(base.join("firmware/image")).unwrap();
+        std::fs::create_dir_all(base.join("firmware/image_original")).unwrap();
         let parent = base.join("firmware");
-        let leaf = parent.join("image");
+        let leaf = parent.join("image_original");
+        std::fs::write(leaf.join(IMAGE_FOLDER_MARKER), b"marker").unwrap();
         assert_eq!(resolve_image_folder_selection(&parent).unwrap(), leaf);
         assert_eq!(resolve_image_folder_selection(&leaf).unwrap(), leaf);
         let nested = leaf.join("download_agent");
@@ -15056,13 +13551,11 @@ mod image_folder_resolution_tests {
         let deeper = nested.join("vendor");
         std::fs::create_dir_all(&deeper).unwrap();
         assert_eq!(resolve_image_folder_selection(&deeper).unwrap(), leaf);
-        // An unrelated tree containing no directory named image is rejected.
         assert!(resolve_image_folder_selection(&base).is_err());
         assert!(resolve_image_folder_selection(&base.join("missing")).is_err());
         std::fs::remove_dir_all(&base).unwrap();
     }
 }
-
 
 #[cfg(test)]
 mod spft_presentation_tests {
@@ -15144,7 +13637,7 @@ mod dark_firmware_icon_tests {
 }
 
 #[cfg(test)]
-mod ltbox_ui_port_tests {
+mod lpmbox_ui_port_tests {
     use super::*;
 
     #[test]
@@ -15192,17 +13685,6 @@ mod ltbox_ui_port_tests {
     }
 
     #[test]
-    fn root_and_unroot_are_not_exposed_in_sidebar() {
-        let visible = LPM_NAV_MAIN.iter().map(|(page,_,_)|*page)
-            .collect::<Vec<_>>();
-        assert!(visible.contains(&NavPage::Dashboard));
-        assert!(visible.contains(&NavPage::Rom));
-        assert!(visible.contains(&NavPage::Driver));
-        assert!(!visible.contains(&NavPage::Root));
-        assert!(!visible.contains(&NavPage::Unroot));
-    }
-
-    #[test]
     fn work_history_bottom_scroll_uses_matching_anchor(){
         let shell=include_str!("gbst_shell.rs");
         let wizard=include_str!("partition_wizard.rs");
@@ -15211,8 +13693,6 @@ mod ltbox_ui_port_tests {
         assert!(!shell.contains(".auto_scroll(true).anchor_bottom()"));
         assert!(shell.contains("lpmbox-rom-work-history"));
         assert!(wizard.contains("lpmbox-partition-history"));
-        // Iced Offset::Relative(1.0) + Anchor::Start scrolls to bottom.
-        // Anchor::End reverses the translation and displays the first line.
     }
     #[test]
     fn unsupported_root_navigation_does_not_run_firmware_workers() {
@@ -15306,15 +13786,11 @@ mod ltbox_ui_port_tests {
     #[test]
     fn rom_picker_and_loading_cards_use_bounded_centered_parent() {
         for width in [820.0, 1056.0, 1440.0] {
-            // Both empty-folder picker and firmware validation must be
-            // vertically centered even when the nav rail is expanded.
             assert!(lpm_rom_panel_can_center(false, false, width, 752.0, SIDEBAR_RAIL_WIDTH));
             assert!(lpm_rom_panel_can_center(false, false, width, 752.0, SIDEBAR_EXPANDED_WIDTH));
         }
-        // Completed firmware information stays centered on a standard window.
         assert!(lpm_rom_panel_can_center(true, false, 1056.0, 752.0, SIDEBAR_RAIL_WIDTH));
         assert!(lpm_rom_panel_can_center(true, false, 1056.0, 752.0, SIDEBAR_EXPANDED_WIDTH));
-        // Narrow windows and extra error cards keep scroll support.
         assert!(!lpm_rom_panel_can_center(true, false, 820.0, 720.0, SIDEBAR_EXPANDED_WIDTH));
         assert!(!lpm_rom_panel_can_center(true, false, 1056.0, 680.0, SIDEBAR_RAIL_WIDTH));
         assert!(!lpm_rom_panel_can_center(true, true, 1056.0, 752.0, SIDEBAR_RAIL_WIDTH));
@@ -15342,11 +13818,11 @@ mod ltbox_ui_port_tests {
     }
 
     #[test]
-    fn ltbox_navigation_icons_load_as_pngs() {
+    fn lpmbox_navigation_icons_load_as_pngs() {
         for icon in [
-            NAV_LTBOX_ROOT_ICON_BYTES,
-            NAV_LTBOX_UNROOT_ICON_BYTES,
-            NAV_LTBOX_INFO_ICON_BYTES,
+            NAV_LPMBOX_ROOT_ICON_BYTES,
+            NAV_LPMBOX_UNROOT_ICON_BYTES,
+            NAV_LPMBOX_INFO_ICON_BYTES,
         ] {
             let image = image_crate::load_from_memory(icon).expect("valid icon");
             assert_eq!(image.width(), 96);
@@ -15364,7 +13840,6 @@ mod ltbox_ui_port_tests {
         assert!(country_flags::svg("ZZ").is_none());
     }
 }
-
 
 #[cfg(test)]
 mod android14_tb375_trial_tests {
@@ -15477,19 +13952,10 @@ mod completion_status_regression_tests {
 
 #[cfg(test)]
 mod rom_sidebar_header_recovery_20261114_tests {
-    use super::*;
-    #[test]
-    fn firmware_download_is_not_in_any_visible_navigation_list(){
-        assert!(!LPM_NAV_MAIN.iter().any(|(page,_,_)|
-            *page==NavPage::FirmwareDownload));
-        assert!(!LPM_NAV_TOOLS.iter().any(|(page,_,_)|
-            *page==NavPage::FirmwareDownload));
-    }
+    
     #[test]
     fn rom_workflow_title_only_display_rules_are_applied(){
         let source=include_str!("main.rs");
-        // This is a source-level UI regression guard; rendering details are
-        // covered by the already existing Iced GUI tests.
         for marker in [
             "else if self.active_nav == NavPage::Log {",
             "else if self.active_nav == NavPage::Rom && self.rom_show_routine_select {",

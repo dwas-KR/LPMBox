@@ -1,5 +1,3 @@
-//! MediaTek-only partition tools, separate from the established ROM flash flow.
-//! LTBox's Qualcomm EDL implementation is not compatible with this MTK SPFT backend.
 use super::*;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -103,9 +101,6 @@ pub(crate) fn find_scatter_xml(image_dir: &Path) -> Result<PathBuf> {
             .is_some_and(|n|n.ends_with("_Android_scatter.xml")))
         .collect::<Vec<_>>();
 
-    // Firmware packages can contain both MT6835_Android_scatter.xml and a
-    // derived LPMBox_MT6835_Android_scatter.xml. The only authoritative
-    // target is the original scatter listed in image/download_agent/flash.xml.
     if let Some(flash_xml)=find_flash_xml(image_dir) {
         let config=fs::read_to_string(&flash_xml)?;
         if let Some(target)=xml_tag(&config,"scatter") {
@@ -131,9 +126,6 @@ pub(crate) fn find_scatter_xml(image_dir: &Path) -> Result<PathBuf> {
         }
     }
 
-    // Older images without an explicit reference must contain one and only
-    // one original. Additional derived LPMBox files are never considered
-    // an ambiguous original.
     let originals=found.into_iter().filter(|p|p.file_name()
         .and_then(|n|n.to_str())
         .is_some_and(|n|!n.starts_with("LPMBox_")))

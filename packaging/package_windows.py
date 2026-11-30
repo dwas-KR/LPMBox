@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Reproducibly package a compiled LPMBox Windows GUI and complete source tree.
 
-Inspired by LTBox 3.3.5's separate packaging policy/tests, adapted for LPMBox.
+Packaging policy and integrity checks are specific to the LPMBox release layout.
 Does not build firmware, flash a device, or publish GitHub releases.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 EXCLUDE_DIRS = {
     ".git", "target", "dist", "__pycache__", ".idea", ".vscode", ".venv",
     "logs", "backup", "work", "docs", "reports", "report", "analysis",
-    "research", "temp", "tmp",
+    "temp", "tmp",
 }
 EXCLUDE_NAMES = {".env", "adbkey", "adbkey.pub", "list.txt", "readback_config.xml"}
 EXCLUDE_SUFFIXES = {".pdb", ".ilk", ".obj", ".exe", ".zip", ".log", ".bak", ".tmp", ".part"}
@@ -34,7 +34,8 @@ REQUIRED_SOURCE = {"Cargo.toml", "Cargo.lock", "LICENSE", "README.md",
                    "tools/TB375FC/TB375FC.TB373FU_lk_patched.img",
                    "tools/TB335FC/TB335FC.TB336FU_lk_patched.img",
                    "crates/lpmbox-firmware/assets/TB375FC.TB373FU_lk_patched.img",
-                   "crates/lpmbox-firmware/assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img"}
+                   "crates/lpmbox-firmware/assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img",
+                   "crates/lpmbox-firmware/assets/TB336FU_ROW_18_5_10_035_LK_SIGBYPASS_VERIFIED.img"}
 LK084_ASSET = "tools/TB375FC/ROW_084_lk_patched.img"
 LK084_SHA256 = "f277c69c122e6f1c88e0fdf71c10ca2b07abf921da04550dec5ce98e04abca33"
 RELEASE_LK_ASSETS = {
@@ -46,6 +47,8 @@ RELEASE_LK_ASSETS = {
         "f1e5b7f3a2cc9ead1c4fc2f57821e27a9ba5a49410cd7d91e1e9922087bbfa66",
     "crates/lpmbox-firmware/assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img":
         "61e80798dd4fe8cc490543b43ccc8dd009e4dd5e5ed677eb9cf754e801c2eae8",
+    "crates/lpmbox-firmware/assets/TB336FU_ROW_18_5_10_035_LK_SIGBYPASS_VERIFIED.img":
+        "549b9efe318f9af894342485b085f8260f4827f81c68dc3791f17eba6319341a",
 }
 
 
@@ -118,14 +121,15 @@ def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
     # Reject a stale executable even when its filename is lpmbox.exe.
     # SHA-pinned assets must be embedded in this very Windows Release EXE.
     exe_bytes = exe.read_bytes()
-    build_marker = f"LPMBOX_LK_RELEASE_BUILD_V{version}".encode("ascii")
-    if build_marker not in exe_bytes:
+    release_seal = f"LPMBox::release-seal::v{version}".encode("ascii")
+    if release_seal not in exe_bytes:
         raise RuntimeError(
-            f"Stale executable or wrong release version: missing {build_marker!r}"
+            f"Stale executable or wrong release version: missing {release_seal!r}"
         )
     for name in (
         "crates/lpmbox-firmware/assets/TB375FC.TB373FU_lk_patched.img",
         "crates/lpmbox-firmware/assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img",
+        "crates/lpmbox-firmware/assets/TB336FU_ROW_18_5_10_035_LK_SIGBYPASS_VERIFIED.img",
     ):
         if (root / name).read_bytes() not in exe_bytes:
             raise RuntimeError(f"Release EXE does not fully embed SHA-pinned LK: {name}")

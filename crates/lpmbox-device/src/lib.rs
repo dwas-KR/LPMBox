@@ -41,8 +41,6 @@ const PRELOADER_TOKENS: &[&str] = &[
     "PreLoader USB",
 ];
 
-// The PreLoader VCOM window can be as short as ~2 seconds. Poll present
-// Windows Ports with native SetupAPI, not slow pnputil/wmic subprocesses.
 const PRELOADER_POLL_INTERVAL_MS: u64 = 75;
 
 const ADB_SERVER_ADDR: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 5037);
@@ -132,21 +130,15 @@ pub fn terminate_adb_fastboot_processes() {
     }
 }
 
-// Original probe keeps the Android 15+ policy for ROW updates,
-// country reset and all other existing caller paths.
 pub fn probe_adb_device_for_convert_wipe<F>(on_log: F) -> Result<AdbDeviceProbe>
 where F: FnMut(String) {
     probe_adb_device_for_convert_wipe_inner(false, on_log)
 }
 
-// For ROM options 1 and 2: Android 14 is allowed through the ADB probe
-// only. The following firmware/model/region validation still must approve
-// the combination before backup, reboot, Fastboot or any SPFT write begins.
 pub fn probe_adb_device_for_android14_supported_rom<F>(on_log: F) -> Result<AdbDeviceProbe>
 where F: FnMut(String) {
     probe_adb_device_for_convert_wipe_inner(true, on_log)
 }
-// Keep the previous entry point for code compatibility.
 pub fn probe_adb_device_for_android14_convert_trial<F>(on_log: F) -> Result<AdbDeviceProbe>
 where F: FnMut(String) {
     probe_adb_device_for_android14_supported_rom(on_log)
@@ -300,15 +292,12 @@ where
         "[ADB] ADB 명령어로 Slot 설정 중... │",
     ));
 
-    // ro.boot.slot_suffix describes the running slot, not writable boot metadata.
     let running_slot = adb_get_slot_suffix_checked()?;
     on_log(format!(
         "[ADB] ro.boot.slot_suffix (현재 실행 슬롯): {}",
         running_slot.as_deref().unwrap_or("UNKNOWN")
     ));
 
-    // Boot Control HAL changes the NEXT boot slot, if the vendor permits an
-    // ordinary USB-debugging shell. Do not attempt root or metadata edits.
     let next_boot_slot = adb_shell_checked("bootctl get-active-boot-slot")
         .ok()
         .and_then(|raw| parse_bootctl_slot(&raw));
@@ -327,7 +316,6 @@ where
         if is_ab && a_bootable {
             for attempt in 1..=2 {
                 let write_result = adb_shell_checked("bootctl set-active-boot-slot 0");
-                // Do not trust shell completion; validate against Boot Control HAL.
                 let verified = adb_shell_checked("bootctl get-active-boot-slot")
                     .ok()
                     .and_then(|raw| parse_bootctl_slot(&raw));
@@ -383,8 +371,6 @@ where
         on_log("[Fastboot] current-slot 감지 실패, A로 설정합니다.".to_string());
     }
 
-    // One deferred retry is allowed after re-entering the bootloader,
-    // but the final active-slot guard below still blocks unsafe flashing.
     run_fastboot_set_active_a_sequence(&mut on_log, true)?;
 
     on_log(spinner_log(
@@ -410,7 +396,6 @@ where
     on_log(format!("[Fastboot] current-slot 재확인: {final_slot}"));
 
     if final_slot != "_a" {
-        // Never proceed to the SP Flash Tool with the wrong active slot.
         let _ = fastboot_reboot();
         return Err(LpmError::Fastboot(format!(
             "slot A 변경 검증 실패 / 최종 current-slot={final_slot}. A/B 지원, 부트로더 잠금 또는 OEM 정책을 확인해주세요. 안전을 위해 ROM 설치를 중단했습니다."
@@ -453,9 +438,6 @@ where
         },
     ));
 
-    // A successful Android reboot already issued the reboot request.
-    // Fastboot is not active in that case. Calling fastboot reboot only
-    // delays a short-lived PreLoader USB window and is an invalid fallback.
     if adb_reboot_ok {
         on_log("[Fastboot] ADB 재부팅 명령 성공: 불필요한 fastboot reboot 생략".to_string());
         return;
@@ -816,11 +798,11 @@ impl AdbManager {
 
             for attempt in 0..ADB_CONNECT_RETRY_ATTEMPTS {
                 match ADBUSBDevice::autodetect_with_custom_private_key(key_path.clone()) {
-                    Ok(mut device) => {
+                    Ok(device) => {
                         let mut stdout = Vec::new();
 
                         let _ = device.shell_command(
-                            &"getprop ro.serialno",
+                            "getprop ro.serialno",
                             Some(&mut stdout as &mut dyn Write),
                             None,
                         );
@@ -889,7 +871,7 @@ impl AdbManager {
         let mut stderr = Vec::new();
 
         let result = device.shell_command(
-            &command,
+            command,
             Some(&mut stdout as &mut dyn Write),
             Some(&mut stderr as &mut dyn Write),
         );
@@ -911,7 +893,6 @@ impl AdbManager {
             }
         }
     }
-
 
     fn reboot(&mut self, target: &str) -> Result<()> {
         let reboot_type = match target {
@@ -1146,7 +1127,6 @@ impl NativeFastbootDevice {
     }
 
     fn set_active_a(&mut self) -> Result<()> {
-        // Equivalent to fastboot set_active a and --set-active=a.
         self.command("set_active:a").map(|_| ())
     }
 
@@ -1237,8 +1217,6 @@ fn run_fastboot_set_active_a_sequence<F>(
 where
     F: FnMut(String),
 {
-    // An A/B slot must be verified. Three identical set_active:a calls
-    // are not separate compatibility modes and could hide a real refusal.
     let mut device = NativeFastbootDevice::open()?;
     let slot_count = device.getvar("slot-count")
         .unwrap_or_else(|_| "unknown".to_string());
@@ -1266,8 +1244,6 @@ where
     on_log(spinner_log("fastboot_slot_a",
         "[Fastboot] slot A 변경 요청 중... │"));
     if let Err(err) = device.set_active_a() {
-        // Some devices complete the slot change but still return a transport
-        // error. Read the actual bootloader state before declaring failure.
         drop(device);
         let verified = fastboot_get_current_slot().ok().flatten();
         if verified.as_deref() == Some("_a") {
@@ -1389,7 +1365,6 @@ pub fn read_dashboard_device_info() -> Result<DashboardDeviceInfo> {
     })
 }
 
-
 fn ensure_dashboard_adb_ready(adb: &mut AdbManager) -> Result<()> {
     match adb.check_device_state()? {
         AdbUsbState::Ready => Ok(()),
@@ -1510,9 +1485,7 @@ fn dashboard_widevine_label(prop_value: &str, drm_dump: &str) -> String {
 
     if prop_l1 || dump_l1 {
         "L1".to_string()
-    } else if prop_l3 || dump_l3 {
-        "L3".to_string()
-    } else if !prop.is_empty() || !default_security_line.is_empty() {
+    } else if prop_l3 || dump_l3 || !prop.is_empty() || !default_security_line.is_empty() {
         "L3".to_string()
     } else {
         "알 수 없음".to_string()
@@ -1544,7 +1517,7 @@ fn dashboard_hwboard_label(value: &str) -> String {
 }
 
 fn extract_hw_memory_storage_pair(value: &str) -> Option<String> {
-    let normalized = value.replace('-', "_").replace('.', "_");
+    let normalized = value.replace(['-', '.'], "_");
 
     for token in normalized.split('_') {
         if let Some((ram, storage)) = token.split_once('+') {
@@ -1569,11 +1542,10 @@ fn dashboard_read_battery_level(adb: &mut AdbManager) -> Option<u8> {
     for line in output.lines() {
         let line = line.trim();
 
-        if let Some(value) = line.strip_prefix("level:") {
-            if let Ok(level) = value.trim().parse::<u8>() {
+        if let Some(value) = line.strip_prefix("level:")
+            && let Ok(level) = value.trim().parse::<u8>() {
                 return Some(level.min(100));
             }
-        }
     }
 
     None
@@ -1670,11 +1642,6 @@ fn extract_zui_version_segment(value: &str) -> Option<String> {
     None
 }
 
-
-
-// Start the PreLoader watcher *before* issuing adb reboot. A pending
-// reboot command can take several seconds to return; a concurrent native
-// Windows COM-port watcher must observe the ephemeral port during that call.
 pub struct PreloaderWatch {
     monitor: thread::JoinHandle<PreloaderDetectResult>,
     armed: bool,
@@ -1684,8 +1651,6 @@ impl PreloaderWatch {
     pub fn start(timeout_secs: u64) -> Self {
         let (ready_tx, ready_rx) = mpsc::sync_channel::<()>(1);
         let monitor = thread::spawn(move || {
-            // Probe a real Windows COM port before acknowledging readiness.
-            // Measurement covers the concurrent ADB reboot interval too.
             let started = Instant::now();
             let baseline = detect_preloader_once();
             let _ = ready_tx.send(());
@@ -1698,7 +1663,6 @@ impl PreloaderWatch {
             }
             found
         });
-        // Never silently reboot when the monitoring thread failed to initialize.
         let armed = ready_rx.recv_timeout(Duration::from_millis(1600)).is_ok();
         Self { monitor, armed }
     }
@@ -1794,6 +1758,8 @@ fn preloader_tokens() -> Vec<String> {
 }
 
 const MTK_DRIVER_URL: &str = "https://mtkdriver.com/wp-content/uploads/MTK-Driver-v5.1632.zip";
+const MTK_DRIVER_ZIP_SHA256: &str =
+    "9bf1a12be76d07daae42a127d171a075b3ccbf3757059f8f5f202b8f0dcfef55";
 const MTK_DRIVER_PACKAGE_DIR_NAME: &str = "MTK-Driver-v5.1632";
 const MTK_DRIVER_INSTALLER_FILE_NAME: &str = "MTK-Driver-Setup.exe";
 const MTK_DRIVER_REVISION_MARKER: &str = ".lpmbox_mtk_driver_v5.1632";
@@ -2007,7 +1973,7 @@ fn download_vc_redist(url: &str, out_path: &Path) -> Result<()> {
     }
 
     let response = ureq::get(url)
-        .set("User-Agent", "Mozilla/5.0")
+        .header("User-Agent", "Mozilla/5.0")
         .call()
         .map_err(|err| {
             LpmError::InvalidFirmwareFolder(format!(
@@ -2015,14 +1981,14 @@ fn download_vc_redist(url: &str, out_path: &Path) -> Result<()> {
             ))
         })?;
 
-    if !(200..300).contains(&response.status()) {
+    if !response.status().is_success() {
         return Err(LpmError::InvalidFirmwareFolder(format!(
             "Microsoft Visual C++ 런타임 다운로드 HTTP 오류: {}",
-            response.status()
+            response.status().as_u16()
         )));
     }
 
-    let mut reader = response.into_reader();
+    let mut reader = response.into_body().into_reader();
     let mut file = std::fs::File::create(&part_path)?;
     std::io::copy(&mut reader, &mut file)?;
     drop(file);
@@ -2046,12 +2012,33 @@ fn download_vc_redist(url: &str, out_path: &Path) -> Result<()> {
         ));
     }
 
+    if let Some(expected) = expected_sha256_from_url(url) {
+        let actual = sha256_hex(&std::fs::read(&part_path)?);
+        if actual != expected {
+            let _ = std::fs::remove_file(&part_path);
+            return Err(LpmError::InvalidFirmwareFolder(
+                "Microsoft Visual C++ 런타임 무결성 검증 실패: 다운로드 파일 SHA-256 불일치".to_string(),
+            ));
+        }
+    }
+
     if out_path.exists() {
         std::fs::remove_file(out_path)?;
     }
     std::fs::rename(&part_path, out_path)?;
 
     Ok(())
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn expected_sha256_from_url(url: &str) -> Option<String> {
+    let segment = url.rsplit('/').nth(1)?;
+    (segment.len() == 64 && segment.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| segment.to_ascii_lowercase())
 }
 
 #[cfg(windows)]
@@ -2248,18 +2235,18 @@ where
 #[cfg(windows)]
 fn download_mtk_driver_zip(url: &str, out_path: &Path) -> Result<()> {
     let response = ureq::get(url)
-        .set("User-Agent", "Mozilla/5.0")
+        .header("User-Agent", "Mozilla/5.0")
         .call()
         .map_err(|err| LpmError::InvalidFirmwareFolder(format!("MTK 드라이버 다운로드 실패: {err}")))?;
 
-    if !(200..300).contains(&response.status()) {
+    if !response.status().is_success() {
         return Err(LpmError::InvalidFirmwareFolder(format!(
             "MTK 드라이버 다운로드 HTTP 오류: {}",
-            response.status()
+            response.status().as_u16()
         )));
     }
 
-    let mut reader = response.into_reader();
+    let mut reader = response.into_body().into_reader();
     let mut file = std::fs::File::create(out_path)?;
     std::io::copy(&mut reader, &mut file)?;
 
@@ -2270,6 +2257,14 @@ fn download_mtk_driver_zip(url: &str, out_path: &Path) -> Result<()> {
             "MTK 드라이버 ZIP 파일 크기가 0입니다: {}",
             out_path.display()
         )));
+    }
+
+    let digest = sha256_hex(&std::fs::read(out_path)?);
+    if digest != MTK_DRIVER_ZIP_SHA256 {
+        let _ = std::fs::remove_file(out_path);
+        return Err(LpmError::InvalidFirmwareFolder(
+            "MTK 드라이버 ZIP 무결성 검증 실패: SHA-256 불일치".to_string(),
+        ));
     }
 
     Ok(())

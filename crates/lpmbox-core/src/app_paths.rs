@@ -1,11 +1,10 @@
 use std::path::{Path, PathBuf};
 
 pub fn runtime_root() -> PathBuf {
-    if let Ok(current_dir) = std::env::current_dir() {
-        if current_dir.join("Cargo.toml").is_file() && current_dir.join("crates").is_dir() {
+    if let Ok(current_dir) = std::env::current_dir()
+        && current_dir.join("Cargo.toml").is_file() && current_dir.join("crates").is_dir() {
             return current_dir;
         }
-    }
 
     std::env::current_exe()
         .ok()
@@ -114,11 +113,10 @@ fn move_directory_contents_if_present(source: &Path, destination: &Path) -> std:
         return Ok(());
     }
 
-    if !destination.exists() {
-        if std::fs::rename(source, destination).is_ok() {
+    if !destination.exists()
+        && std::fs::rename(source, destination).is_ok() {
             return Ok(());
         }
-    }
 
     std::fs::create_dir_all(destination)?;
 
@@ -179,8 +177,6 @@ pub fn vc_redist_x64_path() -> PathBuf {
 pub fn log_dir() -> PathBuf {
     runtime_root().join("logs")
 }
-
-
 
 pub fn backup_root() -> PathBuf {
     runtime_root().join("backup")

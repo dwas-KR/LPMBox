@@ -1,7 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-//! Atomic, crash-resistant persistence for the user's theme and language settings.
-//! Independently adapted from LTBox 3.3.5's temporary-file and replace pattern.
-//! No device operations, firmware files, or installation steps are changed.
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -9,9 +5,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
-/// Atomically replace an existing settings file without deleting the old
-/// version first. Both files live in the same directory / filesystem.
-/// A failed write or rename preserves the previous on-disk settings.
 pub fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let parent = path
         .parent()
@@ -53,13 +46,10 @@ pub fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
 struct TempCleanup(PathBuf);
 impl Drop for TempCleanup {
     fn drop(&mut self) {
-        // No-op after a successful rename. Best effort on failure.
         let _ = fs::remove_file(&self.0);
     }
 }
 
-/// The Windows MoveFileEx replace-existing operation avoids the old
-/// delete-then-rename pattern that could erase preferences after a crash.
 #[cfg(windows)]
 fn atomic_replace(source: &Path, destination: &Path) -> io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
@@ -119,7 +109,6 @@ mod tests {
         assert!(write_atomically(&target_is_directory, b"en").is_err());
         assert_eq!(fs::read(&stable).unwrap(), b"ko");
         assert!(target_is_directory.is_dir());
-        // Failed attempts leave no .lpmbox-pending-* files behind.
         assert_eq!(fs::read_dir(&root).unwrap().count(), 2);
         fs::remove_dir_all(root).unwrap();
     }

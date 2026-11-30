@@ -1,7 +1,3 @@
-//! TB335FC PRC > ZUXOS_1.1.10.299: use the SHA-pinned TB336FU
-//! ROW321/ROW348 user-boot-tested LK in the user's confirmed cross-region
-//! configuration. This only stages a separate LK; it never signs or modifies
-//! the original firmware, and hardware boot is not exercised here.
 use crate::experimental_lk_trial;
 use crate::lk_model_policy::{self,LkRequirement};
 use lpmbox_core::{InstallMode,LpmError,Result,RomRegion};
@@ -33,12 +29,6 @@ pub struct PrcSharedReport {
     pub result_sha256:String,
     pub staged_path:PathBuf,
 }
-/// File-only LK candidate validation, used in GUI before backup/reboot.
-/// For *every* TB335FC PRC ROM strictly above ZUXOS 1.1.10.299, select
-/// precisely the same user's boot-tested LK bytes, regardless of the
-/// source ROM's original LK size/hash/internal section layout.
-/// The original LK fingerprint is diagnostic only, NEVER a version gate.
-/// Hardware flashing/boot validation remains outside this function.
 pub fn preflight_prc_shared_lk(
     image_dir:&Path,
     version:Option<&str>
@@ -48,10 +38,6 @@ pub fn preflight_prc_shared_lk(
         !=LkRequirement::Tb335PrcSharedUserBoottested {
         return Err(invalid("TB335FC PRC 1.1.10.299 이하 또는 모델/버전 확인 실패: 공통 LK를 적용하지 않습니다."));
     }
-    // User policy: ALL higher PRC versions share one LK. Never reject
-    // an otherwise recognized TB335FC PRC build based on the source
-    // lk.img fingerprint or a version-dependent signed section layout.
-    // The source remains unchanged; fingerprint is informational only.
     let source=fs::read(image_dir.join("lk.img")).ok();
     let actual_sha=source.as_deref().map(hex)
         .unwrap_or_else(||"NOT_AVAILABLE".to_string());
@@ -87,7 +73,6 @@ pub fn preflight_prc_shared_lk(
         staged_path:dest
     })
 }
-/// Create LPMBOX_lk.img only after the file-only preflight succeeds.
 pub fn stage_prc_shared_lk(
     image_dir:&Path,version:Option<&str>
 )->Result<PrcSharedReport>{

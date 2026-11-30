@@ -8,3 +8,4 @@ license.workspace = true
 lpmbox-core = { path = "../lpmbox-core" }
 zip.workspace = true
 ureq.workspace = true
+sha2.workspace = true

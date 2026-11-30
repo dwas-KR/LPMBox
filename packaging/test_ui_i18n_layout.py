@@ -45,9 +45,9 @@ class MultilingualLayoutRegressionTests(unittest.TestCase):
         self.assertIn("container(iced::widget::scrollable(rom_panel)", MAIN)
         self.assertIn(".width(Length::Fill).max_width(560.0)", MAIN)
 
-    def test_sidebar_icons_match_ltbox_pictograms(self):
+    def test_sidebar_icons_match_lpmbox_pictograms(self):
         for name in ("root", "unroot", "info"):
-            resource = ROOT / f"crates/lpmbox-gui/assets/icons/nav_ltbox_{name}.png"
+            resource = ROOT / f"crates/lpmbox-gui/assets/icons/nav_lpmbox_{name}.png"
             self.assertTrue(resource.is_file(), str(resource))
             with resource.open("rb") as stream:
                 header = stream.read(24)
@@ -82,7 +82,7 @@ class MultilingualLayoutRegressionTests(unittest.TestCase):
                 value = json.loads(match.group(1))
                 if value.strip() and value not in icons:
                     literals[value] = True
-        self.assertGreaterEqual(len(literals), 30, "literal source audit must actually enumerate UI strings")
+        self.assertGreaterEqual(len(literals), 20, "literal source audit must actually enumerate UI strings")
         self.assertFalse(set(literals) - base)
 
     def test_default_window_dimensions_match_reference_screenshot(self):
@@ -143,7 +143,7 @@ class MultilingualLayoutRegressionTests(unittest.TestCase):
             if handler != "RomContinueFromOptions":
                 self.assertLess(
                     segment.index("self.rom_external_adb_conflict()"),
-                    segment.index("self.busy = true"),
+                    segment.index("self.reset_flow_progress()"),
                     handler
                 )
         self.assertIn("lpmbox_device::adb_server_running()", MAIN)

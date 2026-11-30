@@ -1,8 +1,3 @@
-//! Offline hash/format simulation for MediaTek LK certificate sections.
-//!
-//! IMPORTANT: this is NOT the manufacturer's Download Agent, ROM verifier,
-//! a crypto signature verifier, or proof that a modified LK can boot.
-//! It never writes devices, images, scatter XMLs, or any other files.
 use lpmbox_core::{LpmError,Result};
 use sha2::{Digest,Sha256};
 use std::{fs,path::Path};
@@ -35,7 +30,7 @@ impl CandidateFormat{
 }
 #[derive(Debug,Clone)]
 struct Section{
-    name:String,offset:usize,data:usize,len:usize,next:usize
+    name:String,offset:usize,data:usize,len:usize
 }
 #[derive(Debug,Clone)]
 pub struct PartitionAuthSimulation{
@@ -69,7 +64,6 @@ fn parse_sections(raw:&[u8])->Result<Vec<Section>>{
         let header_end=pos.checked_add(HEADER_BYTES)
             .ok_or_else(||invalid("MTK 헤더 경계 오버플로"))?;
         if header_end>raw.len()||&raw[pos..pos+4]!=MAGIC{
-            // MTK layout often ends with 0 padding; any nonzero is suspect.
             if raw[pos..].iter().all(|&b|b==0){break;}
             return Err(invalid(format!(
                 "MTK LK 섹션 파싱 실패: offset=0x{pos:X}에서 헤더 누락"
@@ -83,7 +77,7 @@ fn parse_sections(raw:&[u8])->Result<Vec<Section>>{
         let end=header_end.checked_add(size).ok_or_else(||invalid("MTK 데이터 길이 오버플로"))?;
         let next=aligned(end)?;
         if next>raw.len(){return Err(invalid("MTK LK 섹션이 파일을 초과합니다."));}
-        out.push(Section{name,offset:pos,data:header_end,len:size,next});
+        out.push(Section{name,offset:pos,data:header_end,len:size});
         pos=next;
         if out.len()>100{return Err(invalid("MTK 섹션 개수 초과"));}
     }
@@ -122,7 +116,7 @@ fn unwrap_wrap(cert2:&[u8])->Option<(&[u8],&[u8])>{
     };
     if bit_len<2{return None;}
     let body=cert2.get(head_len..head_len.checked_add(bit_len)?)?;
-    if body[0]!=0{return None;} // DER BIT STRING unused bits must be zero
+    if body[0]!=0{return None;}
     let old=&body[1..];
     if old.first().copied()!=Some(0x30){return None;}
     let forged=cert2.get(head_len+bit_len..)?;
@@ -146,8 +140,6 @@ fn analyze_one(raw:&[u8],section:&Section,cert_section:&Section)->Result<Partiti
     let (orig,selected)=match format{
         CandidateFormat::StockDer=>(cert,cert),
         CandidateFormat::Override=>{
-            // The [0] prefix contains the newly calculated hashes. The
-            // untouched original DER begins directly after 90 bytes.
             let signed=cert.get(90..).unwrap_or(&[]);
             (signed,cert.get(..90).unwrap_or(&[]))
         }
@@ -175,9 +167,6 @@ fn analyze_one(raw:&[u8],section:&Section,cert_section:&Section)->Result<Partiti
         original_cert_der_present:orig.first()==Some(&0x30),
     })
 }
-/// Only compares SHA-256 digests and the layout of the first cert2 in each
-/// three-section group. It does *not* validate RSA, the OEM root chain,
-/// board lifecycle, Download Agent policy, anti-rollback or boot behavior.
 pub fn simulate_signed_lk_bytes(raw:&[u8])->Result<LkAuthSimulation>{
     let entries=parse_sections(raw)?;
     let mut statuses=Vec::new();
@@ -209,9 +198,6 @@ pub fn simulate_signed_lk_bytes(raw:&[u8])->Result<LkAuthSimulation>{
 pub fn simulate_signed_lk_file(path:&Path)->Result<LkAuthSimulation>{
     simulate_signed_lk_bytes(&fs::read(path)?)
 }
-/// Simulate only the AArch64 branch instruction at a pinned candidate
-/// offset. CBZ X8 with +0x3C would jump only if X8==0, whereas B +0x3C
-/// jumps regardless. This is *not* proof that X8 is a region-code check.
 #[derive(Debug,Clone)]
 pub struct BranchPathSimulation{
     pub offset:usize,
@@ -234,8 +220,6 @@ pub fn simulate_exact_arm64_branch_pair(
             "ARM64 CBZ X8,+0x3C → B +0x3C 코드 패턴이 예상과 다릅니다."
         ));
     }
-    // AArch64 PC-relative branch offsets are multiples of 4 bytes.
-    // These exact opcodes both use displacement +0x3C.
     let target=offset.checked_add(0x3c).ok_or_else(||invalid("PC 계산 오버플로"))?;
     let next=offset.checked_add(4).ok_or_else(||invalid("PC 계산 오버플로"))?;
     Ok(BranchPathSimulation{

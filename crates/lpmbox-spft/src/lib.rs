@@ -16,9 +16,6 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-// The proprietary SP Flash Tool binary is not redistributed in source.
-// Preserve the download -> cached ZIP -> fallback stage, but keep its
-// absent embedded payload explicit so GitHub source builds without the ZIP.
 const SPFT_TOOL_ZIP: &[u8] = &[];
 
 const SPFT_TOOL_REVISION: &str = "spflashtoolv6_official_v6_2404_20260615_a";
@@ -26,12 +23,14 @@ const SPFT_TOOL_REVISION: &str = "spflashtoolv6_official_v6_2404_20260615_a";
 const SPFT_OFFICIAL_ZIP_URL: &str =
     "https://spflashtools.com/wp-content/uploads/SP_Flash_Tool_V6.2404_Win.zip";
 
-/// Resolve a writable ASCII-only directory for the third-party V6 CLI.
-///
-/// Prefer the nearest writable ASCII ancestor of the project folder (so this
-/// user's G: project is kept together). Fall back to local application data,
-/// then the Windows Public Documents folder, and finally the OS temp folder.
-/// A non-ASCII directory is never passed to the legacy Boost filesystem.
+const SPFT_OFFICIAL_ZIP_SHA256: &str =
+    "706e390479b7ea12b8a289a11e4bba599b8067016cbe0144658d493cdab724f2";
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 fn ascii_readback_workspace() -> Result<PathBuf> {
     let process_dir = format!("process_{}", std::process::id());
     let project = app_paths::runtime_root();
@@ -108,11 +107,6 @@ pub fn prepare_proinfo_readback(selected_path: &Path) -> Result<ProinfoReadbackP
         ))
     })?;
 
-    // SPFlashToolV6 v6.2404 uses a legacy Boost filesystem path conversion.
-    // Passing a Korean working directory causes create_directories to fail
-    // before it starts waiting for PreLoader, even when XML is valid UTF-8.
-    // Preserve the original LPMBox backup location, but give the third-party
-    // tool a separate ASCII-only config/log/readback staging directory.
     let backup_dir = app_paths::backup_root();
     let workspace = ascii_readback_workspace()?;
     let log_dir = workspace.join("backup").join("spft_log");
@@ -129,10 +123,6 @@ pub fn prepare_proinfo_readback(selected_path: &Path) -> Result<ProinfoReadbackP
     if staged_proinfo.exists() {
         fs::remove_file(&staged_proinfo)?;
     }
-    if proinfo_out.exists() {
-        fs::remove_file(&proinfo_out)?;
-    }
-
     let xml = build_readback_config_xml(&flash_xml, &log_dir, &staged_proinfo);
     fs::write(&config_xml, xml.as_bytes())?;
 
@@ -158,9 +148,6 @@ pub fn prepare_proinfo_readback(selected_path: &Path) -> Result<ProinfoReadbackP
     })
 }
 
-
-/// Start a read-only SP Flash Tool proinfo operation before the USB PreLoader
-/// appears; that ephemeral port only stays for a few seconds on TB335FC.
 pub struct PrearmedProinfoReadback {
     events: mpsc::Receiver<ProinfoLiveEvent>,
     worker: thread::JoinHandle<Result<ProinfoReadbackResult>>,
@@ -190,11 +177,8 @@ impl PrearmedProinfoReadback {
             })
             .map_err(|err| LpmError::Spft(format!("SPFlashToolV6 readback 작업 생성 실패: {err}")))?;
 
-        // If the executable cannot even launch, do not reboot the tablet.
         match started_rx.recv_timeout(Duration::from_secs(12)) {
             Ok(Ok(())) => {
-                // Confirm the SPFT process stays alive briefly in USB-wait mode.
-                // Fail before reboot if it immediately rejects the config.
                 thread::sleep(Duration::from_millis(250));
                 if worker.is_finished() {
                     let result = worker.join()
@@ -241,7 +225,6 @@ impl PrearmedProinfoReadback {
 
     pub fn cancel(self) {
         self.cancelled.store(true, Ordering::Release);
-        // The worker kills only the process it spawned, not unrelated SPFT.
         let _ = self.finish(|_| {});
     }
 }
@@ -275,8 +258,6 @@ where F: FnMut(ProinfoLiveEvent),
     let output = run_spflashtoolv6_streaming(
         command, &mut on_event, cancelled, started, Some(Duration::from_secs(180)),
     )?;
-    // Only install a verified successful result into the original backup
-    // folder. Never treat a partial/failed readback as a completed proinfo.
     let staged_proinfo = plan
         .config_xml
         .parent()
@@ -287,9 +268,9 @@ where F: FnMut(ProinfoLiveEvent),
                 LpmError::Spft("SPFT readback 출력 파일명이 없습니다.".into())
             )?
         );
-    if output.success && staged_proinfo.is_file()
-        && fs::metadata(&staged_proinfo)?.len() > 0
-    {
+    let produced = output.success && staged_proinfo.is_file()
+        && fs::metadata(&staged_proinfo)?.len() > 0;
+    if produced {
         fs::copy(&staged_proinfo, &plan.proinfo_out).map_err(|err| {
             LpmError::Spft(format!(
                 "SPFT proinfo 임시 백업 복사 실패: {} → {} / {err}",
@@ -322,9 +303,9 @@ where F: FnMut(ProinfoLiveEvent),
         on_event(ProinfoLiveEvent::Log(format!("[SPFT] {diagnostic}")));
         return Err(LpmError::Spft(diagnostic));
     }
-    if !result.proinfo_exists || result.proinfo_size == 0 {
+    if !produced || !result.proinfo_exists || result.proinfo_size == 0 {
         return Err(LpmError::Spft(format!(
-            "SPFlashToolV6는 종료했지만 proinfo 백업 파일이 없습니다: {}",
+            "SPFlashToolV6는 종료했지만 이번 실행에서 proinfo 백업 파일을 만들지 못했습니다: {}",
             result.plan.proinfo_out.display()
         )));
     }
@@ -479,10 +460,15 @@ where
             );
         }
 
-        if let Some(status) = child
-            .try_wait()
-            .map_err(|err| LpmError::Spft(format!("SPFlashToolV6 상태 확인 실패: {err}")))?
-        {
+        let try_wait = match child.try_wait() {
+            Ok(status) => status,
+            Err(err) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(LpmError::Spft(format!("SPFlashToolV6 상태 확인 실패: {err}")));
+            }
+        };
+        if let Some(status) = try_wait {
             let settle_deadline = Instant::now() + Duration::from_millis(800);
 
             while Instant::now() < settle_deadline {
@@ -755,6 +741,12 @@ fn append_tail(target: &mut String, line: &str, max_chars: usize) {
 }
 
 fn ensure_embedded_spflashtoolv6_tool() -> Result<PathBuf> {
+    static TOOL_LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+    let _guard = TOOL_LOCK
+        .get_or_init(|| std::sync::Mutex::new(()))
+        .lock()
+        .map_err(|_| LpmError::Spft("SPFT 도구 준비 잠금 실패".into()))?;
+
     app_paths::ensure_runtime_directories()?;
 
     let tool_dir = embedded_tool_dir();
@@ -785,6 +777,13 @@ fn ensure_embedded_spflashtoolv6_tool() -> Result<PathBuf> {
 
     match zip_result {
         Ok(zip_path) => {
+            let digest = sha256_hex(&fs::read(&zip_path)?);
+            if digest != SPFT_OFFICIAL_ZIP_SHA256 {
+                let _ = fs::remove_file(&zip_path);
+                return Err(LpmError::Spft(
+                    "공식 SPFlashToolV6 ZIP 무결성 검증 실패: SHA-256 불일치".to_string(),
+                ));
+            }
             extract_spflashtoolv6_zip_file(&zip_path, &tool_dir)?;
         }
 
@@ -795,9 +794,9 @@ fn ensure_embedded_spflashtoolv6_tool() -> Result<PathBuf> {
 
     cleanup_spft_wrapper_dirs(&tool_dir)?;
 
-    fs::write(&marker, SPFT_TOOL_REVISION)?;
-
     validate_extracted_spflashtoolv6_tool(&tool_dir)?;
+
+    fs::write(&marker, SPFT_TOOL_REVISION)?;
 
     Ok(tool_dir)
 }
@@ -816,18 +815,18 @@ fn download_official_spflashtoolv6_zip() -> Result<PathBuf> {
     }
 
     let response = ureq::get(SPFT_OFFICIAL_ZIP_URL)
-        .set("User-Agent", "Mozilla/5.0")
+        .header("User-Agent", "Mozilla/5.0")
         .call()
         .map_err(|err| LpmError::Spft(format!("공식 SPFlashToolV6 다운로드 실패: {err}")))?;
 
-    if !(200..300).contains(&response.status()) {
+    if !response.status().is_success() {
         return Err(LpmError::Spft(format!(
             "공식 SPFlashToolV6 다운로드 HTTP 오류: {}",
-            response.status()
+            response.status().as_u16()
         )));
     }
 
-    let mut reader = response.into_reader();
+    let mut reader = response.into_body().into_reader();
     let mut file = fs::File::create(&temp_zip_path)?;
 
     io::copy(&mut reader, &mut file)?;
@@ -1086,42 +1085,7 @@ fn validate_extracted_spflashtoolv6_tool(tool_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn resolve_root_and_image_dir(selected_path: &Path) -> Result<(PathBuf, PathBuf)> {
-    if !selected_path.exists() || !selected_path.is_dir() {
-        return Err(LpmError::InvalidFirmwareFolder(
-            selected_path.display().to_string(),
-        ));
-    }
-
-    if file_name_eq(selected_path, "image") {
-        let Some(root_dir) = selected_path.parent() else {
-            return Err(LpmError::InvalidFirmwareFolder(format!(
-                "image 폴더의 상위 root 경로를 찾지 못했습니다: {}",
-                selected_path.display()
-            )));
-        };
-
-        return Ok((root_dir.to_path_buf(), selected_path.to_path_buf()));
-    }
-
-    let child_image = selected_path.join("image");
-
-    if child_image.is_dir() {
-        return Ok((selected_path.to_path_buf(), child_image));
-    }
-
-    Err(LpmError::InvalidFirmwareFolder(format!(
-        "image 폴더 또는 image 폴더를 포함한 root 폴더를 선택해야 합니다: {}",
-        selected_path.display()
-    )))
-}
-
-fn file_name_eq(path: &Path, expected: &str) -> bool {
-    path.file_name()
-        .and_then(|name| name.to_str())
-        .map(|name| name.eq_ignore_ascii_case(expected))
-        .unwrap_or(false)
-}
+pub(crate) use lpmbox_core::firmware_folder::resolve_root_and_image_dir;
 
 fn find_flash_xml(image_dir: &Path) -> Option<PathBuf> {
     let candidates = [
@@ -1184,7 +1148,6 @@ fn tail_text(value: &str, max_chars: usize) -> String {
         .collect()
 }
 
-
 #[cfg(test)]
 mod ascii_readback_tests {
     use super::*;
@@ -1216,8 +1179,6 @@ mod ascii_readback_tests {
     }
 }
 
-
-// Separate read-only active LK readback, reusing the original proinfo SPFT worker.
 mod active_lk;
 pub use active_lk::{PrearmedActiveLkReadback, prepare_active_lk_readback};
 

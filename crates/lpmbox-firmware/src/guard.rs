@@ -24,7 +24,9 @@ const PRC_REGION_TOKENS: &[&str] = &[
 const ROW_REGION_TOKENS: &[&str] = &["ROW_OPEN", "OW_OPEN", "ROW_OPEN_USER", "OW_OPEN_USER"];
 
 const BLOCK_FIRMWARE_RULES_URL: &str =
-    "https://raw.githubusercontent.com/dwas-KR/LPMBox/refs/heads/Downloads/block_firmware.ini";
+    "https://raw.githubusercontent.com/dwas-KR/LPMBox/refs/heads/Downloads/%E2%80%8Eblock_firmware";
+
+const BLOCK_FIRMWARE_BASELINE: &str = "# ROW (Global ROM)\nTB373FU: \nTB361FU: \nTB336FU: \n\n# PRC (China ROM)\nTB375FC: \nTB365FC: \nTB335FC: \n";
 
 static BLOCK_FIRMWARE_RULES: OnceLock<RwLock<Option<String>>> = OnceLock::new();
 
@@ -59,27 +61,31 @@ fn block_firmware_rules_for_inspection() -> Option<String> {
         return Some(text);
     }
 
-    refresh_block_firmware_rules().ok()?;
-    cached_block_firmware_rules()
+    if refresh_block_firmware_rules().is_ok()
+        && let Some(text) = cached_block_firmware_rules() {
+            return Some(text);
+        }
+    Some(BLOCK_FIRMWARE_BASELINE.to_string())
 }
 
 fn download_text(url: &str) -> Result<String> {
-    let response = ureq::get(url)
-        .set("User-Agent", concat!("LPMBox/", env!("CARGO_PKG_VERSION")))
-        .set("Cache-Control", "no-cache")
-        .set("Pragma", "no-cache")
+    let mut response = ureq::get(url)
+        .header("User-Agent", concat!("LPMBox/", env!("CARGO_PKG_VERSION")))
+        .header("Cache-Control", "no-cache")
+        .header("Pragma", "no-cache")
         .call()
         .map_err(|err| LpmError::FileNotFound(format!("차단 펌웨어 규칙 확인 실패: {err}")))?;
 
-    if !(200..300).contains(&response.status()) {
+    if !response.status().is_success() {
         return Err(LpmError::FileNotFound(format!(
             "차단 펌웨어 규칙 HTTP 상태 코드 오류: {}",
-            response.status()
+            response.status().as_u16()
         )));
     }
 
     response
-        .into_string()
+        .body_mut()
+        .read_to_string()
         .map_err(|err| LpmError::FileNotFound(format!("차단 펌웨어 규칙 응답 읽기 실패: {err}")))
 }
 
@@ -137,18 +143,9 @@ pub fn inspect_firmware(image_dir: &Path) -> Result<FirmwareInfo> {
 
     let version = extract_version(&upper);
     let region = extract_region(&upper, version.as_deref());
-    // v3.1.23: user-requested disablement of the legacy remote
-    // firmware-version blacklist. This does NOT disable platform/model,
-    // image-integrity, partition mapping, or the required LK hash checks.
-    // Avoid network fetching a blacklist that is no longer enforced.
-    let mut blocked_firmware_check =
-        check_blocked_firmware(&model, version.as_deref(), None);
-    blocked_firmware_check.blocked = false;
-    blocked_firmware_check.blocked_versions.clear();
-    blocked_firmware_check.matched_version = None;
-    blocked_firmware_check.message = format!(
-        "{model}: 펌웨어 버전별 온라인 설치 금지 정책 해제.          기기/플랫폼/패치 파일 검사는 계속 적용됩니다."
-    );
+    let rules = block_firmware_rules_for_inspection();
+    let blocked_firmware_check =
+        check_blocked_firmware(&model, version.as_deref(), rules.as_deref());
 
     let flash_xml = find_flash_xml(image_dir);
 
@@ -202,9 +199,10 @@ fn check_blocked_firmware(
     let normalized_version = version.map(normalize_version);
 
     let matched_version = normalized_version.as_deref().and_then(|current| {
+        let current_core = version_core(current);
         blocked_versions
             .iter()
-            .find(|blocked| normalize_version(blocked) == current)
+            .find(|blocked| version_core(blocked) == current_core)
             .cloned()
     });
 
@@ -239,6 +237,7 @@ fn check_blocked_firmware(
 }
 
 fn blocked_versions_for_model(model: &str, text: &str) -> Vec<String> {
+    let mut versions = Vec::new();
     for raw_line in text.lines() {
         let raw_line = raw_line.trim_start_matches('\u{feff}');
         let line = strip_inline_comment(raw_line).trim();
@@ -256,15 +255,16 @@ fn blocked_versions_for_model(model: &str, text: &str) -> Vec<String> {
             continue;
         }
 
-        return right
-            .split(',')
-            .map(|value| value.trim().trim_matches('"').trim_matches('\''))
-            .filter(|value| !value.is_empty())
-            .map(|value| value.to_string())
-            .collect();
+        versions.extend(
+            right
+                .split(',')
+                .map(|value| value.trim().trim_matches('"').trim_matches('\''))
+                .filter(|value| !value.is_empty())
+                .map(|value| value.to_string()),
+        );
     }
 
-    Vec::new()
+    versions
 }
 
 fn strip_inline_comment(line: &str) -> &str {
@@ -285,6 +285,18 @@ fn normalize_version(version: &str) -> String {
     version.trim().to_ascii_uppercase()
 }
 
+fn version_core(version: &str) -> String {
+    let normalized = normalize_version(version);
+    match normalized.rsplit_once('_') {
+        Some((head, tail))
+            if !tail.is_empty() && tail.chars().all(|ch| ch.is_ascii_alphabetic()) =>
+        {
+            head.to_string()
+        }
+        _ => normalized,
+    }
+}
+
 fn extract_model(upper_text: &str) -> Option<String> {
     for model in SUPPORTED_MODELS {
         if upper_text.contains(model) {
@@ -296,6 +308,7 @@ fn extract_model(upper_text: &str) -> Option<String> {
 }
 
 fn extract_version(upper_text: &str) -> Option<String> {
+    let mut fallback: Option<String> = None;
     for marker in ["ZUXOS_", "ZUI_"] {
         let mut search_start = 0usize;
 
@@ -310,26 +323,26 @@ fn extract_version(upper_text: &str) -> Option<String> {
 
             let after_number = &rest[number_end..];
 
-            if !after_number.starts_with('_') {
-                search_start = start + marker.len();
-                continue;
+            if let Some(suffix_rest) = after_number.strip_prefix('_') {
+                let suffix: String = suffix_rest
+                    .chars()
+                    .take_while(|ch| ch.is_ascii_uppercase())
+                    .collect();
+
+                if !suffix.is_empty() {
+                    return Some(format!("{marker}{number_part}_{suffix}"));
+                }
             }
 
-            let suffix_rest = &after_number[1..];
-            let suffix: String = suffix_rest
-                .chars()
-                .take_while(|ch| ch.is_ascii_uppercase())
-                .collect();
-
-            if !suffix.is_empty() {
-                return Some(format!("{marker}{number_part}_{suffix}"));
+            if fallback.is_none() {
+                fallback = Some(format!("{marker}{number_part}"));
             }
 
             search_start = start + marker.len();
         }
     }
 
-    None
+    fallback
 }
 
 fn take_version_number_part(text: &str) -> Option<(usize, &str)> {
@@ -373,11 +386,10 @@ fn extract_region(upper_text: &str, version: Option<&str>) -> RomRegion {
         (true, false) => RomRegion::Prc,
         (false, true) => RomRegion::Row,
         _ => {
-            if let Some(version) = version {
-                if version.to_uppercase().starts_with("ZUXOS_") {
+            if let Some(version) = version
+                && version.to_uppercase().starts_with("ZUXOS_") {
                     return RomRegion::Prc;
                 }
-            }
 
             RomRegion::Unknown
         }

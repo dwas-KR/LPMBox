@@ -9,8 +9,8 @@ MAIN = (ROOT / "crates/lpmbox-gui/src/main.rs").read_text(encoding="utf-8")
 
 class PreloaderFastWatchTests(unittest.TestCase):
     def test_six_reboot_flows_arm_monitor_first(self):
-        self.assertEqual(MAIN.count("PreloaderWatch::start(30)"),6)
-        self.assertEqual(MAIN.count("let detect = preloader_watch.wait();"),6)
+        self.assertEqual(MAIN.count("PreloaderWatch::start(30)"),4)
+        self.assertEqual(MAIN.count("let detect = preloader_watch.wait();"),4)
         needle = "lpmbox_device::trigger_rom_install_reboot_commands("
         for m in re.finditer(re.escape(needle),MAIN):
             before=MAIN[max(0,m.start()-750):m.start()]
@@ -56,21 +56,21 @@ class PreloaderFastWatchTests(unittest.TestCase):
         self.assertLess(reboot.index("if adb_reboot_ok {"),reboot.index("fastboot_reboot().is_ok()"))
 
     def test_failure_logs_include_port_diagnostics_and_safe_guidance(self):
-        self.assertEqual(MAIN.count("[Port] PreLoader 검사 상세:"),6)
-        self.assertEqual(MAIN.count("플래싱은 시작되지 않았습니다."),6)
+        self.assertEqual(MAIN.count("[Port] PreLoader 검사 상세:"),4)
+        self.assertEqual(MAIN.count("플래싱은 시작되지 않았습니다."),4)
         self.assertIn("detect.method.as_deref()",MAIN)
 
     def test_live_rear_usb_preloader_capture_is_recorded(self):
         self.assertIn("감시 시작 후 {elapsed}ms에 PreLoader 인식", DEVICE)
         self.assertIn("Duration::from_millis(1600)", DEVICE)
-        self.assertEqual(MAIN.count("[Port] 실기기 PreLoader 감지:"),6)
+        self.assertEqual(MAIN.count("[Port] 실기기 PreLoader 감지:"),4)
         self.assertIn('if label.to_ascii_uppercase().contains(&format!("({port})"))', PORTS)
 
     def test_no_new_flash_spft_worker_steps(self):
-        self.assertEqual(MAIN.count("lpmbox_spft::execute_firmware_download_streaming("),4)
+        self.assertEqual(MAIN.count("lpmbox_spft::execute_firmware_download_streaming("),3)
         # The two readback calls are now pre-armed before reboot, without
         # changing the four actual ROM/SPFT firmware download call sites.
-        self.assertEqual(MAIN.count("lpmbox_spft::PrearmedProinfoReadback::start("),2)
+        self.assertEqual(MAIN.count("lpmbox_spft::PrearmedProinfoReadback::start("),1)
         self.assertEqual(MAIN.count("lpmbox_spft::execute_proinfo_readback_streaming("),0)
 
 if __name__=="__main__":

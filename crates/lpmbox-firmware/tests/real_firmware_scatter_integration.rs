@@ -1,8 +1,3 @@
-//! Real-firmware output integration tests: NO ADB/SPFT/device operations.
-//! Only a minimal set of real firmware inputs are copied to a temporary
-//! directory. Original ROM files and source scatter are never modified.
-//! To use a different ROM directory set LPMBOX_REAL_ROM_ROOT.
-//! Missing fixtures print SKIP for portable CI; the developer PC has them.
 use lpmbox_core::InstallMode;
 use lpmbox_firmware::flash_plan::prepare_flash_plan_with_log;
 use roxmltree::Document;
@@ -98,9 +93,6 @@ fn make(case:Case)->Option<(Fixture,String,String,String)>{
     fs::copy(&source,image.join(name)).unwrap();
  }
  if case.platform=="MT6835"{
-    // Most legacy test fixtures already have local A-only stock images.
-    // PRC321 must retain its actual shipped 16MiB lk_a; it contains a
-    // different (PRC386) LK and the production preflight must report it.
     if case.name=="TB335FC PRC321 common LK"{
         fs::copy(input.join("lk_a"),image.join("lk_a")).unwrap();
     }else{
@@ -109,9 +101,6 @@ fn make(case:Case)->Option<(Fixture,String,String,String)>{
     fs::copy(image.join("dtbo.img"),image.join("dtbo_a")).unwrap();
  }
  if case.model=="TB373FU"&&case.name!="TB373FU ROW084"{
-    // Use the real ROW084 *stock* LK as the trusted patch reference.
-    // The production code regenerates the pinned ROW084 patch for
-    // ROW095/107, while the selected version's lk.img stays untouched.
     let stock_084=rom().join(
       r"TB375FC, TB373FU\ROW\TB373FU_ROW_OPEN_USER_M21.814_A16_ZUI_17.5.10.084_ST_260515\TB373FU_ROW_OPEN_USER_M21.814_A16_ZUI_17.5.10.084_ST_260515\image\lk.img");
     assert!(stock_084.is_file(),"ROW084 trusted LK source missing");
@@ -119,8 +108,6 @@ fn make(case:Case)->Option<(Fixture,String,String,String)>{
  }
  let original_lk=sha(&image.join("lk.img"));
  let original_flash=sha(&image.join("download_agent/flash.xml"));
- // ROW preparation intentionally removes a stale plaintext XML when encrypted .x exists.
- // Preserve/compare the selected .x source, not the deleted temp XML.
  let scatter=needed.iter().find(|n|n.ends_with("Android_scatter.x"))
     .or_else(||needed.iter().find(|n|n.contains("Android_scatter"))).unwrap();
  let original_scatter=sha(&image.join(scatter));
@@ -327,10 +314,8 @@ fn tb335fc_unknown_high_version_accepts_only_structural_stock_in_readonly_mode()
 
 #[test]
 fn tb335fc_any_above_threshold_shared_lk_ignores_stock_size_hash_and_layout(){
-    // This is the user-requested policy test: a new or unfamiliar PRC
-    // source LK cannot gate use of the exact bundled shared LK candidate.
     let Some((fix,_,source_flash,_))=make(CASES[8]) else{return};
-    let original=vec![0x5au8;47]; // deliberately not an MTK section tree
+    let original=vec![0x5au8;47];
     fs::write(fix.image.join("lk.img"),&original).unwrap();
     for version in [
         "ZUXOS_1.1.10.300_ST",
@@ -358,10 +343,6 @@ fn tb335fc_any_above_threshold_shared_lk_ignores_stock_size_hash_and_layout(){
     assert_eq!(sha(&fix.image.join("download_agent/flash.xml")),source_flash);
 }
 
-// ReinstallWipe (Device Recovery) must run the exact LK creation/Scatter
-// policies used by normal PRC<->ROW ConvertWipe installations.
-// These tests execute prepare_flash_plan_with_log on TEMP COPIES only.
-// No device is connected and the real ROM files are never written.
 fn verify_device_recovery_lk(case:Case){
     let Some((fix,stock_lk,stock_flash,_))=make(case) else {return};
     let mut messages=Vec::new();

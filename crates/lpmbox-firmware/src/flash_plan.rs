@@ -3,6 +3,7 @@ use crate::lk_patch;
 use crate::lk_model_policy;
 use crate::scatter::parse_scatter_xml;
 use crate::xml_crypto::decrypt_scatter_x;
+use lpmbox_core::firmware_folder::resolve_root_and_image_dir;
 use lpmbox_core::{
     FlashPlan, FlashPreparedOutput, InstallMode, LpmError, PatchPlanMode, Result,
     ScatterPartition,
@@ -38,9 +39,6 @@ const EXTRA_PARTITION_PACKAGES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// Validate model / version / selected LK bytes before any device reboot,
-/// proinfo backup, country-code change, or SP Flash Tool write. This is a
-/// read-only preflight. The normal Flash Plan will repeat the same check.
 pub fn preflight_lk_before_device_changes<F>(
     image_dir:&Path,
     model:&str,
@@ -50,22 +48,15 @@ pub fn preflight_lk_before_device_changes<F>(
     on_log:&mut F,
 )->Result<()>
 where F: FnMut(String){
-    // Diagnose the original PRC321 LK and pre-staged lk_a before selecting
-    // the user-confirmed cross-region candidate. This is read-only.
     if model.eq_ignore_ascii_case("TB335FC")
         && matches!(region,lpmbox_core::RomRegion::Prc)
         && version==Some(crate::lk_input_audit::VERSION)
-        && !matches!(mode,InstallMode::CountryReset){
-        if let Err(err)=crate::lk_input_audit::log_prc321_audit(image_dir,on_log){
+        && !matches!(mode,InstallMode::CountryReset)
+        && let Err(err)=crate::lk_input_audit::log_prc321_audit(image_dir,on_log){
             on_log(format!(
                 "[LK 출처 참고] TB335FC PRC321 원본 LK 진단: {err}.                  출처 진단은 공통 LK 적용을 제한하지 않습니다."
             ));
         }
-    }
-    // Research-only inspection of the exact TB361FU ROW375 source is
-    // read-only. It MUST NOT change the LK authentication failure policy.
-    // This reports the candidate's source hash before the existing guard
-    // refuses any SP Flash Tool device write.
     if model.eq_ignore_ascii_case("TB361FU")
         && matches!(region,lpmbox_core::RomRegion::Row)
         && version==Some("ZUI_17.5.10.375_ST")
@@ -238,28 +229,20 @@ where
         .find(|validation| validation.mode == patch_mode)
         .cloned();
 
-    if let Some(validation) = &selected_patch_validation {
-        if !validation.passed {
+    if let Some(validation) = &selected_patch_validation
+        && !validation.passed {
             return Err(LpmError::InvalidFirmwareFolder(format!(
                 "{} patch 검증 실패: {}",
                 validation.title,
                 validation.errors.join(" / ")
             )));
         }
-    }
 
-    // Validate exact model/ROM LK requirements before any device write.
-    // TB336FU ROW321/348 and TB335FC PRC>299 use the user-confirmed
-    // same-family, SHA-256 pinned candidate. This is not a cross-family
-    // TB361FU/TB365FC approval. Other model paths remain unchanged.
     preflight_lk_before_device_changes(
         &image_dir,&firmware.model,firmware.region,
         firmware.version.as_deref(),mode,on_log
     )?;
 
-    // TB336FU ROW 321 exact-version user-boot-tested candidate:
-    // stage a separate, pinned LK_A file BEFORE standard ROM staging.
-    // This does not write to the device; SPFT uses the selected scatter.
     let use_row321_user_lk = matches!(
         lk_model_policy::requirement(
             &firmware.model, firmware.region, firmware.version.as_deref(),mode
@@ -314,6 +297,21 @@ where
         Some(report)
     }else{None};
 
+    let use_tb336_row035=matches!(
+        lk_model_policy::requirement(
+            &firmware.model,firmware.region,firmware.version.as_deref(),mode
+        )?,
+        lk_model_policy::LkRequirement::Tb336Row035Verified
+    );
+    let tb336_row035_report=if use_tb336_row035{
+        let report=crate::tb336fu_row035_lk::stage_tb336_row035_lk(&image_dir)?;
+        on_log(format!(
+            "[LK 패치] TB336FU ROW 18.5.10.035: 순정 SHA-256={} / 패치 SHA-256={} / 출력={}",
+            report.original_sha256,report.result_sha256,report.staged_path.display()
+        ));
+        Some(report)
+    }else{None};
+
     let source_flash_xml = resolve_flash_xml(&image_dir)?;
     let da_path = resolve_da_path(&image_dir)?;
 
@@ -331,9 +329,6 @@ where
 
     let title = install_mode_title(mode).to_string();
 
-    // Keep PRC stock LK/DTBO and source scatter references intact for the
-    // <=060 generation. Higher PRC versions need a SHA-256 verified LK patch.
-    // ROW keeps its previously validated 084+ patch and DTBO staging route.
     let mut prc_patched_lk = None;
     if lk_patch::is_tb375_family(&firmware.model) {
         if !matches!(mode, InstallMode::CountryReset) {
@@ -358,14 +353,14 @@ where
             }
         }
     } else {
-        if use_row321_user_lk || use_row375_patched_lk {
-            // Keep the exact-hash source lk.img for subsequent re-validation.
-            // Stock scatter will not reference this file after LK_A mapping.
+        if use_row321_user_lk || use_row375_patched_lk || use_tb336_row035 {
             on_log("[LK 패치] 해시 검증된 ROW 원본 lk.img/dtbo.img를 삭제하지 않고 보존합니다.".into());
         }else{
             remove_row_lk_dtbo_img_files(firmware.region, &image_dir, on_log)?;
         }
-        prepare_extra_partition_files_for_model(&firmware.model, &image_dir, on_log)?;
+        if !use_tb336_row035 {
+            prepare_extra_partition_files_for_model(&firmware.model, &image_dir, on_log)?;
+        }
     }
 
     let work_dir = image_dir.clone();
@@ -392,6 +387,7 @@ where
     let patched_supported=
         row375_lk_report.is_some()
         || row321_lk_report.is_some()
+        || tb336_row035_report.is_some()
         || tb335_prc_shared_report.is_some()
         || (prc_patched_lk==Some(true))
         || (lk_patch::is_tb375_family(&firmware.model)
@@ -410,6 +406,28 @@ where
             &firmware.model,
             lk_patch::LPMBOX_PATCHED_LK_FILENAME
         )?;
+        if tb336_row035_report.is_some() {
+            let dtbo_file = crate::tb336fu_row035_lk::resolve_tb336_row035_dtbo(
+                &image_dir,
+                download_binary_file,
+            )?;
+            for p in target_partitions.iter_mut() {
+                if p.name.eq_ignore_ascii_case("dtbo_a") {
+                    p.file_name = Some(dtbo_file.to_owned());
+                    p.is_download = Some("true".into());
+                } else if p.name.eq_ignore_ascii_case("dtbo_b") {
+                    p.file_name = Some(dtbo_file.to_owned());
+                    p.is_download = Some("false".into());
+                    p.is_upgradable = Some("false".into());
+                } else if p.name.eq_ignore_ascii_case("lk_b") {
+                    p.is_download = Some("false".into());
+                    p.is_upgradable = Some("false".into());
+                }
+            }
+            on_log(format!(
+                "[LK] TB336FU 035: dtbo_a 파일명={dtbo_file} (lk_a/dtbo_a만 활성화, lk_b/dtbo_b 비활성화)"
+            ));
+        }
         on_log(format!(
             "[LK] {} {}: LK_A/LK_B 파일명=LPMBOX_lk.img, LK_B 다운로드={}",
             firmware.model,
@@ -419,8 +437,6 @@ where
             }else{"true"}
         ));
     }
-    // This must run for all MT6835 ROM plans, including baseline PRC builds
-    // that intentionally do not create a patched LK image.
     let mt6835_lk_b_guard_count=
         protect_mt6835_lk_b(&mut target_partitions,&firmware.model);
     if mt6835_lk_b_guard_count>0{
@@ -429,16 +445,10 @@ where
             firmware.model
         ));
     }
-    // Apply the same sensitive-partition protection to every supported
-    // ROW LK route, including the boot-tested TB336FU ROW321 and the
-    // exact-input TB361FU ROW375 research patch.
     let row_lk_guard = matches!(firmware.region, lpmbox_core::RomRegion::Row)
         && (lk_patch::is_tb375_family(&firmware.model)
             || (firmware.model.eq_ignore_ascii_case("TB361FU") && use_row375_patched_lk)
             || (firmware.model.eq_ignore_ascii_case("TB336FU") && use_row321_user_lk));
-    // TB335FC PRC high-version LK stays LK_A-only via
-    // protect_mt6835_lk_b, without altering the existing PRC partition
-    // selection or device-stage sequence.
     let protected_count = mt6835_lk_b_guard_count + if row_lk_guard
     {
         let count = lk_patch::protect_tb373_row_downloads(&mut target_partitions);
@@ -520,40 +530,6 @@ where
 
 }
 
-fn resolve_root_and_image_dir(selected_path: &Path) -> Result<(PathBuf, PathBuf)> {
-    if !selected_path.exists() || !selected_path.is_dir() {
-        return Err(LpmError::InvalidFirmwareFolder(
-            selected_path.display().to_string(),
-        ));
-    }
-
-    if file_name_eq(selected_path, "image") {
-        let Some(root_dir) = selected_path.parent() else {
-            return Err(LpmError::InvalidFirmwareFolder(format!(
-                "image 폴더의 상위 root 경로를 찾지 못했습니다: {}",
-                selected_path.display()
-            )));
-        };
-
-        return Ok((root_dir.to_path_buf(), selected_path.to_path_buf()));
-    }
-
-    let image_dir = selected_path.join("image");
-
-    if image_dir.is_dir() {
-        return Ok((selected_path.to_path_buf(), image_dir));
-    }
-
-    Err(LpmError::InvalidFirmwareFolder(format!(
-        "image 폴더 또는 image 폴더를 포함한 root 폴더를 선택해야 합니다: {}",
-        selected_path.display()
-    )))
-}
-
-
-/// Map only a precisely prepared LK image in the generated scatter.
-/// MT6835 families: LK_B must never be downloaded. TB373/TB375 keep
-/// distinct A/B entries but refer to the same verified patched file.
 fn apply_unified_patched_lk_to_scatter(
     partitions:&mut [ScatterPartition],
     model:&str,
@@ -590,9 +566,6 @@ fn apply_unified_patched_lk_to_scatter(
     Ok(())
 }
 
-
-/// Enforce the documented MT6835 B-slot exclusion even when no LK patch
-/// is required for an older PRC firmware.
 fn protect_mt6835_lk_b(
     partitions:&mut [ScatterPartition],model:&str
 )->usize{
@@ -625,20 +598,8 @@ where
         return Ok(());
     }
 
-    for file_name in ["lk.img", "dtbo.img"] {
-        let path = image_dir.join(file_name);
-
-        if path.exists() {
-            fs::remove_file(&path).map_err(|err| {
-                LpmError::InvalidFirmwareFolder(format!(
-                    "ROW lk/dtbo 파일을 제거하지 못했습니다: {} / {err}",
-                    path.display()
-                ))
-            })?;
-        }
-    }
-
-    on_log("[Image] ROW(글로벌롬) lk/dtbo 파일을 제거합니다.".to_string());
+    let _ = image_dir;
+    on_log("[Image] ROW(글로벌롬) 원본 lk.img/dtbo.img를 제거하지 않고 보존합니다.".to_string());
 
     Ok(())
 }
@@ -1065,18 +1026,11 @@ fn install_mode_title(mode: InstallMode) -> &'static str {
     }
 }
 
-fn file_name_eq(path: &Path, expected: &str) -> bool {
-    path.file_name()
-        .and_then(|name| name.to_str())
-        .map(|name| name.eq_ignore_ascii_case(expected))
-        .unwrap_or(false)
-}
-
 fn build_lpmbox_scatter_path(source_scatter: &Path, platform: &str) -> PathBuf {
     let parent = source_scatter
         .parent()
         .map(|path| path.to_path_buf())
-        .unwrap_or_else(|| lpmbox_core::app_paths::runtime_root());
+        .unwrap_or_else(lpmbox_core::app_paths::runtime_root);
 
     parent.join(format!("LPMBox_{platform}_Android_scatter.xml"))
 }
@@ -1402,7 +1356,6 @@ fn proinfo_partition_block_ufs() -> &'static str {
     </partition_index>"#
 }
 
-
 fn patch_scatter_blocks_by_tag(
     source_text: &str,
     patched_partitions: &HashMap<String, ScatterPartition>,
@@ -1532,11 +1485,10 @@ fn relative_scatter_reference(flash_dir: &Path, scatter_path: &Path) -> String {
         return scatter_name.to_string();
     }
 
-    if let Some(parent) = flash_dir.parent() {
-        if scatter_path.parent() == Some(parent) {
+    if let Some(parent) = flash_dir.parent()
+        && scatter_path.parent() == Some(parent) {
             return format!("../{scatter_name}");
         }
-    }
 
     scatter_path.display().to_string()
 }
@@ -1609,7 +1561,7 @@ fn extract_zip_file_to_dir(zip_path: &Path, target_dir: &Path) -> Result<()> {
 
 fn download_binary_file(url: &str, out_path: &Path) -> Result<()> {
     let response = ureq::get(url)
-        .set("User-Agent", "Mozilla/5.0")
+        .header("User-Agent", "Mozilla/5.0")
         .call()
         .map_err(|err| {
             LpmError::InvalidFirmwareFolder(format!(
@@ -1617,14 +1569,14 @@ fn download_binary_file(url: &str, out_path: &Path) -> Result<()> {
             ))
         })?;
 
-    if !(200..300).contains(&response.status()) {
+    if !response.status().is_success() {
         return Err(LpmError::InvalidFirmwareFolder(format!(
             "모델별 lk/dtbo ZIP 다운로드 HTTP 오류: {} / {url}",
-            response.status()
+            response.status().as_u16()
         )));
     }
 
-    let mut reader = response.into_reader();
+    let mut reader = response.into_body().into_reader();
     let mut file = fs::File::create(out_path)?;
 
     io::copy(&mut reader, &mut file)?;
@@ -1660,11 +1612,10 @@ fn find_file_recursively(root: &Path, file_name: &str) -> Option<PathBuf> {
             continue;
         }
 
-        if path.is_dir() {
-            if let Some(found) = find_file_recursively(&path, file_name) {
+        if path.is_dir()
+            && let Some(found) = find_file_recursively(&path, file_name) {
                 return Some(found);
             }
-        }
     }
 
     None

@@ -1,10 +1,3 @@
-//! Offline-only research of the TB361FU/TB365FC MT6835 LK certificate envelope.
-//!
-//! This module NEVER installs an image, modifies a firmware tree, or bypasses
-//! the normal FlashPlan policy. Its output MUST NOT be selected for SPFT.
-//! The known TB361FU ROW375 test candidate was rejected by the device's DA
-//! with "Signature(Entity) invalid", so structural reconstruction alone is
-//! NOT sufficient evidence for bootloader authenticity/flash permission.
 use lpmbox_core::{LpmError, Result};
 use sha2::{Digest, Sha256};
 use std::{fs,io::Write,path::{Path,PathBuf}};
@@ -55,8 +48,6 @@ impl ResearchModel{
         }
     }
 }
-/// Offline certificate-envelope experiment only; neither variant is
-/// proof of a vendor-authenticated or bootable LK image.
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub enum ResearchCertMode { Override, Wrap }
 impl ResearchCertMode{
@@ -137,7 +128,6 @@ fn read_signed_layout(
         || stock[branch+0x3c..branch+0x40]!=BRANCH_CHECK{
         return Err(invalid(format!("{} 리전 관련 분기 바이트 구조 불일치",model.label())));
     }
-    // The remaining signed images must be kept byte-for-byte intact.
     section(stock,cert2.next,b"bl2_ext")?;
     Ok((branch,image,cert1,cert2))
 }
@@ -156,9 +146,6 @@ fn der_len(n:usize)->Result<Vec<u8>>{
     result.extend_from_slice(&big);
     Ok(result)
 }
-/// On a COPY of the original cert2, substitute the two MTK custom
-/// SHA-256 extension hashes, preserving all other DER bytes. The RSA
-/// certificate signature is not re-signed or claimed valid.
 fn forged_copy_of_cert2(
     original:&[u8], header_hash:&[u8], data_hash:&[u8]
 )->Result<Vec<u8>>{
@@ -168,7 +155,6 @@ fn forged_copy_of_cert2(
     let mut copy=original.to_vec();
     for (oid,bytes) in [(OID_HEADER.as_slice(),header_hash),
                         (OID_DATA.as_slice(),data_hash)]{
-        // OID + BIT STRING type/length/unused-bits; exactly one of each.
         let positions=copy.windows(oid.len())
             .enumerate()
             .filter_map(|(i,w)|if w==oid{Some(i)}else{None})
@@ -184,26 +170,19 @@ fn forged_copy_of_cert2(
     }
     Ok(copy)
 }
-/// Preserve the original signed certificate as a DER BIT STRING, followed
-/// by a separate copy whose custom extension hashes match the modified
-/// image. This is a research reproduction of the public "wrap" concept,
-/// not an OEM signature and not confirmed accepted by any TB361/365 DA.
 fn wrap_cert2(original:&[u8],header_hash:&[u8],data_hash:&[u8])
 ->Result<Vec<u8>>{
     let altered=forged_copy_of_cert2(original,header_hash,data_hash)?;
-    let mut result=vec![0x03]; // DER BIT STRING tag
+    let mut result=vec![0x03];
     result.extend_from_slice(&der_len(original.len()+1)?);
-    result.push(0); // zero unused bits
+    result.push(0);
     result.extend_from_slice(original);
     result.extend_from_slice(&altered);
     Ok(result)
 }
-/// Compatibility wrapper: returns the same exact Override result as before.
 pub fn build_offline_candidate(stock:&[u8],model:ResearchModel)->Result<(Vec<u8>,ResearchReport)>{
     build_offline_candidate_with_mode(stock,model,ResearchCertMode::Override)
 }
-/// Build a SHA-pinned offline candidate using the chosen certificate-envelope
-/// research encoding; never used by LPMBOX's device write or FlashPlan.
 pub fn build_offline_candidate_with_mode(
     stock:&[u8],model:ResearchModel,mode:ResearchCertMode
 )->Result<(Vec<u8>,ResearchReport)>{
@@ -272,8 +251,6 @@ pub fn build_offline_candidate_with_mode(
     }))
 }
 
-/// The only output path is a dedicated DO_NOT_FLASH folder. A target under a
-/// firmware "image" or "ROM" tree is prohibited. No .xml/scatter is written.
 pub fn stage_research_only(
     source:&Path,output_root:&Path,model:ResearchModel
 )->Result<ResearchReport>{
@@ -317,7 +294,6 @@ pub fn stage_research_with_mode(
     Ok(report)
 }
 
-/// Validate source structure and report expected output; this never writes.
 pub fn inspect_stock_only(source:&Path,model:ResearchModel)->Result<ResearchReport>{
     let stock=fs::read(source)?;
     let (_,report)=build_offline_candidate(&stock,model)?;
@@ -340,7 +316,7 @@ mod tests{
     fn rejects_unknown_or_modified_sources_without_writing(){
         for m in [ResearchModel::Tb361FuRow375,ResearchModel::Tb365FcPrc122]{
             assert!(build_offline_candidate(&[0u8;32],m).is_err());
-            if let Some(p)=std::fs::read(fixture(m)).ok(){
+            if let Ok(p) = std::fs::read(fixture(m)){
                 let mut altered=p;
                 altered[m.first_branch_offset()]=0;
                 assert!(build_offline_candidate(&altered,m).is_err());
@@ -380,7 +356,6 @@ mod tests{
             ) as usize;
             assert_eq!(size,1995);
             let wrapped=&candidate[cert2.data..cert2.data+size];
-            // 0x03 BIT STRING + DER short-long encoded length = 996.
             assert_eq!(&wrapped[..5],&[0x03,0x82,0x03,0xE4,0]);
             assert_eq!(
                 &wrapped[5..5+995],

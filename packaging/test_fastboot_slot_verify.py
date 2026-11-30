@@ -44,8 +44,8 @@ class SlotSafety(unittest.TestCase):
         self.assertIn('has_slot_boot.trim().eq_ignore_ascii_case("no")',DEVICE)
         self.assertIn('slot_support_diagnostic(&slot_count, &has_slot_boot)?;',DEVICE)
         self.assertIn('return Err(LpmError::Fastboot(format!(',DEVICE)
-        self.assertEqual(FLOW.count("lpmbox_device::run_current_slot_a_stage_v2("),2)
-        self.assertEqual(FLOW.count("lpmbox_spft::execute_firmware_download_streaming("),4)
+        self.assertEqual(FLOW.count("lpmbox_device::run_current_slot_a_stage_v2("),1)
+        self.assertEqual(FLOW.count("lpmbox_spft::execute_firmware_download_streaming("),3)
 
     def test_completion_button_removed(self):
         self.assertNotIn('self.catalog("lpm.exec.back_to_rom")',GUI)

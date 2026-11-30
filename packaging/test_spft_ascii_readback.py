@@ -22,7 +22,7 @@ class SpftUnicodePathRegression(unittest.TestCase):
         self.assertIn('let staged_proinfo = workspace.join("backup").join("proinfo");',SPFT)
         self.assertIn("let proinfo_out = app_paths::proinfo_backup_path();",SPFT)
         self.assertIn("build_readback_config_xml(&flash_xml, &log_dir, &staged_proinfo)",SPFT)
-        self.assertIn("if output.success && staged_proinfo.is_file()", SPFT)
+        self.assertIn("let produced = output.success && staged_proinfo.is_file()", SPFT)
         self.assertIn("fs::copy(&staged_proinfo, &plan.proinfo_out)",SPFT)
         self.assertIn("let proinfo_exists = plan.proinfo_out.is_file();",SPFT)
 
@@ -36,12 +36,12 @@ class SpftUnicodePathRegression(unittest.TestCase):
         self.assertIn('command.arg("-i").arg(&plan.config_xml);', SPFT)
         self.assertIn('<READ-PARTITION version="1.0" partition="proinfo">',SPFT)
         self.assertIn('<REBOOT version="1.0" action="COLD-RESET"/>',SPFT)
-        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("),4)
+        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("),3)
 
     def test_window_and_version(self):
         self.assertIn("const WINDOW_WIDTH: f32 = 1085.0;", GUI)
         self.assertIn("const WINDOW_HEIGHT: f32 = 745.0;", GUI)
-        self.assertIn('version = "4.0.1"',WORKSPACE)
+        self.assertIn('version = "4.1.0"',WORKSPACE)
 
 if __name__ == "__main__":
     unittest.main()

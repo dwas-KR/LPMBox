@@ -8,6 +8,7 @@ pub mod lk_patch;
 pub mod lk_model_policy;
 pub mod lk_input_audit;
 pub mod tb335_prc_shared_lk;
+pub mod tb336fu_row035_lk;
 pub mod patch_plan;
 pub mod scatter;
 pub mod xml_crypto;

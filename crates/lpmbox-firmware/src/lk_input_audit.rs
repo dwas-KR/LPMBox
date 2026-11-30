@@ -1,8 +1,3 @@
-//! Read-only, exact-source LK provenance diagnostics for TB335FC PRC321.
-//!
-//! Important: Pinned hashes and recognizable signed-section layout ARE NOT
-//! proof of an MTK Secure Boot accepted cross-region LK patch. Never make
-//! this routine change LK bytes, Flash Plans or SPFT partitions.
 use lpmbox_core::{LpmError,Result};
 use sha2::{Digest,Sha256};
 use std::{fs,path::Path};
@@ -50,8 +45,6 @@ pub fn audit_prc321_sources(image_dir:&Path)->Result<Prc321Audit>{
         stock_path.display()
     )))?;
     let actual=sha_hex(&stock);
-    // Avoid treating a repacked, overwritten or wrong-family firmware as
-    // the verified input. Code and cert-envelope size are intentionally pinned.
     if stock.len()!=PRC321_STOCK_LENGTH || actual!=PRC321_STOCK_SHA256
         || !is_mtk_header(&stock,0,949_296,b"lk")
         || !is_mtk_header(&stock,0xe7e30,1_733,b"cert1")
@@ -64,18 +57,15 @@ pub fn audit_prc321_sources(image_dir:&Path)->Result<Prc321Audit>{
             stock.len()
         )));
     }
-    // Allow only the exact SHA-pinned ROW348 LK the user reported booting
-    // on TB335FC PRC321; a stale or edited LK must never be silently reused.
     let common_lk=image_dir.join("LPMBOX_lk.img");
-    if common_lk.exists(){
-        if !common_lk.is_file()
+    if common_lk.exists()
+        && (!common_lk.is_file()
             || sha_hex(&fs::read(&common_lk)?)
-                !=crate::tb335_prc_shared_lk::SHARED_LK_SHA256 {
+                !=crate::tb335_prc_shared_lk::SHARED_LK_SHA256) {
             return Err(invalid(
                 "TB335FC PRC321 LPMBOX_lk.img의 SHA-256이 실기기 부팅 확인 파일과 다릅니다. 기존 파일을 자동 승인하거나 덮어쓰지 않습니다."
             ));
         }
-    }
     let staged_path=image_dir.join("lk_a");
     let staged_lk_a=if !staged_path.exists(){
         LkAProvenance::Missing

@@ -9,12 +9,12 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "4.0.1"
+version = "4.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
 
 [workspace.dependencies]
-ureq = "2"
+ureq = "3"
 thiserror = "2"
 
 serde = { version = "1", features = ["derive"] }
@@ -29,10 +29,12 @@ sha2 = "0.11"
 
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
-adb_client = { version = "3", features = ["usb"] }
-rsa = { version = "0.9", features = ["pem"] }
+adb_client = { version = "4", features = ["usb"] }
+# rsa matches adb_client's own rsa (0.9) so the generated ADB key stays interoperable
+# and rsa::rand_core::OsRng keeps working; LPMBox only uses rsa to make that key.
+rsa = { version = "0.9" }
 nusb = "0.2"
-pollster = "0.4"
+pollster = "1"
 
 image = { version = "0.25", default-features = false, features = ["png"] }
 iced = { version = "0.14", features = ["tokio", "svg", "image", "advanced"] }
@@ -45,8 +47,6 @@ semver = "1"
 chrono = { version = "0.4", features = ["clock"] }
 sys-locale = "0.3"
 
-
-# LTBox 3.3.5-inspired Release tuning: no runtime workflow changes.
 [profile.release]
 lto = "thin"
 codegen-units = 1

@@ -13,13 +13,12 @@ FIRMWARE = (ROOT/"crates/lpmbox-firmware/src/flash_plan.rs").read_text(encoding=
 
 class ActiveSlotLKRegression(unittest.TestCase):
     def test_both_original_rom_install_flows_call_readback_once(self):
-        self.assertEqual(GUI.count("rom_lk::backup_running_lk_if_required("), 2)
-        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("), 4)
-        self.assertEqual(GUI.count("run_optional_country_proinfo_backup(&image_dir, country_code, &tx)"), 2)
-        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2(|message|"), 2)
+        self.assertEqual(GUI.count("rom_lk::backup_running_lk_if_required("), 1)
+        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("), 3)
+        self.assertEqual(GUI.count("run_optional_country_proinfo_backup(&image_dir, country_code, &tx)"), 1)
+        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2(|message|"), 1)
 
     def test_only_readonly_lk_a_or_lk_b_no_metadata_write(self):
-        self.assertIn('"lk_a" => Ok("lk_a")', SPFT_LK) if False else None
         self.assertIn('"_a" | "a" | "lk_a" => Ok("lk_a")', SPFT_LK)
         self.assertIn('"_b" | "b" | "lk_b" => Ok("lk_b")', SPFT_LK)
         self.assertIn('build_readback_config_xml(', SPFT_LK)

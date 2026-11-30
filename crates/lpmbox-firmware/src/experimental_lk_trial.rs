@@ -1,10 +1,3 @@
-//! TB336FU ROW 17.5.10.321 exact-hash user boot-tested LK image.
-//!
-//! The user reports successful boot on real hardware with this specific
-//! candidate. An OEM signing chain verification was not independently
-//! performed. Only the exact pinned version and hashes are allowed.
-//! Image preparation does not write a device; the ROM plan explicitly
-//! binds the LK_A scatter entry to a distinct staged image.
 use lpmbox_core::{LpmError,Result};
 use sha2::{Digest,Sha256};
 use std::{fs,path::{Path,PathBuf}};
@@ -53,8 +46,6 @@ fn find_trial_file(image_dir:&Path)->PathBuf{
         .join("TB336FU_ROW_271_321_EXPERIMENTAL_LK_PATCH_UNVERIFIED")
         .join(CANDIDATE_NAME)
 }
-/// Verify exact pinned inputs; stage a named research-only artifact in an
-/// isolated output folder. No image is used by SPFT or linked into scatter.
 pub fn inspect_and_stage_offline(
     image_dir:&Path,staging_dir:&Path
 )->Result<TrialReport>{
@@ -67,8 +58,6 @@ pub fn inspect_and_stage_offline(
         invalid(format!("실험용 LK 후보를 읽지 못했습니다: {} / {err}",
             candidate_path.display())))?;
     verify_trial_bytes(&original,&candidate)?;
-    // Keep the output isolated and explicitly marked DO_NOT_FLASH so no
-    // existing firmware scatter or old lk_a can silently pick it up.
     fs::create_dir_all(staging_dir)?;
     let dest=staging_dir.join("TB336FU_ROW321_LK_UNVERIFIED_DO_NOT_FLASH.img");
     if dest.is_file(){
@@ -99,7 +88,6 @@ pub fn inspect_and_stage_offline(
         official_signed:false
     })
 }
-/// Verify hashes, exact instruction replacement and structural size.
 pub fn verify_trial_bytes(original:&[u8],candidate:&[u8])->Result<()>{
     if original.len()!=EXPECTED_STOCK_BYTES ||
         shahex(original)!=EXPECTED_STOCK_SHA {
@@ -118,12 +106,9 @@ pub fn verify_trial_bytes(original:&[u8],candidate:&[u8])->Result<()>{
     if candidate.len()-original.len()!=80 {
         return Err(invalid("연구용 LK 인증 영역 길이 변화가 80바이트가 아닙니다."));
     }
-    // This proves identical pinned bytes, NOT that vendor secure boot
-    // will accept the custom cert2 envelope or executable branch.
     Ok(())
 }
 
-// Embedded to avoid relying on research paths or a network connection.
 const EMBEDDED_ROW321_LK:&[u8]=include_bytes!(
     "../assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img"
 );
@@ -134,14 +119,8 @@ pub(crate) fn user_boottested_tb336_lk_bytes()->Result<&'static [u8]>{
     }
     Ok(EMBEDDED_ROW321_LK)
 }
-/// Isolated LK_A candidate used by the existing ROM pipeline's scatter
-/// output for precisely TB336FU ROW 17.5.10.321. Original lk.img and lk_a
-/// files remain intact and are never overwritten by this function.
 pub const USER_VERIFIED_LK_FILENAME:&str=
     "LPMBOX_lk.img";
-/// Read-only, exact-version LK source preflight. ROW321's user-tested
-/// candidate is reused for ROW348 only under a pinned stock-image SHA.
-/// This checks the selected ROM identity, NOT vendor Secure Boot acceptance.
 pub fn validate_selected_tb336_row_lk(
     image_dir:&Path,version:Option<&str>
 )->Result<String>{
@@ -165,9 +144,6 @@ pub fn validate_selected_tb336_row_lk(
             }
         }
         _=>{
-            // The LK candidate is the same user-supplied boot-reported
-            // family image. Do not infer that every target version boots.
-            // Validate the stock container before staging either way.
             if !original.starts_with(&[0x88,0x16,0x88,0x58])
                 || original.len()<1024*1024 || original.len()>8*1024*1024
                 || EMBEDDED_ROW321_LK.len()!=EXPECTED_TRIAL_BYTES
@@ -245,7 +221,6 @@ mod tests{
         assert_eq!(fs::read(dir.join("lk_a")).unwrap(),b"STOCK_PACKAGE_LK_A_UNCHANGED");
         assert_eq!(shahex(&fs::read(dir.join("lk.img")).unwrap()),EXPECTED_STOCK_SHA);
         assert_eq!(report.staged_path.file_name().unwrap(),USER_VERIFIED_LK_FILENAME);
-        // Repeat preflight is idempotent and never rewrites the original.
         let again=stage_user_boottested_row321_lk(&dir,Some("ZUI_17.5.10.321_ST")).unwrap();
         assert_eq!(again.staged_path,report.staged_path);
         fs::remove_dir_all(dir).unwrap();
@@ -260,8 +235,6 @@ mod tests{
                 &dir,Some("ZUI_17.5.10.348_ST")).unwrap(),ROW348_STOCK_SHA);
             assert!(validate_selected_tb336_row_lk(
                 &dir,Some("ZUI_17.5.10.321_ST")).is_err());
-            // Unknown ZUI17 version now accepts the pinned family LK if
-            // the selected source still has a recognized LK container.
             assert_eq!(validate_selected_tb336_row_lk(
                 &dir,Some("ZUI_17.5.10.349_ST")).unwrap(),ROW348_STOCK_SHA);
         }

@@ -1,11 +1,8 @@
-//! TB375FC/TB373FU LK compatibility preparation (no network downloads).
-//! The 084 stock LK input and the patched result are both pinned by SHA-256.
-//! Never patch an unrecognized 095/107 LK or guess offsets for a newer LK.
 
 use lpmbox_core::{LpmError, Result, RomRegion, ScatterPartition};
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub const LPMBOX_PATCHED_LK_FILENAME:&str="LPMBOX_lk.img";
 
@@ -18,9 +15,6 @@ pub const PRC_103_STOCK_SHA256: &str =
 pub const PRC_103_PATCHED_SHA256: &str =
     "f1e5b7f3a2cc9ead1c4fc2f57821e27a9ba5a49410cd7d91e1e9922087bbfa66";
 
-// User-provided LPMBOX-LK release 1.0.0. This is the PRC103-compatible
-// boot-reported cross-region candidate, NOT the older ROW084 patched file.
-// Include it in the binary so installed EXEs never depend on CWD or downloads.
 pub const TB375_RELEASE_SHA256: &str = PRC_103_PATCHED_SHA256;
 pub const TB375_RELEASE_SIZE: usize = 3_372_448;
 const TB375_RELEASE_BYTES: &[u8] =
@@ -86,8 +80,6 @@ fn hex_bytes(hex: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// Port of the MIT-licensed ifg/TB375FC-LK-patch v1.1.0, ROW 084 entry only.
-/// The original vendor LK is unmodified; the full output is SHA-256-verified.
 pub fn patch_row_084_lk(stock: &[u8]) -> Result<Vec<u8>> {
     if stock.len() != ROW_084_STOCK_SIZE {
         return Err(invalid(format!("084 순정 LK 크기 불일치: {}", stock.len())));
@@ -120,9 +112,6 @@ pub fn patch_row_084_lk(stock: &[u8]) -> Result<Vec<u8>> {
     Ok(patched)
 }
 
-/// Official PRC 1.5.10.103 LK uses the same verified structural patch
-/// with a different embedded data blob. All other unknown LK versions fail
-/// closed and are NOT dynamically rewritten.
 pub fn patch_prc_103_lk(stock: &[u8]) -> Result<Vec<u8>> {
     if stock.len() != ROW_084_STOCK_SIZE {
         return Err(invalid("PRC 103 LK 크기 불일치"));
@@ -154,10 +143,6 @@ pub fn patch_prc_103_lk(stock: &[u8]) -> Result<Vec<u8>> {
     Ok(patched)
 }
 
-/// Experimental candidate patch for another PRC LK with exactly the same
-/// RSA-4096 / cert2 container layout as the verified PRC 103 build.
-/// Unknown layouts are never byte-patched. Unlike the pinned PRC 103 output,
-/// cryptographic acceptance of this output is UNVERIFIED on real hardware.
 fn patch_prc_103_compatible_layout(stock: &[u8]) -> Result<Vec<u8>> {
     const E1: usize = 0x1065c;
     const E2: usize = 0x103bc0;
@@ -205,8 +190,6 @@ fn patch_prc_103_compatible_layout(stock: &[u8]) -> Result<Vec<u8>> {
     Ok(output)
 }
 
-/// A SPFT partition dump is often 16 MiB; use only a recognized official LK
-/// prefix followed by inert 00/FF padding. Never trim unknown signed code.
 fn known_dump_prefix<'a>(dump: &'a [u8], prefix_len: usize, expected: &str) -> Option<&'a [u8]> {
     if dump.len() < prefix_len || dump.len() > 32 * 1024 * 1024 {
         return None;
@@ -219,10 +202,8 @@ fn known_dump_prefix<'a>(dump: &'a [u8], prefix_len: usize, expected: &str) -> O
     (padded && sha256_hex(prefix) == expected).then_some(prefix)
 }
 
-/// Select a known image from an active-slot LK readback (no device writes).
-/// Unknown older/newer LK is *not* blindly patched. Use only verified 084 shim.
 fn patch_active_slot_dump<F>(
-    dump_path: &Path, image_dir: &Path, on_log: &mut F
+    dump_path: &Path, _image_dir: &Path, on_log: &mut F
 ) -> Result<Vec<u8>>
 where F: FnMut(String) {
     let dump = fs::read(dump_path)?;
@@ -262,9 +243,6 @@ where F: FnMut(String) {
     Ok(verified_tb375_release_lk()?.to_vec())
 }
 
-/// ROW 17.5.10.057 and later: accept recognized ROW version generations
-/// only when the exact SHA-pinned, bundled LPMBOX-LK image is available.
-/// A filename or version alone is never proof of secure-boot compatibility.
 pub fn validate_tb373_row_release(version: Option<&str>) -> Result<()> {
     if !supported_row_version(version) {
         return Err(invalid(format!(
@@ -276,10 +254,6 @@ pub fn validate_tb373_row_release(version: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// TB373FU ZUI 17.5.10.057 and later: validate the version grammar without
-/// reusing the former 084 threshold. The exact new release image is
-/// independently SHA-pinned; neither the version nor the hash alone proves
-/// successful vendor secure boot on every firmware generation.
 pub fn supported_row_version(version: Option<&str>) -> bool {
     let Some(raw) = version else { return false; };
     let Some(rest) = raw.trim().strip_prefix("ZUI_") else { return false; };
@@ -293,8 +267,6 @@ pub fn supported_row_version(version: Option<&str>) -> bool {
     (values[0], values[1], values[2], values[3]) >= (17, 5, 10, 57)
 }
 
-// Preserve the old >=084 live-readback entry condition, even though
-// ROW057 can now use the SHA-pinned embedded release image offline.
 pub fn row_live_readback_required(version: Option<&str>) -> bool {
     if !supported_row_version(version) { return false; }
     let Some(version) = version.and_then(|v| v.strip_prefix("ZUI_"))
@@ -304,10 +276,6 @@ pub fn row_live_readback_required(version: Option<&str>) -> bool {
     parts.len()==4 && (parts[0],parts[1],parts[2],parts[3]) >= (17,5,10,84)
 }
 
-
-/// PRC 16.0.x / ZUI 17.5.10.060 and earlier require no LK modification.
-/// The newer PRC chain has only a verified LK patch for 1.5.10.103.
-/// Unknown versions MUST NOT be rewritten by guessing patch offsets.
 pub fn prc_lk_patch_required(version: Option<&str>) -> Result<bool> {
     let raw = version.ok_or_else(||invalid(
         "PRC 버전을 판별할 수 없어 순정 LK와 패치 LK 중 하나를 선택하지 못했습니다."
@@ -358,8 +326,6 @@ fn validate_prc_stock_images(image_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-/// On PRC the original DTBO is never repackaged. An LK patch is applied
-/// only if the version requires it AND the original is a pinned 103 image.
 pub fn prepare_prc_lk_for_version<F>(
     image_dir: &Path, version: Option<&str>, on_log: &mut F
 ) -> Result<bool>
@@ -377,8 +343,6 @@ where F: FnMut(String) {
     } else if stock_sha == PRC_103_PATCHED_SHA256 {
         (stock, true)
     } else {
-        // Official 103 must retain its pinned hash: a corrupted 103 must
-        // never be treated as an unknown future experimental build.
         if matches!(version, Some("ZUI_17.5.10.103_ST"
             | "ZUX_1.5.10.103_ST" | "ZUXOS_1.5.10.103_ST")) {
             return Err(invalid(format!(
@@ -386,8 +350,6 @@ where F: FnMut(String) {
                 stock_sha
             )));
         }
-        // Extend PRC >060 to later builds that *share* the known cert2 layout.
-        // Signed boot acceptance remains unverified for any unknown input.
         match patch_prc_103_compatible_layout(&stock) {
             Ok(candidate) => {
                 on_log(format!(
@@ -398,9 +360,6 @@ where F: FnMut(String) {
                 (candidate,false)
             }
             Err(_) => {
-                // The source still passed validate_prc_stock_images, but its
-                // cert2 offsets differ. Never modify its unknown signed bytes.
-                // Use only the boot-reported, SHA-pinned release image.
                 let bundled=verified_tb375_release_lk()?.to_vec();
                 on_log(format!(
                     "[LK] PRC {}는 기존 103 패치 구조와 달라 바이트 패치를 생략합니다. \
@@ -423,8 +382,6 @@ where F: FnMut(String) {
     Ok(true)
 }
 
-/// Only the four LK/DTBO source references are updated. Other scatter
-/// partition flags, metadata and existing install sequence are untouched.
 pub fn keep_prc_stock_image_references(
     partitions: &mut [ScatterPartition], patched_lk: bool
 ) {
@@ -438,74 +395,6 @@ pub fn keep_prc_stock_image_references(
         };
         part.file_name = Some(source.to_string());
     }
-}
-
-fn stock_084_candidates(image_dir: &Path) -> Vec<PathBuf> {
-    let root = lpmbox_core::app_paths::runtime_root();
-    let mut candidates = vec![
-        image_dir.join("lk.img"),
-        image_dir.join("ROW_084_lk.img"),
-        root.join("tools/TB375FC/ROW_084_lk.img"),
-    ];
-    // Find a peer 084 firmware extracted beside the selected 095/107 package.
-    // Some firmware ZIPs contain a second same-named folder inside the first.
-    for ancestor in image_dir.ancestors().take(5) {
-        let Ok(entries) = fs::read_dir(ancestor) else { continue };
-        for entry in entries.filter_map(|e| e.ok()) {
-            let path = entry.path();
-            if !path.is_dir() { continue; }
-            let name = entry.file_name().to_string_lossy().to_ascii_uppercase();
-            if !name.contains("TB373FU") || !name.contains("17.5.10.084") {
-                continue;
-            }
-            candidates.push(path.join("image/lk.img"));
-            candidates.push(path.join(entry.file_name()).join("image/lk.img"));
-        }
-    }
-    candidates
-}
-
-fn trusted_row_084_patched(image_dir: &Path) -> Result<Vec<u8>> {
-    // Prefer performing the exact 084 transformation during firmware staging
-    // when the known official stock image is available. Never patch a random LK.
-    for file in stock_084_candidates(image_dir) {
-        if !file.is_file() { continue; }
-        let data = fs::read(&file)?;
-        if sha256_hex(&data) == ROW_084_STOCK_SHA256 {
-            return patch_row_084_lk(&data);
-        }
-    }
-
-    // A pre-patched file is a fully verified offline fallback when the
-    // original 084 package is not available on the user's computer.
-    let mut patched_candidates = vec![image_dir.join("ROW_084_lk_patched.img")];
-    let mut roots = vec![lpmbox_core::app_paths::runtime_root()];
-    if let Ok(cwd) = std::env::current_dir() {
-        roots.extend(cwd.ancestors().take(5).map(Path::to_path_buf));
-    }
-    if let Ok(exe) = std::env::current_exe() {
-        roots.extend(exe.ancestors().skip(1).take(5).map(Path::to_path_buf));
-    }
-    roots.sort();
-    roots.dedup();
-    for root in roots {
-        patched_candidates.push(root.join("tools/TB375FC/ROW_084_lk_patched.img"));
-    }
-    for file in &patched_candidates {
-        if !file.is_file() { continue; }
-        let data = fs::read(file)?;
-        verify_sha256(&data, ROW_084_PATCHED_SHA256, &file.display().to_string())?;
-        if data.len() != ROW_084_PATCHED_SIZE {
-            return Err(invalid("ROW 084 패치 LK 크기 불일치"));
-        }
-        return Ok(data);
-    }
-
-    Err(invalid(
-        "검증된 ROW 084 LK를 찾지 못했습니다. tools/TB375FC/ROW_084_lk_patched.img \
-         (SHA-256 고정 검증) 또는 공식 ROW 17.5.10.084의 image/lk.img가 필요합니다. \
-         구버전 GitHub LK ZIP이나 095/107 순정 LK로 대체하지 않습니다."
-    ))
 }
 
 fn write_checked(path: &Path, data: &[u8], expected_sha256: &str) -> Result<()> {
@@ -533,8 +422,6 @@ fn prepare_dtbo(image_dir: &Path) -> Result<Vec<u8>> {
     Ok(data)
 }
 
-/// Populate only the four established LK/DTBO destination files.
-/// No DA commands, network I/O, slot changes, or reboot occurs here.
 pub fn prepare_local_lk_dtbo<F>(
     region: RomRegion,
     version: Option<&str>,
@@ -566,8 +453,6 @@ where F: FnMut(String) {
             }
             on_log("[LK] LPMBOX-LK 1.0.0 사용자 제공 TB375FC/TB373FU 패치 LK를 내장 SHA-256으로 검증합니다. 기존 ROW084 패치와 다른 PRC103 계열 후보입니다.".to_string());
             if let Some(dump) = active_lk_readback {
-                // Keep the original readback validation and log stages.
-                // Never patch unknown stock offsets or change a device here.
                 let _ = patch_active_slot_dump(dump, image_dir, on_log)?;
             }
             verified_tb375_release_lk()?.to_vec()
@@ -598,9 +483,6 @@ where F: FnMut(String) {
     Ok(())
 }
 
-/// For ROW 084+ LK-shim installs, do not write device identity, slot metadata,
-/// fuses, or preloader. This only tightens the selected TB373FU ROW scatter;
-/// unrelated devices and dedicated country-code reset workflows are untouched.
 pub fn protect_tb373_row_downloads(partitions: &mut [ScatterPartition]) -> usize {
     let mut changed = 0usize;
     for partition in partitions {
@@ -812,14 +694,13 @@ mod tests {
     fn prc_cert2_unknown_structural_candidate_is_reproducible_if_supplied() {
         let Ok(path)=std::env::var("LPMBOX_TEST_PRC103_LK") else {return};
         let mut candidate=std::fs::read(path).unwrap();
-        candidate[0x2000] ^= 1; // Simulate a distinct newer layout-compatible build.
+        candidate[0x2000] ^= 1;
         assert_ne!(sha256_hex(&candidate),PRC_103_STOCK_SHA256);
         let patched=patch_prc_103_compatible_layout(&candidate).unwrap();
         assert_eq!(patched.len(),ROW_084_PATCHED_SIZE);
         assert_eq!(patched[0x2000],candidate[0x2000]);
         assert_eq!(patched[0x1065c..0x10660],[0xc0,0x03,0x5f,0xd6]);
         assert_eq!(patched,patch_prc_103_compatible_layout(&candidate).unwrap());
-        // Tamper with the cert2 container: unknown formats must be refused.
         candidate[0x1039c0] ^= 1;
         assert!(patch_prc_103_compatible_layout(&candidate).is_err());
     }
@@ -851,7 +732,7 @@ mod tests {
         assert_ne!(sha256_hex(&a),PRC_103_PATCHED_SHA256);
         assert!(prepare_prc_lk_for_version(
             &dir,Some("ZUI_17.5.10.103_ST"),&mut |_|{}
-        ).is_err()); // Known 103 must NEVER accept an altered hash.
+        ).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -893,21 +774,6 @@ mod tests {
         assert_eq!(original_sha, ROW_084_STOCK_SHA256);
         assert_eq!(sha256_hex(&patched), ROW_084_PATCHED_SHA256);
         assert_eq!(patched.len(), ROW_084_PATCHED_SIZE);
-    }
-    #[test]
-    fn row_084_install_stage_patches_stock_before_cached_asset_if_supplied() {
-        let Ok(path) = std::env::var("LPMBOX_TEST_ROW084_LK") else { return };
-        let stock = std::fs::read(path).expect("official ROW 084 LK fixture");
-        let dir = std::env::temp_dir()
-            .join(format!("lpmbox_lk084_stock_priority_{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("lk.img"), &stock).unwrap();
-        std::fs::write(dir.join("ROW_084_lk_patched.img"), b"bad cache").unwrap();
-        let patched = trusted_row_084_patched(&dir).expect("must patch from official stock");
-        assert_eq!(sha256_hex(&patched), ROW_084_PATCHED_SHA256);
-        assert_eq!(std::fs::read(dir.join("lk.img")).unwrap(), stock);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
     #[test]
     fn row_107_stage_preserves_stock_and_uses_verified_084_lk_if_supplied() {

@@ -38,8 +38,8 @@ class LkReleaseFixTests(unittest.TestCase):
         self.assertIn("verify_sha256(TB375_RELEASE_BYTES", LK)
 
     def test_android14_for_both_rom_modes_before_device_changes(self):
-        install=GUI.split("fn run_convert_wipe_flow(",1)[1].split("fn run_row_update_keep_data_flow(",1)[0]
-        update=GUI.split("fn run_row_update_keep_data_flow(",1)[1].split("fn run_country_reset_flow(",1)[0]
+        install=GUI.split("fn run_flash_flow(",1)[1].split("fn run_reinstall_wipe_flow(",1)[0]
+        update=GUI.split("fn run_flash_flow(",1)[1].split("fn run_reinstall_wipe_flow(",1)[0]
         for src in (install,update):
             self.assertIn("probe_adb_device_for_android14_supported_rom(",src)
             self.assertIn("preflight_lk_before_device_changes(",src)
@@ -49,8 +49,8 @@ class LkReleaseFixTests(unittest.TestCase):
         self.assertIn("probe_adb_device_for_convert_wipe_inner(false, on_log)", DEVICE)
 
     def test_firmware_stage_count_unchanged(self):
-        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("),4)
-        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2("),2)
+        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("),3)
+        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2("),1)
 
 if __name__ == "__main__":
     unittest.main()

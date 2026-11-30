@@ -1,15 +1,12 @@
-//! LTBox-inspired partition wizard for the MTK SPFlashTool backend.
-//! Unlike LTBox Qualcomm EDL/GPT, the selection table comes from the ROM scatter.
 use super::*;
 use std::sync::{Arc,Mutex};
 
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub(super) enum PartitionMode { Dump, Flash }
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
-enum PartitionSort { Region, Name, Start, Size }
+pub(super) enum PartitionSort { Region, Name, Start, Size }
 #[derive(Debug,Clone)]
 pub(super) enum PartitionWizardMsg {
-    Open(PartitionMode),
     Close,
     ChooseFirmware,
     Scan,
@@ -133,8 +130,6 @@ fn display_size(bytes:u64)->String{
     }
 }
 fn sanitized_partition_log(line:&str)->Option<String>{
-    // Existing ROM preflight can emit hidden spinner control frames.
-    // They belong to the ROM UI renderer, not to a partition log or TXT export.
     if line.contains("LPMBOX_SPINNER") {
         return None;
     }
@@ -173,8 +168,6 @@ fn run_partition_job(
         &firmware,&selections,destination.as_deref()
     ).map_err(|err|err.to_string())?;
 
-    // Do ADB authorization and serial discovery before starting the short
-    // PreLoader watch. The USB scan and reboot must overlap immediately.
     let serial=match lpmbox_device::prepare_partition_preloader_serial(|line|
         add_partition_log(&log,line)){
         Ok(serial)=>serial,
@@ -184,9 +177,6 @@ fn run_partition_job(
         }
     };
 
-    // Always arm the original ROM installation PreLoader watcher BEFORE reboot.
-    // SPFT is already waiting, so the short-lived USB port cannot be missed
-    // merely because the tool started after the port had appeared.
     let watch=lpmbox_device::PreloaderWatch::start(30);
     if !watch.is_armed(){
         prearmed.cancel();
@@ -194,10 +184,6 @@ fn run_partition_job(
     }
     report_partition_progress(&progress,0.0,"PreLoader 감지 및 ADB 재부팅");
     add_partition_log(&log,"[3/4] Windows COM PreLoader 감시 시작 (ROM 설치와 동일)");
-    // Both the SPFT child and the existing ROM PreLoaderWatch are already running.
-    // Match the verified proinfo backup flow: fail closed if the expected
-    // MediaTek COM arrival is not detected, instead of leaving SPFT waiting
-    // for its entire readback timeout and calling it a success.
     if let Err(err)=lpmbox_device::request_partition_preloader_edl_for_serial(&serial,|line|
         add_partition_log(&log,line)){
         prearmed.cancel();
@@ -227,8 +213,6 @@ fn run_partition_job(
         match event{
             ProinfoLiveEvent::Log(line)=>add_partition_log(&log,line),
             ProinfoLiveEvent::Progress(p)=>{
-                // The exact SPFT stage percent is shown, not an invented
-                // overall percentage across several selected partitions.
                 report_partition_progress(&progress,p.percent as f32,
                     format!("SPFT 실제 진행 · {}",p.stage));
                 add_partition_log(&log,format!("[진행] {} / {}%",p.stage,p.percent));
@@ -280,16 +264,6 @@ fn run_partition_job(
 impl App {
     pub(super) fn update_partition_wizard(&mut self,msg:PartitionWizardMsg)->Task<Message>{
         match msg{
-            PartitionWizardMsg::Open(mode)=>{
-                // The partition tools remain implemented for later versions,
-                // but are not selectable or invokable in this UI build.
-                if !LPM_EXPERIMENTAL_UI_ENABLED || self.busy {
-                    return Task::none();
-                }
-                self.active_nav=NavPage::Driver;
-                let firmware=if mode==PartitionMode::Dump { None } else { self.image_dir.clone() };
-                self.partition_wizard=Some(PartitionWizard::new(mode,firmware));
-            }
             PartitionWizardMsg::Close=>{
                 if self.partition_wizard.as_ref().is_some_and(|w|w.running){
                     return Task::none();
@@ -358,9 +332,8 @@ impl App {
                 }
             }
             PartitionWizardMsg::Toggle(idx)=>{
-                if let Some(w)=self.partition_wizard.as_mut(){
-                    if let Some(row)=w.rows.get_mut(idx){row.selected=!row.selected;}
-                }
+                if let Some(w)=self.partition_wizard.as_mut()
+                    && let Some(row)=w.rows.get_mut(idx){row.selected=!row.selected;}
             }
             PartitionWizardMsg::ToggleAll=>{
                 if let Some(w)=self.partition_wizard.as_mut(){
@@ -374,12 +347,11 @@ impl App {
                 let Some(w)=self.partition_wizard.as_mut()else{return Task::none();};
                 if let Some(file)=rfd::FileDialog::new()
                     .add_filter("Partition image",&["img","bin"])
-                    .set_title("선택 파티션의 플래싱 이미지 선택").pick_file(){
-                    if let Some(row)=w.rows.get_mut(index){
+                    .set_title("선택 파티션의 플래싱 이미지 선택").pick_file()
+                    && let Some(row)=w.rows.get_mut(index){
                         row.flash_image=Some(file);
                         row.selected=true;
                     }
-                }
             }
             PartitionWizardMsg::Back=>{
                 if let Some(w)=self.partition_wizard.as_mut(){
@@ -389,12 +361,11 @@ impl App {
                 }
             }
             PartitionWizardMsg::Next=>{
-                if let Some(w)=self.partition_wizard.as_mut(){
-                    if w.mode==PartitionMode::Flash
+                if let Some(w)=self.partition_wizard.as_mut()
+                    && w.mode==PartitionMode::Flash
                         && w.count_size().0>0 && w.fully_assigned(){
                         w.step=2;
                     }
-                }
             }
             PartitionWizardMsg::ChooseDumpFolder=>{
                 if self.busy{return Task::none();}
@@ -427,14 +398,13 @@ impl App {
                 }
             }
             PartitionWizardMsg::SaveLog=>{
-                if let Some(w)=self.partition_wizard.as_ref(){
-                    if let Some(file)=rfd::FileDialog::new()
+                if let Some(w)=self.partition_wizard.as_ref()
+                    && let Some(file)=rfd::FileDialog::new()
                         .set_title("파티션 작업 내역 저장")
                         .set_file_name("LPMBOX_partition_log.txt")
                         .add_filter("Text",&["txt"]).save_file(){
                         let _=std::fs::write(file,w.view_lines.join("\r\n"));
                     }
-                }
             }
             PartitionWizardMsg::Done(result)=>{
                 self.busy=false;
@@ -452,7 +422,6 @@ impl App {
                         w.view_progress=progress.clone();
                     }
                     w.view_lines.push(w.status.clone());
-                    // The result remains available from the left "작업 내역" tab.
                     self.active_nav=NavPage::Log;
                     return iced::widget::operation::snap_to_end(
                         iced::widget::Id::new("lpmbox-partition-history")
@@ -554,8 +523,6 @@ impl App {
             .width(Length::Fill).height(Length::Fill).into()
     }
     fn partition_dump_folder_step(&self,w:&PartitionWizard)->Element<'_,Message>{
-        // Mirrors rom_select_folder_card (icons, sizes, typography, padding,
-        // and style) without changing the ROM workflow or its navigation.
         let folder_card_content=container(
             iced::widget::column![
                 iced::widget::image(if self.uses_dark_icon_palette(){
@@ -589,8 +556,6 @@ impl App {
             folder_button=folder_button
                 .on_press(Message::PartitionWizard(PartitionWizardMsg::ChooseFirmware));
         }
-        // Use the exact red ROM validation panel, centered together with
-        // the identical picker tile. Never put a tiny error below the footer.
         let center_content:Element<'_,Message>=if let Some(error)=&w.folder_error{
             iced::widget::column![
                 folder_button,
@@ -661,7 +626,6 @@ impl App {
             partition_sort_button("시작 주소",PartitionSort::Start),
             partition_sort_button("용량",PartitionSort::Size),
         ].spacing(8).align_y(iced::Alignment::Center).padding([7,12]);
-        // Keep a dedicated action column for selecting the flash image per row.
         if w.mode==PartitionMode::Flash{
             header=header.push(text("이미지 파일").size(12).width(Length::FillPortion(2)));
         }
@@ -907,18 +871,6 @@ mod tests {
         assert!(app.rom_firmware_error.is_none());
         assert!(!app.rom_show_routine_select);
         assert!(app.runtime_started_at.is_none());
-        assert!(app.partition_wizard.is_none());
-    }
-    #[test]
-    fn partition_ui_is_not_callable_while_hidden(){
-        let (mut app,_startup)=App::new();
-        let before=app.active_nav;
-        let _=app.update(Message::PartitionWizard(
-            PartitionWizardMsg::Open(PartitionMode::Dump)));
-        assert!(app.partition_wizard.is_none());
-        assert_eq!(app.active_nav,before);
-        let _=app.update(Message::PartitionWizard(
-            PartitionWizardMsg::Open(PartitionMode::Flash)));
         assert!(app.partition_wizard.is_none());
     }
     #[test]

@@ -24,7 +24,6 @@ class ModelLKPolicyTests(unittest.TestCase):
         self.assertIn("TB335FC",LK)
         self.assertIn("TB361FU",LK)
         self.assertIn("Mt6835VerifiedPatchMissing",LK)
-        self.assertIn("MT6897 TB375FC",LK)
         self.assertNotIn("patch_prc_103_lk(",LK)
         self.assertNotIn("patch_row_084_lk(",LK)
 

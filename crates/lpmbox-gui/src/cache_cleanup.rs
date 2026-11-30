@@ -1,7 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-//! GBST v2.0.0-style cautious cache cleanup, adapted to LPMBox firmware tools.
-//! Deletes only interrupted download fragments under the app-owned tools/download.
-//! NEVER removes firmware ZIPs, tools, ADB keys, backup or log directories.
 use std::{fs, io, path::Path};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

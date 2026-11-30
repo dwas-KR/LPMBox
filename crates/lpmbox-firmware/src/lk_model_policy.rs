@@ -1,33 +1,23 @@
-//! Model-specific LK generation policy for ROM installs.
-//!
-//! Do not reuse the MT6897 TB375FC/TB373FU LK patch on MT6835 hardware.
-//! A reported firmware cutoff is not evidence of a valid binary patch.
-//! Missing validated model-specific patch data MUST fail before SPFT or
-//! modifying an original ROM image.
 use lpmbox_core::{InstallMode, LpmError, Result, RomRegion};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LkRequirement {
-    // Existing MT6897 ROW 084 shim is prepared in lk_patch.rs.
     Tb373ExistingVerifiedPatch,
-    // MT6835 TB335FC/TB336FU and TB365FC/TB361FU:
-    // no LK *binary modification* stage. Legacy, separate LK/DTBO
-    // file staging in flash_plan remains unchanged.
     Mt6835NoBinaryPatch,
-    // Exact ROW 321 pinned candidate: user reports successful real-device boot.
     Tb336Row321UserBoottested,
-    // Exact user-confirmed cross-region LK: TB335FC PRC above 1.1.10.299.
+    Tb336Row035Verified,
     Tb335PrcSharedUserBoottested,
-    // TB361FU ROW375 exact source hash, structural candidate only (not boot-verified).
     Tb361Row375Experimental,
-    // No original + signed LK patch is available for this combination.
     Mt6835VerifiedPatchMissing,
     Unchanged,
 }
 
 fn version_parts(version: Option<&str>, prefix: &str) -> Option<[u32; 4]> {
     let raw = version?.trim().strip_prefix(prefix)?;
-    let raw = raw.strip_suffix("_ST")?;
+    let raw = match raw.rsplit_once('_') {
+        Some((head, tail)) if !tail.is_empty() && tail.bytes().all(|b| b.is_ascii_alphabetic()) => head,
+        _ => raw,
+    };
     let parts: Vec<u32> = raw.split('.').map(str::parse::<u32>)
         .collect::<std::result::Result<Vec<_>, _>>().ok()?;
     <[u32; 4]>::try_from(parts).ok()
@@ -51,10 +41,9 @@ pub fn requirement(
                     "TB336FU ROW 펌웨어 버전 형식 확인 실패: {}",
                     version.unwrap_or("UNKNOWN")))
             })?;
-            // One SHA-pinned family candidate is bundled for all recognized
-            // ZUI 17.x ROW images. Unknown source LK bytes still require a
-            // valid signed-image container at the read-only preflight.
-            if parsed[0] == 17 {
+            if parsed == [18, 5, 10, 35] {
+                Ok(LkRequirement::Tb336Row035Verified)
+            }else if parsed[0] == 17 {
                 Ok(LkRequirement::Tb336Row321UserBoottested)
             }else{
                 Ok(LkRequirement::Mt6835VerifiedPatchMissing)
@@ -101,7 +90,6 @@ pub fn requirement(
     }
 }
 
-/// Preflight only: never writes flash state, LK, DTBO, or original scatter.
 pub fn enforce_before_flash_plan<F>(
     model: &str,
     region: RomRegion,
@@ -114,10 +102,9 @@ where F: FnMut(String) {
         LkRequirement::Tb373ExistingVerifiedPatch => {
             crate::lk_patch::validate_tb373_row_release(version)?;
             on_log(format!(
-                "[LK 정책][LPMBOX v{}] TB373FU ROW: LPMBOX-LK 1.0.0 내장 LK SHA-256={} 검증 완료. ROW084 전용 파일은 필요하지 않습니다. 빌드 식별자={}",
+                "[LK 정책][LPMBOX v{}] TB373FU ROW: LPMBOX-LK 1.0.0 내장 LK SHA-256={} 검증 완료. ROW084 전용 파일은 필요하지 않습니다.",
                 env!("CARGO_PKG_VERSION"),
-                crate::lk_patch::TB375_RELEASE_SHA256,
-                concat!("LPMBOX_LK_RELEASE_BUILD_V", env!("CARGO_PKG_VERSION"))
+                crate::lk_patch::TB375_RELEASE_SHA256
             ));
             Ok(())
         }
@@ -131,6 +118,13 @@ where F: FnMut(String) {
         LkRequirement::Tb336Row321UserBoottested => {
             on_log(format!("[LK 패치] {} {}: ROW321 사용자 부팅 성공 후보를 검증된 ROW 입력에 적용합니다. 선택한 원본 LK SHA-256과 공통 후보 SHA-256을 확인하고 LK_A만 반영합니다. 다른 버전의 독립적인 부팅 성공은 보증하지 않습니다.",
                 model,version.unwrap_or("UNKNOWN")));
+            Ok(())
+        }
+        LkRequirement::Tb336Row035Verified => {
+            on_log(format!(
+                "[LK 패치] {} {}: ZUI_18.5.10.035 검증된 서명우회 LK를 적용합니다(실기기 Android 17 부팅 확인). 순정 lk.img SHA-256 확인 후 LK_A만 교체합니다.",
+                model, version.unwrap_or("UNKNOWN")
+            ));
             Ok(())
         }
         LkRequirement::Tb335PrcSharedUserBoottested => {
@@ -179,6 +173,13 @@ mod tests{
                 Some(version),InstallMode::ConvertWipe).unwrap(),
                 LkRequirement::Mt6835VerifiedPatchMissing);
         }
+        for v in ["ZUI_18.5.10.035_ST","ZUI_18.5.10.035_STV"]{
+            assert_eq!(requirement("TB336FU",RomRegion::Row,
+                Some(v),InstallMode::ConvertWipe).unwrap(),
+                LkRequirement::Tb336Row035Verified);
+            enforce_before_flash_plan("TB336FU",RomRegion::Row,
+                Some(v),InstallMode::ConvertWipe,&mut |_|{}).unwrap();
+        }
     }
     #[test]
     fn tb335fc_prc_upper_versions_use_boot_reported_cross_region_patch(){
@@ -198,9 +199,8 @@ mod tests{
     }
     #[test]
     fn prc_thresholds_are_strict_and_missing_patches_fail_closed(){
-        for (model,base,next) in [
-            ("TB365FC","ZUXOS_1.1.10.122_ST","ZUXOS_1.1.10.123_ST"),
-        ]{
+        {
+            let (model,base,next) = ("TB365FC","ZUXOS_1.1.10.122_ST","ZUXOS_1.1.10.123_ST");
             assert_eq!(requirement(model,RomRegion::Prc,
                 Some(base),InstallMode::ConvertWipe).unwrap(),LkRequirement::Unchanged);
             assert_eq!(requirement(model,RomRegion::Prc,

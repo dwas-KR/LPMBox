@@ -22,8 +22,7 @@ def section(name):
 
 class SpftReadbackPrearmTests(unittest.TestCase):
     def test_both_readback_flows_prearm_before_usb_reboot(self):
-        for method in ("run_optional_country_proinfo_backup",
-                       "run_proinfo_backup_flow"):
+        for method in ("run_optional_country_proinfo_backup",):
             body = section(method)
             prearm = body.index("PrearmedProinfoReadback::start(")
             watcher = body.index("PreloaderWatch::start(30)")
@@ -55,7 +54,7 @@ class SpftReadbackPrearmTests(unittest.TestCase):
                         body.index("backup_file_unlock_wait"))
 
     def test_firmware_flash_stages_unmodified(self):
-        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("),4)
+        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("),3)
         self.assertEqual(GUI.count("lpmbox_spft::execute_proinfo_readback_streaming("),0)
         self.assertIn('command.arg("-c").arg("download");',SPFT)
 

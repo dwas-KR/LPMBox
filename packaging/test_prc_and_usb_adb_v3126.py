@@ -28,7 +28,7 @@ class PrcAndUsbAdbRegression(unittest.TestCase):
     def test_prc_stock_and_patch_separated(self):
         self.assertIn("prepare_prc_lk_for_version(",PLAN)
         self.assertIn("keep_prc_stock_image_references(",PLAN)
-        self.assertIn('Some("lk.img")',LK) if False else self.assertIn('"lk.img"',LK)
+        self.assertIn('Some("lk.img")',LK)
         self.assertIn('RomRegion::Row => {',PLAN)
         self.assertIn('RomRegion::Prc => {',PLAN)
 

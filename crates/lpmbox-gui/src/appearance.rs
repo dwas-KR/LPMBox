@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-//! User-facing GBST appearance preferences. No device operation is performed.
 use iced::theme::Palette;
 use iced::{Color, Theme};
 use std::fmt;
@@ -25,22 +23,6 @@ impl ThemeChoice {
             "light" => Self::Light,
             "dark" => Self::Dark,
             _ => Self::System,
-        }
-    }
-    pub fn localized(self, lang: &str) -> &'static str {
-        match (lang, self) {
-            ("ko", Self::System) => "시스템 설정",
-            ("ko", Self::Light) => "라이트",
-            ("ko", Self::Dark) => "다크",
-            ("ja", Self::System) => "システム",
-            ("ja", Self::Light) => "ライト",
-            ("ja", Self::Dark) => "ダーク",
-            ("zh-TW", Self::System) => "系統設定",
-            ("zh-TW", Self::Light) => "淺色",
-            ("zh-TW", Self::Dark) => "深色",
-            (_, Self::System) => "System",
-            (_, Self::Light) => "Light",
-            (_, Self::Dark) => "Dark",
         }
     }
 }
@@ -70,22 +52,6 @@ impl AccentChoice {
             "teal" => Self::Teal,
             "rose" => Self::Rose,
             _ => Self::Indigo,
-        }
-    }
-    pub fn localized(self, lang: &str) -> &'static str {
-        match (lang, self) {
-            ("ko", Self::Indigo) => "인디고",
-            ("ko", Self::Teal) => "틸",
-            ("ko", Self::Rose) => "로즈",
-            ("ja", Self::Indigo) => "インディゴ",
-            ("ja", Self::Teal) => "ティール",
-            ("ja", Self::Rose) => "ローズ",
-            ("zh-TW", Self::Indigo) => "靛藍",
-            ("zh-TW", Self::Teal) => "藍綠",
-            ("zh-TW", Self::Rose) => "玫瑰",
-            (_, Self::Indigo) => "Indigo",
-            (_, Self::Teal) => "Teal",
-            (_, Self::Rose) => "Rose",
         }
     }
     pub fn color(self) -> Color {
@@ -171,7 +137,6 @@ impl Appearance {
     }
 }
 
-/// Reads Windows AppsUseLightTheme once at startup (no elevated privileges).
 #[cfg(target_os = "windows")]
 pub fn system_prefers_dark() -> bool {
     use std::os::windows::process::CommandExt;

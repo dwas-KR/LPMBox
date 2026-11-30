@@ -1,5 +1,3 @@
-//! MTK SPFlashTool V6 partition batch: scatter metadata, prearmed readback / download.
-//! Separate from the original ROM installation plan; device GPT is not read.
 use super::*;
 use super::partition_tools::{FLASH_ALLOWED, partition_name, xml_tag, set_xml_tag, find_scatter_xml};
 use std::collections::HashSet;
@@ -62,7 +60,6 @@ pub fn scan_firmware_partition_table(image_path:&Path)->Result<Vec<ScatterPartit
 }
 
 fn approved_flash_partition(name:&str)->bool {
-    // Never write boot chain B, NVRAM, calibration, metadata, proinfo, preloader.
     FLASH_ALLOWED.contains(&name)
 }
 fn validate_selection(image_dir:&Path, selected:&[PartitionSelection], writing:bool)
@@ -176,9 +173,6 @@ fn prepare_batch(image_path:&Path,selected:&[PartitionSelection],output_dir:Opti
     let mut command=Command::new(exe);
     command.current_dir(&spft_dir);
     let mut outputs=Vec::new();
-    // The legacy proinfo readback completes quickly, but a full userdata
-    // selection can take much longer. Bound the batch timeout according
-    // to the user's selected data size; no fixed 10-minute limit.
     let total_bytes=table.iter().fold(0u64,|sum,item|
         sum.saturating_add(item.size_bytes));
     let seconds=(total_bytes/(8*1024*1024)).saturating_add(600).clamp(600,14400);
@@ -256,7 +250,8 @@ impl PrearmedPartitionBatch {
             let BatchPlan{command,work_dir,outputs,writing,timeout}=plan;
             let result=run_spflashtoolv6_streaming(command,&mut |event|{
                 let _=events_tx.send(event);
-            },Some(thread_cancel.as_ref()),Some(ready_tx),Some(timeout))?;
+            },Some(thread_cancel.as_ref()),Some(ready_tx),
+            if writing { None } else { Some(timeout) })?;
             if !result.success{
                 return Err(LpmError::Spft(format!(
                     "SPFlashToolV6 파티션 작업 실패: exit={:?}; stderr={}",
@@ -276,8 +271,6 @@ impl PrearmedPartitionBatch {
                             "{name} 덤프 길이 검증 실패: 실제 {length}B / Scatter 크기 {expected}B. 미완성 백업 파일은 저장하지 않았습니다."
                         )));
                     }
-                    // Never overwrite an existing backup, including files created
-                    // by another process after the name was initially selected.
                     let mut src=fs::File::open(&spool)?;
                     let mut dst=fs::OpenOptions::new().write(true).create_new(true)
                         .open(&final_path).map_err(|err|LpmError::Spft(format!(

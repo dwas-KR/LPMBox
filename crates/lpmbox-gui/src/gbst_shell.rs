@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Exact shared visual primitives copied from GBST v2.0.0 and rebound to LPMBox ROM workflows.
-// GUI-only: no change to ROM, ADB, SP Flash Tool, firmware or recovery functions.
 
 #[derive(Clone, Copy)]
 struct ShellColors {
@@ -16,7 +13,6 @@ struct ShellColors {
     success: Color,
 }
 
-// Independently authored Material 3 palette matching LTBox's visible UI.
 fn shell_colors(theme: &Theme) -> ShellColors {
     let p = theme.palette();
     let dark = p.background.r + p.background.g + p.background.b < 1.55;
@@ -86,42 +82,14 @@ fn shell_panel_style(theme: &Theme) -> container::Style {
         ..container::Style::default()
     }
 }
-fn shell_row_style(theme: &Theme) -> container::Style {
-    let c = shell_colors(theme);
-    container::Style {
-        background: Some(Background::Color(c.row)),
-        text_color: Some(c.text),
-        border: iced::Border {
-            radius: 7.0.into(),
-            ..iced::Border::default()
-        },
-        ..container::Style::default()
-    }
-}
-fn shell_highlight_style(theme: &Theme) -> container::Style {
-    let c = shell_colors(theme);
-    container::Style {
-        background: Some(Background::Color(c.tint)),
-        text_color: Some(c.text),
-        border: iced::Border {
-            radius: 10.0.into(),
-            width: 1.0,
-            color: Color::from_rgba(c.accent.r, c.accent.g, c.accent.b, 0.48),
-        },
-        ..container::Style::default()
-    }
-}
-// Semantic warning colors follow LTBox's yellow/amber M3 warning role,
- // not the selected Indigo/Teal/Rose accent. Keep adequate contrast in
- // both light and dark themes.
 fn shell_warning_palette(theme: &Theme) -> (Color, Color, Color) {
     let background = theme.palette().background;
     let is_dark = background.r + background.g + background.b < 1.55;
     if is_dark {
         (
-            Color::from_rgb8(77, 55, 22),   // warning container
-            Color::from_rgb8(255, 227, 168), // on warning container
-            Color::from_rgb8(245, 190, 73), // warning accent border
+            Color::from_rgb8(77, 55, 22),
+            Color::from_rgb8(255, 227, 168),
+            Color::from_rgb8(245, 190, 73),
         )
     } else {
         (
@@ -284,32 +252,6 @@ fn shell_text_button_style(theme:&Theme,status:button::Status)->button::Style {
         ..Default::default()
     }
 }
-fn shell_choice<'a>(label: String, message: Message, selected: bool) -> Element<'a, Message> {
-    button(text(label).size(12))
-        .padding([10.0, 13.0])
-        .style(move |theme: &Theme, status| {
-            let c = shell_colors(theme);
-            button::Style {
-                background: Some(Background::Color(if selected {
-                    c.tint
-                } else if matches!(status, iced::widget::button::Status::Hovered) {
-                    c.row
-                } else {
-                    c.panel
-                })),
-                text_color: if selected { c.accent } else { c.text },
-                border: iced::Border {
-                    radius: 8.0.into(),
-                    width: 1.0,
-                    color: if selected { c.accent } else { c.border },
-                },
-                ..button::Style::default()
-            }
-        })
-        .on_press(message)
-        .into()
-}
-
 static LPMBOX_ABOUT_APP_ICON: std::sync::LazyLock<iced::widget::image::Handle> =
     std::sync::LazyLock::new(|| iced::widget::image::Handle::from_bytes(APP_ICON_PNG_BYTES));
 
@@ -322,7 +264,6 @@ static GBST_MODEL_UNKNOWN_DARK_ICON: std::sync::LazyLock<iced::widget::image::Ha
         include_bytes!("../assets/models/gbst_Etc.png"),92,72
     ));
 
-// Stable SVG handles keep texture IDs fixed during the one-second worker ticks.
 static ABOUT_GBST_REPO_ICON: std::sync::LazyLock<iced::widget::svg::Handle> =
     std::sync::LazyLock::new(|| iced::widget::svg::Handle::from_memory(
         include_bytes!("../assets/icons/about_lpmbox_repo.svg").as_slice()
@@ -445,7 +386,6 @@ fn settings_path_display(path: &str, max_chars: usize) -> String {
     if chars.len() <= max_chars || max_chars < 7 {
         return path.to_string();
     }
-    // Show the Windows drive/volume and the most useful trailing component.
     let head: String = chars.iter().take(3).collect();
     let tail: String = chars[chars.len() - (max_chars - 4)..].iter().collect();
     format!("{head}…{tail}")
@@ -543,18 +483,6 @@ fn shell_setting_row<'a>(
         })
         .into()
 }
-fn shell_section<'a>(title: String, content: Element<'a, Message>) -> Element<'a, Message> {
-    container(column![
-        container(text(title).size(14).font(lpm_bold_font()))
-            .width(Length::Fill).padding([14.0, 16.0]),
-        container(Space::new())
-            .width(Length::Fill).height(Length::Fixed(1.0))
-            .style(shell_divider_style),
-        content,
-    ].spacing(0))
-        .width(Length::Fill).style(shell_panel_style).into()
-}
-
 
 fn is_compact_window(window_width: f32) -> bool {
     window_width - SIDEBAR_RAIL_WIDTH < EXPANDED_CONTENT_WIDTH
@@ -568,8 +496,6 @@ fn sidebar_width_for_window(window_width: f32, progress: f32) -> f32 {
         SIDEBAR_EXPANDED_WIDTH
     }
 }
-
-
 
 impl App {
     fn gbst_sidebar_label_alpha(&self) -> f32 {
@@ -613,8 +539,6 @@ impl App {
         if !collapsed && label_alpha > 0.0 {
             let title = self.catalog(key);
             let glyphs = title.chars().count();
-            // Use smaller type and allow wrapping when a language has a
-            // longer navigation label (Georgian, Greek, Hindi, Arabic, etc.).
             let font_size = if glyphs > 36 { 10 } else if glyphs > 24 { 11 }
                 else if glyphs > 17 { 12 } else { 14 };
             let label = text(title)
@@ -647,8 +571,6 @@ impl App {
         } else {
             Length::Fill
         };
-        // The selected indicator has a compact 56x32 pill and a full 56px
-        // expanded pill. It is behind the button to prevent icon drift.
         let selection_height = if collapsed { 32.0 } else { 48.0 };
         let selection: Element<'_, Message> = container(
             container(Space::new())
@@ -712,8 +634,6 @@ impl App {
         let collapsed = compact && !self.sidebar_expanded;
         let alpha = self.gbst_sidebar_label_alpha();
 
-        // Keep the same menu item and section heights during hover
-        // transitions. Never recenter the icons when labels appear.
         let section: Element<'_, Message> = if collapsed {
             container(
                 container(Space::new())
@@ -746,11 +666,8 @@ impl App {
         let list = column![
             self.gbst_nav_item(NavPage::Dashboard, "ui.dashboard"),
             self.gbst_nav_item(NavPage::Rom, "lpm.nav.rom"),
-            // Root and Unroot are deliberately absent from the active UI.
-            // Internal implementations are retained for future compatibility.
             self.gbst_nav_item(NavPage::Driver, "lpm.nav.driver"),
             section,
-            // Firmware download remains internal; omit it from the active sidebar.
             self.gbst_nav_item(NavPage::Qna, "lpm.nav.qna"),
             self.gbst_nav_item(NavPage::Log, "ui.logs"),
             self.gbst_nav_item(NavPage::Settings, "ui.settings"),
@@ -761,8 +678,6 @@ impl App {
         .align_x(iced::Alignment::Start);
 
         let panel_width = self.gbst_sidebar_width();
-        // At the minimum 820x720 window the six navigation entries fit.
-        // A Scrollable wrapper creates an unwanted rail on the side menu.
         let panel = container(
             list.width(Length::Fill)
         )
@@ -804,8 +719,6 @@ impl App {
             shell.into()
         }
     }
-    // Country confirmation needs taller multilingual buttons than the 40px
-    // dashboard action pills; word breaks must not draw over the popup footer.
     fn gbst_modal_action(
         &self,
         label: String,
@@ -893,8 +806,6 @@ impl App {
                     .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
                     .align_x(iced::alignment::Horizontal::Center)
             )
-            // Keep every card title centered on the same horizontal row,
-            // regardless of whether it wraps to one or two lines.
             .width(Length::Fill)
             .height(Length::Fixed(72.0))
             .align_x(iced::alignment::Horizontal::Center)
@@ -920,9 +831,6 @@ impl App {
             .into()
     }
 
-
-// Expose the two-column dashboard at 1056 px with either compact or
-// expanded sidebar, but keep labels readable when the viewport is narrower.
 fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bool {
     window_width - sidebar_width >= 785.0
 }
@@ -961,8 +869,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
                 shell_muted(subtitle, 14),
             ].spacing(6).width(Length::Fill),
         ].spacing(15).align_y(iced::Alignment::Center);
-        // Values are sourced from the existing DashboardDeviceInfo and the
-        // original LPMBox v3.1.2 ADB snapshot. No additional device commands.
         let original_rom = lpm_translate_owned(d.original_rom.clone());
         let installed_rom = lpm_translate_owned(d.installed_rom.clone());
         let ota_status = match d.ota_status.as_str() {
@@ -987,9 +893,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
             (self.catalog("lpm.device.ota_status"), ota_status),
         ];
 
-        // Keep the four original rows on the left and the four requested rows
-        // on the right at normal widths. Stack at narrow window/sidebar sizes
-        // to avoid clipping in longer locales such as Georgian and Arabic.
         let render_item = |label: String, value: String| -> Element<'static, Message> {
             container(
                 row![
@@ -1043,9 +946,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
                 "ui.dashboard.youtube_title","ui.dashboard.youtube_desc",
                 "ui.dashboard.go",Message::OpenDeveloperYoutube,true),
         ].spacing(8).width(Length::Fill).height(Length::Fill);
-        // Like LTBox's Dashboard, a blocking ADB server warning is the first
-        // content item, above the device summary. The action stays opt-in and
-        // still calls LPMBox's original host:kill worker.
         let mut content = column![].spacing(12)
             .height(Length::Fill).width(Length::Fill);
         if self.external_adb_server_active {
@@ -1084,8 +984,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
                 action
             ].spacing(13).width(Length::Fill)
                 .align_y(iced::Alignment::Center);
-            // LTBox has a thicker amber left border which curves around the
-            // box. Nesting two containers reproduces it without a square strip.
             let warning_card = container(
                 container(warning_row)
                     .width(Length::Fill)
@@ -1127,8 +1025,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
             .style(shell_footer_style).into()
     }
 
-    // Retain the exact worker-reported percentage from the most recent SPFT
-    // stage; never infer progress from elapsed time or the seven-step wizard.
     fn latest_spft_progress(&self) -> Option<(String, u8)> {
         self.progress_line_indices.iter()
             .filter_map(|(key, index)| {
@@ -1155,9 +1051,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
             .map(|entry| format!("[{}] {}",entry.timestamp,
                 lpm_translate_owned(entry.message.clone())))
             .collect::<Vec<_>>().join("\n");
-        // Use glyph-safe wrapping for non-spaced file paths and keep a
-        // dedicated inner gutter clear of the scroll rail. Do NOT alter
-        // stored/exported log lines.
         let body = scrollable(
             container(raw_iced_text(content)
                 .size(LOG_FONT)
@@ -1198,9 +1091,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
     }
 
     fn gbst_rom_current_step(&self) -> Option<usize> {
-        // Only count worker milestones from the CURRENT task, not old logs.
-        // Keep the highest reached step: nested backup routines may emit their
-        // own "[1단계]" labels after a parent ROM flow reached "[2단계]".
         let mut reached: Option<usize> = None;
         for log in self.log_lines.iter().skip(self.runtime_log_start_index) {
             let msg = log.message.as_str();
@@ -1222,8 +1112,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
     }
 
     fn gbst_execution_overall_progress(&self) -> f32 {
-        // A ROM stage is a verified milestone, not a time/byte estimate.
-        // Never show 100% until the worker emits its explicit success message.
         if self.runtime_last_outcome == Some(true) { return 100.0; }
         let reached = self.gbst_rom_current_step().unwrap_or(0).min(6);
         (reached as f32 * 100.0 / 7.0).min(99.0)
@@ -1359,7 +1247,6 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
     }
 
 }
-
 
 impl App {
     fn gbst_settings_panel(&self) -> Element<'_, Message> {
@@ -1501,9 +1388,6 @@ impl App {
     }
 
     fn gbst_license_popup(&self) -> Element<'_, Message> {
-        // Display LPMBox's GNU GPLv3 license text. Historical and
-        // third-party license documents remain separately preserved in
-        // THIRD_PARTY_LICENSES and are not relicensed by this dialog.
         const OWN_LICENSE: &str = include_str!("../../../LICENSE");
         let license_row = |name: &'static str, license: String| {
             column![
@@ -1572,7 +1456,7 @@ impl App {
         iced::widget::opaque(
             iced::widget::Stack::with_children(vec![scrim.into(),center.into()])
                 .width(Length::Fill).height(Length::Fill)
-        ).into()
+        )
     }
 
     fn gbst_confirm_cleanup_popup(&self, log_cleanup: bool) -> Element<'_, Message> {
@@ -1610,11 +1494,10 @@ impl App {
             .align_y(iced::alignment::Vertical::Center);
         iced::widget::opaque(
             iced::widget::Stack::with_children(vec![scrim.into(),center.into()])
-                .width(Length::Fill).height(Length::Fill)).into()
+                .width(Length::Fill).height(Length::Fill))
     }
 }
 
-// GBST v2.0.0 navigation icon recoloring, preserving alpha and geometry.
 fn light_nav_png_handle(
     bytes: &'static [u8],
     width: u32,
@@ -1631,7 +1514,6 @@ fn light_nav_png_handle(
         image_crate::imageops::FilterType::Lanczos3,
     );
     for pixel in resized.pixels_mut() {
-        // Preserve transparent background and anti-aliased alpha edges.
         if pixel[3] > 0 {
             pixel[0] = 222;
             pixel[1] = 222;
@@ -1685,9 +1567,6 @@ mod gbst_gui_port_tests {
     }
 }
 
-// Some LPMBox nav_log.png pixels are opaque WHITE within the document glyph.
-// GBST's normal dark recolor would turn those background pixels into a solid
-// white rectangle. Preserve the outline and make white interior pixels transparent.
 fn dark_nav_png_handle_with_white_knockout(
     bytes: &'static [u8], width: u32, height: u32
 ) -> iced::widget::image::Handle {

@@ -1,6 +1,3 @@
-//! Optional active-slot LK readback inside ROW 084+ install flows.
-//! Reuses the original PreLoader watcher, SPFT worker, and recovery/error path.
-//! ADB ro.boot.slot_suffix is read only, never modified with setprop.
 use lpmbox_core::{FirmwareInfo, ProinfoLiveEvent, RomRegion};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -11,9 +8,6 @@ pub(super) fn requires_live_lk_readback(firmware: &FirmwareInfo) -> bool {
         && lpmbox_firmware::lk_patch::row_live_readback_required(firmware.version.as_deref())
 }
 
-/// After the existing optional proinfo step and before the normal Flash Plan:
-/// ADB running slot -> SPFT READ-PARTITION lk_a/lk_b -> persist backup.
-/// Any error aborts before an LK image is assigned for flashing.
 pub(super) fn backup_running_lk_if_required(
     image_dir: &Path,
     firmware: &FirmwareInfo,
@@ -30,7 +24,6 @@ pub(super) fn backup_running_lk_if_required(
         .map_err(|err| format!("활성 LK 슬롯 조회 실패: {err}"))?;
     log(format!("[LK 2/4] 활성 슬롯의 {part} 파티션 읽기 전용 백업을 준비합니다."));
 
-    // Start SPFT before Android reboot to catch the transient MTK PreLoader.
     let prearmed = lpmbox_spft::PrearmedActiveLkReadback::start(image_dir, &part)
         .map_err(|err| format!("LK SPFT 읽기 준비 실패: {err}"))?;
     let watch = lpmbox_device::PreloaderWatch::start(30);
@@ -39,7 +32,7 @@ pub(super) fn backup_running_lk_if_required(
         return Err("LK 리드백 PreLoader 감시 초기화 실패. 재부팅을 실행하지 않았습니다.".into());
     }
     log("[LK] SPFlashToolV6 읽기 대기 및 PreLoader 감시 준비 완료".into());
-    lpmbox_device::trigger_rom_install_reboot_commands(|m| log(m));
+    lpmbox_device::trigger_rom_install_reboot_commands(&log);
 
     let detect = watch.wait();
     if !detect.detected {
@@ -70,10 +63,9 @@ pub(super) fn backup_running_lk_if_required(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    
     #[test]
     fn no_implicit_readback_for_unrelated_models() {
-        // Model routing is checked before any PreLoader or device interaction.
         assert!(!"TB335FC".eq_ignore_ascii_case("TB373FU"));
     }
 }

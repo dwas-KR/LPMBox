@@ -1,4 +1,3 @@
-//! Opt-in ROM-install preflight. The legacy slot routine remains unchanged.
 use super::*;
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 
@@ -9,10 +8,7 @@ const MONITOR_TIMEOUT: Duration = Duration::from_secs(90);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SlotAStageRoute {
-    /// Android is running from A. Preserve the original ADB reboot/PreLoader path.
     AlreadyA,
-    /// Fastboot has rebooted the device and 4 distinct PreLoader arrivals were seen.
-    /// Skip a second reboot; SP Flash Tool should now wait for the next USB arrival.
     RebootedAfterFourPreloaders,
 }
 
@@ -58,8 +54,6 @@ impl BootArrivalWatch {
             let mut next_adb_probe = start + Duration::from_secs(1);
             let _ = ready_tx.send(());
             while !stopped.load(Ordering::Relaxed) && start.elapsed() < MONITOR_TIMEOUT {
-                // Only PRESENT COM arrivals count. Multiple polls during a single
-                // appearance are one event, not four.
                 let detected = detect_preloader_once().detected;
                 if edges.observe(detected) >= PRELOADER_REQUIRED_APPEARANCES {
                     return BootArrival::FourPreloaders;
@@ -96,9 +90,6 @@ impl BootArrivalWatch {
     }
 }
 
-/// ADB getprop is *read-only*: it identifies the slot actually running now.
-/// Changes require the boot control HAL (when authorized) or Fastboot; writing
-/// ro.boot.slot_suffix is neither supported nor a substitute for boot metadata.
 pub fn run_current_slot_a_stage_v2<F>(mut on_log: F) -> Result<SlotAStageRoute>
 where
     F: FnMut(String),
@@ -128,16 +119,20 @@ where
         let has_slot = bootloader.getvar("has-slot:boot").unwrap_or_default();
         slot_support_diagnostic(&slots, &has_slot)?;
         on_log(format!("[Fastboot] slot-count={}, has-slot:boot={}", slots.trim(), has_slot.trim()));
-        // These are the on-wire equivalents of:
-        //   fastboot --set-active=a
-        //   fastboot -aa
-        // Do not depend on an external platform-tools path in a packaged EXE.
         on_log("[Fastboot] fastboot --set-active=a (USB 프로토콜 set_active:a)".into());
         bootloader.set_active_a()?;
         thread::sleep(SLOT_CHANGE_PAUSE);
         on_log("[Fastboot] fastboot -aa (USB 프로토콜 set_active:a)".into());
         bootloader.set_active_a()?;
         thread::sleep(SLOT_CHANGE_PAUSE);
+        let current_slot = bootloader.getvar("current-slot").unwrap_or_default();
+        let current_slot = current_slot.trim();
+        if current_slot == "b" || current_slot == "_b" {
+            return Err(LpmError::Fastboot(format!(
+                "슬롯 전환 실패: current-slot={current_slot}. 슬롯 A 보장을 위해 플래싱 중단"
+            )));
+        }
+        on_log(format!("[Fastboot] current-slot={current_slot} (슬롯 A 확인)"));
         on_log("[Fastboot] fastboot oem cdms fix".into());
         match bootloader.command("oem cdms fix") {
             Ok(info) => on_log(format!("[Fastboot] cdms fix 응답: {info}")),
@@ -149,7 +144,6 @@ where
         }
         thread::sleep(SLOT_CHANGE_PAUSE);
 
-        // Must arm the Windows SetupAPI observer BEFORE issuing the reboot.
         let watcher = BootArrivalWatch::start();
         if !watcher.armed {
             watcher.abort();
@@ -165,7 +159,6 @@ where
         match watcher.wait() {
             BootArrival::FourPreloaders => {
                 on_log("[PreLoader] 서로 구분되는 USB 연결 4회 감지 완료".into());
-                // The user explicitly requires an ADB check after the fourth event.
                 match probe_adb_usb_state_once() {
                     AdbUsbState::Ready => {
                         on_log("[ADB] PreLoader 4회 이후 ADB가 다시 연결됨. 슬롯 재점검을 위해 재시도합니다.".into());

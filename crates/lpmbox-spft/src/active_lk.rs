@@ -1,6 +1,3 @@
-//! Read-only live LK partition dump via the existing SP Flash Tool V6 worker.
-//! This module never writes any tablet partition. A/B selection is supplied by
-//! a freshly queried Android ro.boot.slot_suffix property.
 use super::*;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -58,7 +55,6 @@ pub fn prepare_active_lk_readback(
     require_spft_ascii_path(&workspace, "LK readback 임시 폴더")?;
     fs::create_dir_all(&log_dir)?;
     fs::create_dir_all(&backup_dir)?;
-    // Do not touch backup/proinfo or any other readback snapshots.
     let xml = active_lk_readback_xml(&flash_xml, &log_dir, &staged_lk, partition)?;
     fs::write(&config_xml, xml.as_bytes())?;
     Ok(ProinfoReadbackPlan {

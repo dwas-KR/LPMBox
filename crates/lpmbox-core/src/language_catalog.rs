@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-//! GBST v2.0.0 style locale resources for common LPMBox UI labels.
-//! Existing firmware-operation translations remain available as fallback.
 use std::collections::HashMap;
 use std::sync::OnceLock;
 const CATALOGS: [(&str, &str); 12] = [
@@ -61,8 +58,6 @@ fn fixed_resources() -> &'static HashMap<&'static str, HashMap<String, String>> 
         (locale, serde_json::from_str(json).expect("Valid LPMBox fixed-text locale JSON"))
     }).collect())
 }
-/// Returns the selected locale's resource for an original fixed Korean string.
-/// Dynamic device output and incomplete translations continue through the legacy runtime path.
 pub fn translate_fixed(language: &str, original: &str) -> Option<String> {
     let locale = if language == "jp" { "ja" } else { language };
     fixed_resources().get(locale).and_then(|map| map.get(original))
@@ -111,38 +106,38 @@ mod tests {
         }
         assert!(translate_fixed("jp", "이미 작업이 진행 중입니다.").is_some());
     }
-    // Inspired by LTBox 3.3.5's locale_guards: translation must never
-    // corrupt named formatting placeholders used by device/status messages.
-    fn named_placeholders(input: &str) -> Vec<String> {
+    fn placeholder_tokens(input: &str) -> Vec<String> {
         let mut params = Vec::new();
         for tail in input.split('{').skip(1) {
             if let Some((name, _)) = tail.split_once('}') {
-                let mut chars = name.chars();
-                if chars.next().is_some_and(|ch| ch.is_ascii_alphabetic() || ch == '_')
-                    && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
-                {
-                    params.push(name.to_string());
-                }
+                params.push(name.to_string());
             }
         }
+        params.sort();
         params
     }
 
     #[test]
-    fn all_localized_named_placeholders_match_english() {
-        for source in [
-            resources(),
-            fixed_resources(),
-            legacy_resources(),
-        ] {
-            let english = source.get("en").unwrap();
+    fn all_localized_placeholders_match_source() {
+        let main = resources();
+        let ko = main.get("ko").unwrap();
+        for (locale, dictionary) in main {
+            for (key, ko_text) in ko {
+                let translated = dictionary.get(key)
+                    .unwrap_or_else(|| panic!("missing {locale}/{key}"));
+                assert_eq!(
+                    placeholder_tokens(ko_text),
+                    placeholder_tokens(translated),
+                    "placeholder changed in {locale}/{key}"
+                );
+            }
+        }
+        for source in [fixed_resources(), legacy_resources()] {
             for (locale, dictionary) in source {
-                for (key, default_text) in english {
-                    let translated = dictionary.get(key)
-                        .unwrap_or_else(|| panic!("missing {locale}/{key}"));
+                for (key, value) in dictionary {
                     assert_eq!(
-                        named_placeholders(default_text),
-                        named_placeholders(translated),
+                        placeholder_tokens(key),
+                        placeholder_tokens(value),
                         "placeholder changed in {locale}/{key}"
                     );
                 }

@@ -202,23 +202,20 @@ fn apply_action_to_partition(
 ) -> usize {
     let mut changed = 0usize;
 
-    if let Some(target) = &action.target_file_name {
-        if set_option_value(&mut partition.file_name, target) {
+    if let Some(target) = &action.target_file_name
+        && set_option_value(&mut partition.file_name, target) {
             changed += 1;
         }
-    }
 
-    if let Some(target) = &action.target_is_download {
-        if set_option_value(&mut partition.is_download, target) {
+    if let Some(target) = &action.target_is_download
+        && set_option_value(&mut partition.is_download, target) {
             changed += 1;
         }
-    }
 
-    if let Some(target) = &action.target_is_upgradable {
-        if set_option_value(&mut partition.is_upgradable, target) {
+    if let Some(target) = &action.target_is_upgradable
+        && set_option_value(&mut partition.is_upgradable, target) {
             changed += 1;
         }
-    }
 
     changed
 }
@@ -489,8 +486,8 @@ fn validate_partition_values(
         return;
     };
 
-    if let Some(expected) = expected_file_name {
-        if !option_eq(partition.file_name.as_deref(), expected) {
+    if let Some(expected) = expected_file_name
+        && !option_eq(partition.file_name.as_deref(), expected) {
             errors.push(format!(
                 "{}: file_name={}이어야 합니다. 현재값={}",
                 partition.name,
@@ -498,10 +495,9 @@ fn validate_partition_values(
                 option_label(&partition.file_name)
             ));
         }
-    }
 
-    if let Some(expected) = expected_is_download {
-        if !option_eq(partition.is_download.as_deref(), expected) {
+    if let Some(expected) = expected_is_download
+        && !option_eq(partition.is_download.as_deref(), expected) {
             errors.push(format!(
                 "{}: is_download={}이어야 합니다. 현재값={}",
                 partition.name,
@@ -509,10 +505,9 @@ fn validate_partition_values(
                 option_label(&partition.is_download)
             ));
         }
-    }
 
-    if let Some(expected) = expected_is_upgradable {
-        if !option_eq(partition.is_upgradable.as_deref(), expected) {
+    if let Some(expected) = expected_is_upgradable
+        && !option_eq(partition.is_upgradable.as_deref(), expected) {
             errors.push(format!(
                 "{}: is_upgradable={}이어야 합니다. 현재값={}",
                 partition.name,
@@ -520,7 +515,6 @@ fn validate_partition_values(
                 option_label(&partition.is_upgradable)
             ));
         }
-    }
 }
 
 #[derive(Debug, Clone, Copy)]

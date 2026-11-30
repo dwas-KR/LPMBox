@@ -1,6 +1,3 @@
-//! Exact ADB CLI "reboot edl" for MTK partition tools.
-//! The adb_client RebootType enum does not include EDL. Passing "edl" into
-//! the native reboot adapter silently maps it to a SYSTEM reboot; avoid that.
 use super::*;
 use std::ffi::OsString;
 
@@ -16,12 +13,11 @@ fn adb_executable() -> Option<OsString> {
         paths.push(PathBuf::from(base).join("Android").join("Sdk")
             .join("platform-tools").join("adb.exe"));
     }
-    if let Ok(bin)=std::env::current_exe(){
-        if let Some(parent)=bin.parent(){
+    if let Ok(bin)=std::env::current_exe()
+        && let Some(parent)=bin.parent(){
             paths.push(parent.join("platform-tools").join("adb.exe"));
             paths.push(parent.join("tools").join("adb.exe"));
         }
-    }
     if let Some(path)=paths.into_iter().find(|p|p.is_file()){
         return Some(path.into_os_string());
     }
@@ -97,8 +93,6 @@ where F:FnMut(String){
     on_log(format!("[MTK] 연결된 기기: {normalized}; 플랫폼: {}",platform.trim()));
     Ok(normalized)
 }
-/// Execute the literal "adb -s <serial> reboot edl".
-/// Does NOT emulate it as "adb reboot" or "adb shell reboot".
 pub fn prepare_partition_preloader_serial<F>(mut on_log:F)->Result<String>
 where F:FnMut(String){
     on_log("[ADB] adb devices (기기 및 권한 확인)".into());
@@ -143,14 +137,12 @@ mod tests{
     }
 }
 
-// Keep the original public API intact for other callers.
 pub fn request_partition_preloader_edl<F>(mut on_log:F)->Result<()>
 where F:FnMut(String){
-    let serial=prepare_partition_preloader_serial(|line|on_log(line))?;
-    request_partition_preloader_edl_for_serial(&serial,|line|on_log(line))
+    let serial=prepare_partition_preloader_serial(&mut on_log)?;
+    request_partition_preloader_edl_for_serial(&serial,on_log)
 }
 
-// Fastboot recovery is advisory and must not hold the UI indefinitely.
 fn run_recovery_fastboot(executable:&OsString,args:&[&str])->Option<Output>{
     let mut process=Command::new(executable);
     process.args(args).stdin(std::process::Stdio::null())
@@ -184,18 +176,12 @@ fn matching_fastboot_serial_only(output:&str,serial:&str)->bool{
     names.len()==1 && names[0]==serial
 }
 
-/// Best-effort recovery after SP Flash Tool has exited unsuccessfully.
-/// A PreLoader port is not an ADB/Fastboot transport. Reboot only when a
-/// matching authorized device is confirmed; never address an arbitrary USB
-/// COM port with reboot or flash commands.
 pub fn recover_partition_after_failure<F>(serial:&str,mut on_log:F)->bool
 where F:FnMut(String){
     on_log("[복구] SP Flash Tool 종료 이후 기기 연결 상태 확인을 시작합니다.".into());
-    // A failed DA load commonly leaves PreLoader transiently attached; first
-    // allow the device to present itself as ADB or Fastboot.
     for attempt in 1..=3{
-        if let Ok(list)=run_adb_cli(&["devices"]){
-            if list.status.success(){
+        if let Ok(list)=run_adb_cli(&["devices"])
+            && list.status.success(){
                 let output=String::from_utf8_lossy(&list.stdout);
                 if parse_single_authorized_serial(&output).ok().as_deref()==Some(serial){
                     on_log(format!("[복구] 승인된 동일 기기 ADB 확인 ({attempt}/3). adb reboot 명령을 전송합니다."));
@@ -212,11 +198,8 @@ where F:FnMut(String){
                     }
                 }
             }
-        }
         if attempt<3 {thread::sleep(Duration::from_millis(1000));}
     }
-    // A Fastboot device may have a different serial than Android. Explicitly
-    // prohibit automatic reboot unless it reports the exact known serial.
     let fastboot_binary=adb_executable()
         .and_then(|exe|{
             let path=PathBuf::from(exe);
@@ -225,8 +208,8 @@ where F:FnMut(String){
         .filter(|p|p.is_file())
         .map(|p|p.into_os_string())
         .unwrap_or_else(||OsString::from("fastboot.exe"));
-    if let Some(output)=run_recovery_fastboot(&fastboot_binary,&["devices"]){
-        if output.status.success(){
+    if let Some(output)=run_recovery_fastboot(&fastboot_binary,&["devices"])
+        && output.status.success(){
             let devices=String::from_utf8_lossy(&output.stdout);
             if matching_fastboot_serial_only(&devices,serial){
                 on_log("[복구] 동일 시리얼 Fastboot 기기 1대 확인. fastboot reboot 시도".into());
@@ -242,7 +225,6 @@ where F:FnMut(String){
                 }
             }
         }
-    }
     on_log("[복구 안내] 같은 기기의 ADB/Fastboot가 확인되지 않아 자동 재부팅을 실행하지 않았습니다. USB 분리 후 전원 버튼을 약 15~20초 길게 눌러 재부팅하세요. 기종별 복구 방법을 우선 확인하세요.".into());
     false
 }

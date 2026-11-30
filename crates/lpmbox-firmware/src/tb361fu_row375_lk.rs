@@ -1,8 +1,3 @@
-//! Exact-source-hash TB361FU ROW 17.5.10.375 LK candidate.
-//! Implementation reproduces the TB336FU research certificate-envelope
-//! transformation on a separately pinned TB361FU source. This is an
-//! *experimental* candidate, NOT a verified OEM-signed or boot-tested image.
-//! No commands are sent to the device in this module.
 use lpmbox_core::{LpmError, Result};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Write, path::{Path, PathBuf}};
@@ -48,13 +43,13 @@ fn align16(x:usize)->Result<usize>{
     x.checked_add(15).map(|y|y&!15).ok_or_else(||invalid("LK 정렬 오버플로"))
 }
 fn read_u32(data:&[u8],offset:usize)->Result<usize>{
-    if offset.checked_add(4).map_or(true,|e|e>data.len()){
+    if offset.checked_add(4).is_none_or(|e|e>data.len()){
         return Err(invalid("LK 패키지 헤더 범위를 초과했습니다."));
     }
     Ok(u32::from_le_bytes(data[offset..offset+4].try_into().unwrap()) as usize)
 }
 fn header(data:&[u8],offset:usize,name:&[u8],length:usize)->Result<usize>{
-    if offset.checked_add(512).map_or(true,|e|e>data.len())
+    if offset.checked_add(512).is_none_or(|e|e>data.len())
         || data[offset..offset+4]!=MTK_MAGIC
         || !data[offset+8..offset+8+name.len()].eq(name)
         || read_u32(data,offset+4)?!=length {
@@ -65,8 +60,6 @@ fn header(data:&[u8],offset:usize,name:&[u8],length:usize)->Result<usize>{
     }
     Ok(offset+512)
 }
-/// Reconstructs one exact candidate without changing source LK or scatter.
-/// Structural integrity is checked, *not* secure-boot authenticity.
 pub fn generate_exact_row375_patch(original:&[u8])->Result<Vec<u8>>{
     if original.len()!=ORIGINAL_BYTES || hex(&hash(original))!=ORIGINAL_SHA256{
         return Err(invalid(
@@ -123,8 +116,6 @@ pub fn generate_exact_row375_patch(original:&[u8])->Result<Vec<u8>>{
     }
     Ok(output)
 }
-/// Prepares only LPMBOX_lk.img. Source signed lk.img and vendor scatter
-/// remain untouched. Existing unexpected output is never overwritten.
 pub fn stage_exact_row375_patch(image_dir:&Path)->Result<Tb361Row375PatchReport>{
     let source=image_dir.join("lk.img");
     let bytes=fs::read(&source).map_err(|e|invalid(format!(

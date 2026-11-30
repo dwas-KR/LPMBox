@@ -1,4 +1,3 @@
-//! Embedded flag-icons 7.3.2 assets (MIT); see assets/flags/LICENSE.
 
 pub(crate) fn svg(code: &str) -> Option<&'static [u8]> {
     Some(match code {

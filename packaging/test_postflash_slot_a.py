@@ -16,22 +16,21 @@ class PostFlashRemoval(unittest.TestCase):
         self.assertNotIn("사후 슬롯 확인은 [PostFlash]",GUI)
     def test_first_two_flash_flows_finish_after_spft(self):
         for name,stop in [
-            ("run_convert_wipe_flow(", "run_row_update_keep_data_flow("),
-            ("run_row_update_keep_data_flow(", "run_reinstall_wipe_flow(")]:
+            ("run_flash_flow(", "run_reinstall_wipe_flow(")]:
             with self.subTest(flow=name):
                 code=flow(name,stop)
                 self.assertEqual(code.count("execute_firmware_download_streaming("),1)
                 self.assertIn("Ok(()) => {",code)
                 self.assertTrue(
                     "[완료]" in code
-                    or "PRC_ROW_INSTALL_COMPLETE_LOG.to_string()" in code
-                    or "ROW_KEEP_DATA_COMPLETE_LOG.to_string()" in code,
+                    or "PRC_ROW_INSTALL_COMPLETE_LOG" in code
+                    or "ROW_KEEP_DATA_COMPLETE_LOG" in code,
                     "After a successful SPFT result, the worker must send a terminal completion event",
                 )
                 self.assertNotIn("[PostFlash]",code)
     def test_original_safety_and_spft_unchanged(self):
-        self.assertEqual(GUI.count("execute_firmware_download_streaming("),4)
-        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2("),2)
+        self.assertEqual(GUI.count("execute_firmware_download_streaming("),3)
+        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2("),1)
         self.assertIn('command.arg("-c").arg("download");',SPFT)
         self.assertIn("run_spflashtoolv6_streaming(command, &mut on_event, None, None, None)?",SPFT)
         self.assertIn('if final_slot != "_a" {',DEV)

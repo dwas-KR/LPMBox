@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-//! Deletes only LPMBox-managed PC log data. Never deletes settings or ADB keys.
 use std::{fs, io, path::Path};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -76,8 +74,6 @@ fn is_lpmbox_log(name: &str) -> bool {
     lowered.starts_with("lpmbox_") && (lowered.ends_with(".txt") || lowered.ends_with(".log"))
 }
 
-/// Clears the LPMBox runtime log files and the entire dedicated diagnostics folder.
-/// Does not touch sibling files, APK cache, LPMBox configuration, or ADB keys.
 pub fn remove_lpmbox_logs(log_dir: &Path, diagnostics: &Path) -> io::Result<LogCleanupReport> {
     if log_dir.file_name().is_none_or(|s| s != "logs")
         || diagnostics.file_name().is_none_or(|s| s != "diagnostics")

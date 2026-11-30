@@ -17,8 +17,8 @@ class Android14ExperimentScopeTests(unittest.TestCase):
         self.assertIn("probe_adb_device_for_convert_wipe_inner(true, on_log)", DEVICE)
 
     def test_both_rom_install_and_row_update_probe_android14_before_strict_model_checks(self):
-        install = GUI.split("fn run_convert_wipe_flow(", 1)[1].split("fn run_row_update_keep_data_flow(", 1)[0]
-        update = GUI.split("fn run_row_update_keep_data_flow(", 1)[1].split("fn run_country_reset_flow(", 1)[0]
+        install = GUI.split("fn run_flash_flow(", 1)[1].split("fn run_reinstall_wipe_flow(", 1)[0]
+        update = GUI.split("fn run_flash_flow(", 1)[1].split("fn run_reinstall_wipe_flow(", 1)[0]
         reset = GUI.split("fn run_country_reset_flow(", 1)[1].split("fn run_proinfo_backup_flow(", 1)[0] if "fn run_proinfo_backup_flow(" in GUI.split("fn run_country_reset_flow(", 1)[1] else GUI.split("fn run_country_reset_flow(", 1)[1]
         self.assertIn("probe_adb_device_for_android14_supported_rom(", install)
         self.assertIn("probe_adb_device_for_android14_supported_rom(", update)
@@ -28,7 +28,7 @@ class Android14ExperimentScopeTests(unittest.TestCase):
         self.assertNotIn("probe_adb_device_for_android14_supported_rom(", reset)
 
     def test_model_region_platform_guard_precedes_device_writes(self):
-        install = GUI.split("fn run_convert_wipe_flow(", 1)[1].split("fn run_row_update_keep_data_flow(", 1)[0]
+        install = GUI.split("fn run_flash_flow(", 1)[1].split("fn run_reinstall_wipe_flow(", 1)[0]
         check = install.index("validate_device_and_firmware_for_convert_wipe(&device, &firmware)")
         backup = install.index("run_optional_country_proinfo_backup(")
         patch = install.index("rom_lk::backup_running_lk_if_required(")
@@ -46,8 +46,8 @@ class Android14ExperimentScopeTests(unittest.TestCase):
         self.assertIn('image_platform.eq_ignore_ascii_case("MT6835")', GUI)
 
     def test_no_existing_flash_step_removed(self):
-        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("), 4)
-        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2("), 2)
+        self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("), 3)
+        self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2("), 1)
 
 
 if __name__ == "__main__":
