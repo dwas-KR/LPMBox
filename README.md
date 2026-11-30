@@ -4,9 +4,10 @@
 
 🌐 Languages & LPMBOX Error List and Solutions
 
-English (en) / 한국어 (ko) / Русский (ru) / 日本語 (jp)
-繁體中文 (CN/TW) / Tiếng Việt (vi) / Ελληνικά (el) / हिन्दी (hi)
-ქართული (ka) / Nederlands (nl) / العربية (ar) / Español (es)
+- English (en) / 한국어 (ko) / Русский (ru)
+- 日本語 (jp) / 繁體中文 (CN/TW) / Tiếng Việt (vi)
+- Ελληνικά (el) / हिन्दी (hi) / ქართული (ka)
+- Nederlands (nl) / العربية (ar) / Español (es)
 
 [Download releases](https://github.com/dwas-KR/LPMBox/releases) · [Report an issue](https://github.com/dwas-KR/LPMBox/issues) · [Video guide](https://youtu.be/M3hUF-AVJbM)
 
