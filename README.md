@@ -3,6 +3,7 @@
 **LPMBox v4.1.0** is an open-source Windows utility for firmware and device-management workflows on selected **Lenovo MediaTek tablets**.
 
 🌐 Languages & LPMBOX Error List and Solutions
+
 English (en) / 한국어 (ko) / Русский (ru) / 日本語 (jp)
 繁體中文 (CN/TW) / Tiếng Việt (vi) / Ελληνικά (el) / हिन्दी (hi)
 ქართული (ka) / Nederlands (nl) / العربية (ar) / Español (es)
