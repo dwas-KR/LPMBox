@@ -327,19 +327,19 @@ impl App {
             }
             PartitionWizardMsg::Sort(column)=>{
                 if let Some(w)=self.partition_wizard.as_mut(){
-                    if w.sort==column{w.descending=!w.descending}
+                    if w.sort==column{w.descending = !w.descending}
                     else{w.sort=column;w.descending=false}
                 }
             }
             PartitionWizardMsg::Toggle(idx)=>{
                 if let Some(w)=self.partition_wizard.as_mut()
-                    && let Some(row)=w.rows.get_mut(idx){row.selected=!row.selected;}
+                    && let Some(row)=w.rows.get_mut(idx){row.selected = !row.selected;}
             }
             PartitionWizardMsg::ToggleAll=>{
                 if let Some(w)=self.partition_wizard.as_mut(){
                     let shown=w.visible();
                     let all=shown.iter().all(|&i|w.rows[i].selected);
-                    for i in shown{w.rows[i].selected=!all;}
+                    for i in shown{w.rows[i].selected = !all;}
                 }
             }
             PartitionWizardMsg::ChooseImage(index)=>{

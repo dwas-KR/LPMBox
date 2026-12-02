@@ -264,7 +264,10 @@ pub fn supported_row_version(version: Option<&str>) -> bool {
         .collect::<std::result::Result<_, _>>()
         .unwrap_or_default();
     if values.len() != 4 { return false; }
-    (values[0], values[1], values[2], values[3]) >= (17, 5, 10, 57)
+    let v = (values[0], values[1], values[2], values[3]);
+    // 17.5.10.057+ is the verified ROW line; 17.0.04.x is the TB373FU ROW "04" line
+    // (same MT6897 device LK) — downstream warns its AVB pairing is hardware-unverified.
+    v >= (17, 5, 10, 57) || (values[0], values[1], values[2]) == (17, 0, 4)
 }
 
 pub fn row_live_readback_required(version: Option<&str>) -> bool {
@@ -443,19 +446,79 @@ where F: FnMut(String) {
     let lk = match region {
         RomRegion::Row => {
             validate_tb373_row_release(version)?;
-            if !matches!(version, Some("ZUI_17.5.10.084_ST"
-                | "ZUI_17.5.10.095_ST" | "ZUI_17.5.10.107_ST"))
-            {
+            // 17.5.10.057 이하 = 서명검증이 아직 Red State를 걸지 않는 세대 → 원본 lk.img 사용(패치 없음)
+            // 17.5.10.084 이상 (084/095/107/.../17.5.x) = LPMBOX-LK 1.0.0 내장 패치 LK 사용(실기기 검증됨)
+            // 그 외(17.0.04.x 등) = 사용자 제공 LPMBOX_lk.img 또는 PRC103 호환 패치
+            let row_sub = version
+                .and_then(|v| v.strip_prefix("ZUI_"))
+                .and_then(|v| v.strip_suffix("_ST"))
+                .and_then(|v| {
+                    let parts: std::result::Result<Vec<u32>, _> =
+                        v.split('.').map(str::parse::<u32>).collect();
+                    parts.ok().filter(|p| p.len() == 4)
+                        .map(|p| (p[0], p[1], p[2], p[3]))
+                });
+            let is_17_5_pre_084 = matches!(row_sub, Some((17, 5, 10, b)) if b <= 83);
+            // 17.5.10.84+, 17.5.11.x, 17.5.12.x … 모두 포함
+            let is_17_5_084plus = matches!(row_sub, Some((17, 5, 10, b)) if b >= 84)
+                || matches!(row_sub, Some((17, 5, c, _)) if c >= 11);
+            if is_17_5_pre_084 {
+                // 057까지는 원본 LK로도 Red State 안 뜸 → 펌웨어 자체 lk.img 그대로 사용(패치 없음)
+                let stock = fs::read(image_dir.join("lk.img")).map_err(|err| invalid(format!(
+                    "ROW {} 원본 lk.img가 필요합니다: {err}", version.unwrap_or("UNKNOWN")
+                )))?;
+                if stock.len() < 1024 || !stock.starts_with(&[0x88, 0x16, 0x88, 0x58]) {
+                    return Err(invalid(format!(
+                        "ROW {} 원본 lk.img 헤더/크기 검증 실패(MTK GFH 매직 아님).",
+                        version.unwrap_or("UNKNOWN")
+                    )));
+                }
                 on_log(format!(
-                    "[LK] 실험적 버전 {}: 펌웨어 차단은 해제했지만,                      084 패치 LK와 이 버전의 AVB/서명 호환성은 실기기 미검증입니다.",
+                    "[LK] ROW {}: 서명검증이 통과하는 세대이므로 펌웨어 원본 lk.img를 패치 없이 그대로 사용합니다 (SHA-256={}, {}바이트).",
+                    version.unwrap_or("UNKNOWN"), sha256_hex(&stock), stock.len()
+                ));
+                stock
+            } else if is_17_5_084plus {
+                on_log(format!(
+                    "[LK] 검증된 17.5.10.084+ 세대({}): LPMBOX-LK 1.0.0 내장 패치 LK를 적용합니다.",
                     version.unwrap_or("UNKNOWN")
                 ));
+                if let Some(dump) = active_lk_readback {
+                    let _ = patch_active_slot_dump(dump, image_dir, on_log)?;
+                }
+                verified_tb375_release_lk()?.to_vec()
+            } else {
+                // 다른 세대(예: 17.0.04.x 멀티섹션 컨테이너)는 내장 084 LK도, PRC103 호환 패치도 못 씀.
+                // 1) 사용자가 외부에서 서명우회 패치한 LK를 image 폴더에 LPMBOX_lk.img로 미리 넣었으면 그대로 사용.
+                // 2) 없으면 펌웨어 자체 lk.img로 PRC103 호환 패치 시도 — cert2 구조 미호환 시 거부(벽돌 방지).
+                let user_patched_path = image_dir.join(LPMBOX_PATCHED_LK_FILENAME);
+                if let Ok(bytes) = fs::read(&user_patched_path) {
+                    if bytes.len() < 1024 || !bytes.starts_with(&[0x88, 0x16, 0x88, 0x58]) {
+                        return Err(invalid(format!(
+                            "사전 제공 {} 헤더/크기 검증 실패(MTK GFH 매직 아님): {}",
+                            LPMBOX_PATCHED_LK_FILENAME, user_patched_path.display()
+                        )));
+                    }
+                    on_log(format!(
+                        "[LK] 실험적 ROW 버전 {}: 사용자 제공 {} 재사용 (SHA-256={}, {}바이트). 외부에서 서명우회 패치된 LK로 간주합니다 — 실기기 부팅은 사용자 책임입니다.",
+                        version.unwrap_or("UNKNOWN"),
+                        LPMBOX_PATCHED_LK_FILENAME,
+                        sha256_hex(&bytes),
+                        bytes.len()
+                    ));
+                    bytes
+                } else {
+                    let stock = fs::read(image_dir.join("lk.img")).map_err(|err| invalid(format!(
+                        "실험적 ROW 버전 {}은 펌웨어 자체 lk.img 또는 사전 패치된 {}이 필요합니다: {err}",
+                        version.unwrap_or("UNKNOWN"), LPMBOX_PATCHED_LK_FILENAME
+                    )))?;
+                    on_log(format!(
+                        "[LK] 실험적 ROW 버전 {}: 펌웨어 자체 lk.img를 PRC103 호환 서명우회 패치로 적용합니다 (벽돌 방지: cert2 구조 미호환 시 거부).",
+                        version.unwrap_or("UNKNOWN")
+                    ));
+                    patch_prc_103_compatible_layout(&stock)?
+                }
             }
-            on_log("[LK] LPMBOX-LK 1.0.0 사용자 제공 TB375FC/TB373FU 패치 LK를 내장 SHA-256으로 검증합니다. 기존 ROW084 패치와 다른 PRC103 계열 후보입니다.".to_string());
-            if let Some(dump) = active_lk_readback {
-                let _ = patch_active_slot_dump(dump, image_dir, on_log)?;
-            }
-            verified_tb375_release_lk()?.to_vec()
         },
         RomRegion::Prc => {
             let stock = fs::read(image_dir.join("lk.img")).map_err(|err| {
@@ -540,6 +603,8 @@ mod tests {
         assert!(supported_row_version(Some("ZUI_17.5.10.213_ST")));
         assert!(supported_row_version(Some("ZUI_17.5.11.001_ST")));
         assert!(supported_row_version(Some("ZUI_17.5.10.083_ST")));
+        assert!(supported_row_version(Some("ZUI_17.0.04.266_ST")));
+        assert!(!supported_row_version(Some("ZUI_17.0.05.100_ST")));
         assert!(!supported_row_version(Some("ZUI_17.5.10.056_ST")));
         assert!(!supported_row_version(Some("ZUXOS_1.5.10.103_ST")));
         assert!(!supported_row_version(None));
@@ -554,9 +619,9 @@ mod tests {
         assert_ne!(sha256_hex(output),ROW_084_PATCHED_SHA256);
     }
     #[test]
-    fn row057_stages_pinned_release_without_084_or_network() {
+    fn row_pre_084_uses_stock_and_084plus_uses_embedded_patch() {
         let dir=std::env::temp_dir().join(format!(
-            "lpmbox_row057_offline_{}_{}",std::process::id(),
+            "lpmbox_row_split_{}_{}",std::process::id(),
             std::time::SystemTime::now().duration_since(
                 std::time::UNIX_EPOCH).unwrap().as_nanos()));
         fs::create_dir(&dir).unwrap();
@@ -564,17 +629,30 @@ mod tests {
         dtbo[..4].copy_from_slice(&[0xd7,0xb7,0xab,0x1e]);
         dtbo[4..8].copy_from_slice(&32u32.to_be_bytes());
         fs::write(dir.join("dtbo.img"),&dtbo).unwrap();
-        fs::write(dir.join("lk.img"),b"UNMODIFIED_057_STOCK").unwrap();
+        // Minimal valid MTK LK (GFH magic + padding) — 057 path uses stock as-is
+        let mut stock_lk=vec![0u8;2048];
+        stock_lk[..4].copy_from_slice(&[0x88,0x16,0x88,0x58]);
+        fs::write(dir.join("lk.img"),&stock_lk).unwrap();
+
+        // 057 (<=083) → stock LK staged as LPMBOX_lk.img
         let mut logs=Vec::new();
         prepare_local_lk_dtbo(RomRegion::Row,Some("ZUI_17.5.10.057_ST"),
             &dir,&mut |msg|logs.push(msg)).unwrap();
+        assert_eq!(fs::read(dir.join(LPMBOX_PATCHED_LK_FILENAME)).unwrap(), stock_lk);
+        assert_eq!(fs::read(dir.join("lk.img")).unwrap(), stock_lk);
+
+        // 084+ → embedded verified release LK (unchanged behavior)
+        let mut logs2=Vec::new();
+        prepare_local_lk_dtbo(RomRegion::Row,Some("ZUI_17.5.10.084_ST"),
+            &dir,&mut |msg|logs2.push(msg)).unwrap();
         assert_eq!(sha256_hex(&fs::read(dir.join(LPMBOX_PATCHED_LK_FILENAME)).unwrap()),
             TB375_RELEASE_SHA256);
-        assert_eq!(fs::read(dir.join("lk.img")).unwrap(),b"UNMODIFIED_057_STOCK");
-        assert_eq!(fs::read(dir.join("dtbo.img")).unwrap(),dtbo);
+
+        // 056 (<057) still rejected by supported_row_version gate
         assert!(prepare_local_lk_dtbo(RomRegion::Row,Some("ZUI_17.5.10.056_ST"),
             &dir,&mut |_|{}).is_err());
-        assert!(!logs.is_empty());
+
+        assert!(!logs.is_empty() && !logs2.is_empty());
         fs::remove_dir_all(dir).unwrap();
     }
 

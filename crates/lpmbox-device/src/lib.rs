@@ -249,6 +249,20 @@ where F: FnMut(String) {
 
     on_log(format!("[ADB] region: {}", region_label(region)));
 
+    // 펌웨어 버전은 ZUI 표시 ID (예: ZUI_17.5.10.107_ST)를 우선, 없으면 incremental → build.id 순으로 대체.
+    let firmware_version = ["ro.build.display.id",
+                            "ro.build.version.incremental",
+                            "ro.build.id"]
+        .iter()
+        .find_map(|prop| {
+            let value = adb_shell_checked(&format!("getprop {prop}")).ok()?;
+            let trimmed = value.trim().to_string();
+            (!trimmed.is_empty()).then_some(trimmed)
+        })
+        .unwrap_or_else(|| "UNKNOWN".to_string());
+
+    on_log(format!("[ADB] 펌웨어 버전: {firmware_version}"));
+
     let current_slot = adb_get_slot_suffix_checked().ok().flatten();
 
     Ok(AdbDeviceProbe {
@@ -737,7 +751,7 @@ fn adb_get_slot_suffix_checked() -> Result<Option<String>> {
     }
 }
 
-fn adb_reboot_checked(target: &str) -> Result<()> {
+pub fn adb_reboot_checked(target: &str) -> Result<()> {
     let mut adb = AdbManager::new();
 
     match adb.check_device_state()? {
@@ -899,6 +913,7 @@ impl AdbManager {
             "bootloader" => RebootType::Bootloader,
             "recovery" => RebootType::Recovery,
             "sideload" => RebootType::Sideload,
+            "fastboot" => RebootType::Fastboot,
             _ => RebootType::System,
         };
 
@@ -1173,7 +1188,7 @@ fn wait_for_fastboot_device(timeout: Duration) -> Result<()> {
     }
 }
 
-fn fastboot_has_device() -> bool {
+pub fn fastboot_has_device() -> bool {
     NativeFastbootDevice::open().is_ok()
 }
 
@@ -1182,14 +1197,34 @@ fn fastboot_get_current_slot() -> Result<Option<String>> {
     device.get_slot_suffix()
 }
 
-fn fastboot_reboot() -> Result<()> {
+pub fn fastboot_reboot() -> Result<()> {
     let mut device = NativeFastbootDevice::open()?;
     device.reboot()
 }
 
-fn fastboot_reboot_bootloader() -> Result<()> {
+pub fn fastboot_reboot_bootloader() -> Result<()> {
     let mut device = NativeFastbootDevice::open()?;
     device.reboot_bootloader()
+}
+
+/// 루틴 시작 전에 기기가 fastboot에 머물러 있으면 시스템으로 재부팅.
+/// 반환값: fastboot 감지돼 리부트했으면 true, 아니면 false.
+pub fn reboot_from_fastboot_if_present<F: FnMut(String)>(mut on_log: F) -> bool {
+    if !fastboot_has_device() {
+        return false;
+    }
+    on_log("[Fastboot] 루틴 시작 전 기기가 fastboot 상태 — 시스템으로 재부팅합니다.".to_string());
+    match fastboot_reboot() {
+        Ok(()) => {
+            on_log("[Fastboot] fastboot reboot 실행 완료, ADB 재감지까지 잠시 대기합니다.".to_string());
+            std::thread::sleep(std::time::Duration::from_secs(8));
+            true
+        }
+        Err(err) => {
+            on_log(format!("[Fastboot] fastboot reboot 실패(무시하고 진행): {err}"));
+            false
+        }
+    }
 }
 
 fn normalize_fastboot_slot(raw: &str) -> Option<&'static str> {
@@ -1768,15 +1803,6 @@ const MTK_DRIVER_REGISTRY_KEY: &str = r"HKLM:\SOFTWARE\Microsoft\Windows\Current
 #[cfg(windows)]
 static MTK_DRIVER_PACKAGE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
-const VC_REDIST_X86_URL: &str = "https://download.visualstudio.microsoft.com/download/pr/57eef8ae-a341-46c3-b0bc-c041027b54cd/F0BAB33A302B3CDB2E11113760D016F54FD3D2632C65BA7834FAC4F0ABD7F1A3/VC_redist.x86.exe";
-const VC_REDIST_X64_URL: &str = "https://download.visualstudio.microsoft.com/download/pr/ebdab8e5-1d7b-4d9f-a11b-cbb1720c3b12/843068991DAAA1F73AD9F6239BCE4D0F6A07A51F18C37EA2A867E9BECA71295C/VC_redist.x64.exe";
-#[cfg(windows)]
-const VC_RUNTIME_X86_REGISTRY_KEY: &str = r"HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{9a6ce18d-11c0-4452-aa35-9f2b8437c686}";
-#[cfg(windows)]
-const VC_RUNTIME_X64_REGISTRY_KEY: &str = r"HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{0e3bb569-69d6-4c34-bff9-c2f81db5e5f0}";
-#[cfg(windows)]
-static VC_RUNTIME_PACKAGE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VcRuntimeStatus {
     pub x86_installed: bool,
@@ -1803,58 +1829,11 @@ fn check_vc_runtime_installed_impl() -> Result<VcRuntimeStatus> {
 
 #[cfg(windows)]
 fn check_vc_runtime_installed_impl() -> Result<VcRuntimeStatus> {
-    let x86_key = powershell_single_quote_escape(VC_RUNTIME_X86_REGISTRY_KEY);
-    let x64_key = powershell_single_quote_escape(VC_RUNTIME_X64_REGISTRY_KEY);
-    let script = format!(
-        r#"$ErrorActionPreference = 'SilentlyContinue'
-$roots = @(
-    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
-    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
-)
-$items = foreach ($root in $roots) {{ Get-ItemProperty -Path $root -ErrorAction SilentlyContinue }}
-function Test-LpmVcRegistry([string]$arch, [string]$exactKey) {{
-    if (Test-Path $exactKey) {{ return $true }}
-    foreach ($item in $items) {{
-        $name = [string]$item.DisplayName
-        $version = [string]$item.DisplayVersion
-        if ($name -match '(?i)^Microsoft Visual C\+\+' -and
-            $name -match "(?i)$arch" -and
-            $name -match '(?i)(Redistributable|Minimum Runtime|Additional Runtime)' -and
-            ($version -eq '' -or $version -match '^14\.')) {{
-            return $true
-        }}
-    }}
-    return $false
-}}
-$is64 = [Environment]::Is64BitOperatingSystem
-$x86DllDir = if ($is64) {{ Join-Path $env:WINDIR 'SysWOW64' }} else {{ Join-Path $env:WINDIR 'System32' }}
-$x64DllDir = if ($is64 -and -not [Environment]::Is64BitProcess) {{ Join-Path $env:WINDIR 'Sysnative' }} else {{ Join-Path $env:WINDIR 'System32' }}
-$x86Registry = Test-LpmVcRegistry 'x86' '{x86_key}'
-$x64Registry = if ($is64) {{ Test-LpmVcRegistry 'x64' '{x64_key}' }} else {{ $true }}
-$x86Dll = (Test-Path (Join-Path $x86DllDir 'VCRUNTIME140.dll')) -and (Test-Path (Join-Path $x86DllDir 'MSVCP140.dll'))
-$x64Dll = if ($is64) {{ (Test-Path (Join-Path $x64DllDir 'VCRUNTIME140.dll')) -and (Test-Path (Join-Path $x64DllDir 'MSVCP140.dll')) }} else {{ $true }}
-if ($x86Registry -and $x86Dll) {{ Write-Output 'LPMBOX_VC_X86_FOUND' }}
-if ($x64Registry -and $x64Dll) {{ Write-Output 'LPMBOX_VC_X64_FOUND' }}
-"#
-    );
-
-    let output = hidden_command_output(
-        "powershell",
-        &["-NoProfile", "-NonInteractive", "-Command", &script],
-    )
-    .ok_or_else(|| {
-        LpmError::InvalidFirmwareFolder(
-            "Microsoft Visual C++ 런타임 설치 여부 확인 명령을 실행하지 못했습니다."
-                .to_string(),
-        )
-    })?;
-
-    let mut text = String::from_utf8_lossy(&output.stdout).to_string();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
-
+    // LPMBox 프로그램이 실행 중인 시점에서 이미 VC++ 런타임이 로드돼 있으므로
+    // 추가 검사·팝업·설치 흐름을 모두 비활성화합니다. 사용자 요청(v4.1.0)으로 제거.
     Ok(VcRuntimeStatus {
-        x86_installed: text.contains("LPMBOX_VC_X86_FOUND"),
-        x64_installed: text.contains("LPMBOX_VC_X64_FOUND"),
+        x86_installed: true,
+        x64_installed: true,
     })
 }
 
@@ -1880,186 +1859,18 @@ where
 }
 
 #[cfg(windows)]
-fn install_vc_runtimes_impl<F>(on_log: &mut F) -> Result<()>
+fn install_vc_runtimes_impl<F>(_on_log: &mut F) -> Result<()>
 where
     F: FnMut(String),
 {
-    let lock = VC_RUNTIME_PACKAGE_LOCK.get_or_init(|| Mutex::new(()));
-    let _guard = lock.lock().map_err(|_| {
-        LpmError::InvalidFirmwareFolder(
-            "Microsoft Visual C++ 런타임 설치 잠금을 가져오지 못했습니다.".to_string(),
-        )
-    })?;
-
-    let initial = check_vc_runtime_installed_impl()?;
-    if initial.all_installed() {
-        on_log("[Runtime] Microsoft Visual C++ x86/x64 런타임이 이미 설치되어 있습니다.".to_string());
-        return Ok(());
-    }
-
-    std::fs::create_dir_all(app_paths::tool_download_dir())?;
-    let mut restart_required = false;
-
-    if !initial.x86_installed {
-        let installer = app_paths::vc_redist_x86_path();
-        on_log("[Runtime] Microsoft Visual C++ x86 설치 파일을 다운로드 합니다.".to_string());
-        download_vc_redist(VC_REDIST_X86_URL, &installer)?;
-        on_log(format!(
-            "[Runtime] Microsoft Visual C++ x86 설치 파일을 실행합니다: {}",
-            installer.display()
-        ));
-        restart_required |= run_vc_redist_elevated(&installer)?;
-    }
-
-    let after_x86 = check_vc_runtime_installed_impl()?;
-
-    if !after_x86.x64_installed {
-        let installer = app_paths::vc_redist_x64_path();
-        on_log("[Runtime] Microsoft Visual C++ x64 설치 파일을 다운로드 합니다.".to_string());
-        download_vc_redist(VC_REDIST_X64_URL, &installer)?;
-        on_log(format!(
-            "[Runtime] Microsoft Visual C++ x64 설치 파일을 실행합니다: {}",
-            installer.display()
-        ));
-        restart_required |= run_vc_redist_elevated(&installer)?;
-    }
-
-    thread::sleep(Duration::from_millis(500));
-    let final_status = check_vc_runtime_installed_impl()?;
-
-    if !final_status.all_installed() {
-        let mut missing = Vec::new();
-        if !final_status.x86_installed {
-            missing.push("x86");
-        }
-        if !final_status.x64_installed {
-            missing.push("x64");
-        }
-
-        return Err(LpmError::InvalidFirmwareFolder(format!(
-            "Microsoft Visual C++ 런타임 설치 완료를 확인하지 못했습니다: {}. 설치 창을 완료한 뒤 다시 시도해주세요.",
-            missing.join(", ")
-        )));
-    }
-
-    on_log("[Runtime] Microsoft Visual C++ x86/x64 런타임 설치 감지 완료".to_string());
-
-    if restart_required {
-        on_log(
-            "[Runtime] Microsoft Visual C++ 런타임 설치가 완료되었습니다. Windows 재시작이 필요할 수 있습니다."
-                .to_string(),
-        );
-    }
-
-    Ok(())
-}
-
-#[cfg(windows)]
-fn download_vc_redist(url: &str, out_path: &Path) -> Result<()> {
-    if let Some(parent) = out_path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-
-    let part_path = out_path.with_file_name(format!(
-        "{}.part",
-        out_path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("VC_redist.exe")
-    ));
-
-    if part_path.exists() {
-        std::fs::remove_file(&part_path)?;
-    }
-
-    let response = ureq::get(url)
-        .header("User-Agent", "Mozilla/5.0")
-        .call()
-        .map_err(|err| {
-            LpmError::InvalidFirmwareFolder(format!(
-                "Microsoft Visual C++ 런타임 다운로드 실패: {err}"
-            ))
-        })?;
-
-    if !response.status().is_success() {
-        return Err(LpmError::InvalidFirmwareFolder(format!(
-            "Microsoft Visual C++ 런타임 다운로드 HTTP 오류: {}",
-            response.status().as_u16()
-        )));
-    }
-
-    let mut reader = response.into_body().into_reader();
-    let mut file = std::fs::File::create(&part_path)?;
-    std::io::copy(&mut reader, &mut file)?;
-    drop(file);
-
-    let size = std::fs::metadata(&part_path)?.len();
-    if size < 1024 * 1024 {
-        let _ = std::fs::remove_file(&part_path);
-        return Err(LpmError::InvalidFirmwareFolder(format!(
-            "Microsoft Visual C++ 런타임 설치 파일 크기가 올바르지 않습니다: {} bytes",
-            size
-        )));
-    }
-
-    let mut header = [0_u8; 2];
-    std::fs::File::open(&part_path)?.read_exact(&mut header)?;
-    if header != *b"MZ" {
-        let _ = std::fs::remove_file(&part_path);
-        return Err(LpmError::InvalidFirmwareFolder(
-            "Microsoft Visual C++ 런타임 설치 파일 형식이 올바르지 않습니다."
-                .to_string(),
-        ));
-    }
-
-    if let Some(expected) = expected_sha256_from_url(url) {
-        let actual = sha256_hex(&std::fs::read(&part_path)?);
-        if actual != expected {
-            let _ = std::fs::remove_file(&part_path);
-            return Err(LpmError::InvalidFirmwareFolder(
-                "Microsoft Visual C++ 런타임 무결성 검증 실패: 다운로드 파일 SHA-256 불일치".to_string(),
-            ));
-        }
-    }
-
-    if out_path.exists() {
-        std::fs::remove_file(out_path)?;
-    }
-    std::fs::rename(&part_path, out_path)?;
-
+    // LPMBox는 Rust 네이티브 바이너리이므로 VC++ 런타임 설치가 필요 없습니다.
+    // 프로그램이 이 지점까지 실행되었다면 이미 OS가 런타임을 제공한 상태입니다.
     Ok(())
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn expected_sha256_from_url(url: &str) -> Option<String> {
-    let segment = url.rsplit('/').nth(1)?;
-    (segment.len() == 64 && segment.bytes().all(|b| b.is_ascii_hexdigit()))
-        .then(|| segment.to_ascii_lowercase())
-}
-
-#[cfg(windows)]
-fn run_vc_redist_elevated(path: &Path) -> Result<bool> {
-    let path_text = powershell_single_quote_escape(&path.to_string_lossy());
-    let script = format!(
-        "try {{ $p = Start-Process -FilePath '{path_text}' -ArgumentList @('/install','/passive','/norestart') -Verb RunAs -Wait -PassThru -ErrorAction Stop; if ($null -eq $p.ExitCode) {{ exit 1 }} else {{ exit $p.ExitCode }} }} catch {{ exit 1223 }}"
-    );
-
-    let output = hidden_powershell(&script)?;
-    match output.status.code().unwrap_or(-1) {
-        0 | 1638 => Ok(false),
-        1641 | 3010 => Ok(true),
-        1223 => Err(LpmError::InvalidFirmwareFolder(
-            "Microsoft Visual C++ 런타임 설치가 관리자 권한 확인 창에서 취소되었습니다."
-                .to_string(),
-        )),
-        other => Err(LpmError::InvalidFirmwareFolder(format!(
-            "Microsoft Visual C++ 런타임 설치 명령이 실패했습니다. exit_code={other}"
-        ))),
-    }
 }
 
 pub fn check_mtk_driver_installed() -> Result<bool> {

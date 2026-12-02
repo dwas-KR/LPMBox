@@ -1,6 +1,8 @@
 # LPMBox
 
-**LPMBox v4.1.0** is an open-source Windows utility for firmware and device-management workflows on selected **Lenovo MediaTek tablets**.
+**LPMBox v4.1.1** is an open-source Windows utility for firmware and device-management workflows on selected **Lenovo MediaTek tablets**.
+
+[![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 🌐 Languages & LPMBOX Error List and Solutions
 
@@ -31,10 +33,21 @@
 
 ## Getting started
 
-1. Download and extract the [latest release](https://github.com/dwas-KR/LPMBox/releases/latest).
-2. Install the required MediaTek USB drivers. Enable USB debugging and authorize ADB when the selected operation requires it.
-3. Obtain the **official firmware for your exact device model and region** through Lenovo's authorized channels; prepare its `image/` folder as instructed by the application.
-4. Run `lpmbox.exe`, select the task and follow the on-screen checks.
+1. Download the Windows ZIP from the [latest LPMBOX release](https://github.com/dwas-KR/LPMBox/releases/latest) and extract it.
+2. Enable USB debugging on your tablet.
+   - Open **Settings**, scroll to the bottom of the left sidebar, and select **About tablet** (or **Device information**).
+   - Scroll down on the right and quickly tap **Software version** 10 times. A message such as **You're already a developer** confirms that Developer options are enabled.
+   - Select **General settings** in the left sidebar. Scroll down on the right, open **Developer options**, and turn on **USB debugging**.
+3. Install and open [Lenovo Software Fix](https://support.lenovo.com/us/en/downloads/ds101291), then download the official firmware. Search for `TB373FU` if your tablet is a `TB375FC`, or `TB336FU` if it's a `TB335FC`.
+4. When Software Fix displays `Resource is unzipping...`, force it to close.
+5. Extract the firmware archive downloaded by Software Fix. If prompted, choose to overwrite the existing files.
+6. Launch LPMBOX.
+7. Connect the tablet to your PC and return to the tablet's home screen. When the USB debugging prompt appears, check **Always allow from this computer** and tap **Allow**.
+8. Select **ROM Installation** in the LPMBOX sidebar.
+9. Select the `image` folder inside the extracted firmware folder.
+10. Click **Next** to start **PRC ↔ ROW Installation**, then select the country code for the country where you live.
+11. **Leave the PC, tablet, and USB cable undisturbed until the installation finishes.**
+12. Once LPMBOX reports that the installation was successful, your tablet is ready to use.
 
 > **Warning:** Firmware flashing can erase data, prevent a device from booting or affect warranty coverage. Back up important data first. Do not disconnect the device during an active operation.
 
@@ -53,6 +66,7 @@ Output: `target/release/lpmbox.exe`
 Setup and troubleshooting guides: [한국어](https://dwas.tistory.com/19) · [English](https://dwas.tistory.com/20) · [日本語](https://dwas.tistory.com/23) · [Русский](https://dwas.tistory.com/25) · [繁體中文](https://dwas.tistory.com/27)
 
 ## License
+[![GPLv3](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0)
 
 LPMBox's original source code is licensed under the **[GNU General Public License v3.0 (GPL-3.0-only)](LICENSE)**.
 

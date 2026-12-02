@@ -140,12 +140,8 @@ fn lpm_ui_display_text(content: String) -> String {
     }
 }
 
-fn iced_text<'a>(content: impl Into<String>) -> iced::widget::Text<'a> {
-    raw_iced_text(lpm_ui_display_text(lpm_translate_owned(content.into())))
-}
-
 fn text<'a>(content: impl Into<String>) -> iced::widget::Text<'a> {
-    iced_text(content)
+    raw_iced_text(lpm_ui_display_text(lpm_translate_owned(content.into())))
 }
 
 fn active_language_option() -> LanguageOption {
@@ -1868,6 +1864,7 @@ fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<S
         ("[ADB] platform: ", lpm_lang_text(lang, "[ADB] Platform: ", "[ADB] Платформа: ", "[ADB] プラットフォーム：", "[ADB] 平台：", "[ADB] Nền tảng: ", "[ADB] Πλατφόρμα: ", "[ADB] प्लेटफ़ॉर्म: ", "[ADB] პლატფორმა: ", "[ADB] Platform: ", "[ADB] المنصة: ", "[ADB] Plataforma: ")),
         ("[ADB] model: ", lpm_lang_text(lang, "[ADB] Model: ", "[ADB] Модель: ", "[ADB] モデル：", "[ADB] 型號：", "[ADB] Model: ", "[ADB] Μοντέλο: ", "[ADB] मॉडल: ", "[ADB] მოდელი: ", "[ADB] Model: ", "[ADB] الطراز: ", "[ADB] Modelo: ")),
         ("[ADB] region: ", lpm_lang_text(lang, "[ADB] Region: ", "[ADB] Регион: ", "[ADB] リージョン：", "[ADB] 區域：", "[ADB] Khu vực: ", "[ADB] Περιοχή: ", "[ADB] क्षेत्र: ", "[ADB] რეგიონი: ", "[ADB] Regio: ", "[ADB] المنطقة: ", "[ADB] Región: ")),
+        ("[ADB] 펌웨어 버전: ", lpm_lang_text(lang, "[ADB] Firmware version: ", "[ADB] Версия прошивки: ", "[ADB] ファームウェアバージョン：", "[ADB] 韌體版本：", "[ADB] Phiên bản firmware: ", "[ADB] Έκδοση firmware: ", "[ADB] फ़र्मवेयर संस्करण: ", "[ADB] პროგრამული უზრუნველყოფის ვერსია: ", "[ADB] Firmware-versie: ", "[ADB] إصدار البرنامج الثابت: ", "[ADB] Versión de firmware: ")),
         ("[Plan] 작업 scatter XML 재파싱: 성공 / root: ", lpm_lang_text(lang, "[Plan] Working scatter XML parsed again successfully / root: ", "[Plan] Рабочий scatter XML успешно повторно разобран / root: ", "[Plan] 作業用scatter XMLの再解析に成功 / root：", "[Plan] 工作用 scatter XML 重新解析成功 / root：", "[Plan] Đã phân tích lại scatter XML làm việc thành công / root: ", "[Plan] Επιτυχής επανεπεξεργασία του scatter XML εργασίας / root: ", "[Plan] कार्य scatter XML दोबारा सफलतापूर्वक पार्स हुआ / root: ", "[Plan] სამუშაო scatter XML წარმატებით ხელახლა დამუშავდა / root: ", "[Plan] Werk-scatter XML opnieuw geparseerd / root: ", "[Plan] تمت إعادة تحليل scatter XML للعمل بنجاح / root: ", "[Plan] Scatter XML de trabajo analizado de nuevo correctamente / root: ")),
         ("[Image] image 폴더에 ", lpm_lang_text(lang, "[Image] Copying to the image folder: ", "[Image] Копирование в папку image: ", "[Image] imageフォルダーへコピー：", "[Image] 複製至 image 資料夾：", "[Image] Sao chép vào thư mục image: ", "[Image] Αντιγραφή στον φάκελο image: ", "[Image] image फ़ोल्डर में कॉपी: ", "[Image] image საქაღალდეში კოპირება: ", "[Image] Kopiëren naar de image-map: ", "[Image] النسخ إلى مجلد image: ", "[Image] Copiando a la carpeta image: ")),
         ("[SPFT] DA 설정", lpm_lang_text(lang, "[SPFT] DA setup", "[SPFT] Настройка DA", "[SPFT] DA設定", "[SPFT] DA 設定", "[SPFT] Thiết lập DA", "[SPFT] Ρύθμιση DA", "[SPFT] DA सेटअप", "[SPFT] DA დაყენება", "[SPFT] DA-instelling", "[SPFT] إعداد DA", "[SPFT] Configuración de DA")),
@@ -3158,6 +3155,7 @@ fn lpm_stage3_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'s
             ("올바른 데이터 케이블", "correct data cable"),
             ("국가 코드 재설정 플래싱 준비 실패", "Country code reset flashing preparation failed"),
             ("proinfo 내부에서 KRXX, JPXX, USXX 같은 국가 코드 토큰을 찾지 못했습니다.", "Could not find country-code tokens such as KRXX, JPXX, or USXX inside proinfo."),
+            ("국가 코드 감지 실패로 작업을 중단합니다.", "Country code detection failed; the task has been aborted."),
             ("기기에 맞는 image 폴더가 아닙니다", "This image folder does not match the device"),
             ("올바른 파일을 선택해서 다시 시도해주세요.", "Select the correct file and try again."),
             ("작업 스레드 오류", "Worker thread error"),
@@ -4085,6 +4083,7 @@ struct App {
     window_size: (f32, f32),
 
     dashboard_info: lpmbox_device::DashboardDeviceInfo,
+    fastboot_present: bool,
     dashboard_refreshing: bool,
     battery_progress_level: Option<u8>,
     battery_progress_handle: iced::widget::image::Handle,
@@ -4182,6 +4181,7 @@ struct LogLine {
 #[derive(Debug, Clone)]
 struct DashboardSnapshot {
     info: lpmbox_device::DashboardDeviceInfo,
+    fastboot_present: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -4217,6 +4217,7 @@ enum NavPage {
     Driver,
     Root,
     Unroot,
+    Reboot,
     FirmwareDownload,
     Qna,
     Log,
@@ -6035,6 +6036,9 @@ enum Message {
     CancelCacheCleanup,
     ConfirmCacheCleanup,
     WindowCloseRequested(window::Id),
+    RebootToSystem,
+    RebootToFastboot,
+    RebootToFastbootd,
 }
 
 const LPM_EXPERIMENTAL_UI_ENABLED: bool = false;
@@ -6060,6 +6064,7 @@ fn nav_page_title(page: NavPage) -> &'static str {
         NavPage::Driver => "추가 옵션",
         NavPage::Root => "루팅",
         NavPage::Unroot => "언루팅",
+        NavPage::Reboot => "기기 재부팅",
         NavPage::FirmwareDownload => "펌웨어 다운로드",
         NavPage::Qna => "QnA",
         NavPage::Log => "로그 관리",
@@ -6072,9 +6077,10 @@ fn nav_page_subtitle(page: NavPage) -> &'static str {
     match page {
         NavPage::Dashboard => "LPMBox 작업 상태와 주요 기능을 한 화면에서 관리합니다.",
         NavPage::Rom => "image 폴더를 선택해주세요.",
-        NavPage::Driver => "기기를 추가적으로 설정합니다.",
+        NavPage::Driver => "",
         NavPage::Root => "이 기기에 검증된 루팅 방법이 있는지 확인합니다.",
         NavPage::Unroot => "루팅 제거를 위한 지원 상태를 확인합니다.",
+        NavPage::Reboot => "",
         NavPage::FirmwareDownload => "샤오신패드 펌웨어 다운로드 페이지로 이동합니다.",
         NavPage::Qna => "LPMBOX QnA 페이지로 이동합니다.",
         NavPage::Log => "작업 로그를 확인하고 텍스트 파일로 저장합니다.",
@@ -6131,6 +6137,7 @@ impl App {
         window_size: (WINDOW_WIDTH, WINDOW_HEIGHT),
 
         dashboard_info: lpmbox_device::DashboardDeviceInfo::default(),
+        fastboot_present: false,
         dashboard_refreshing: false,
         battery_progress_level: None,
         battery_progress_handle: build_battery_progress_handle(None),
@@ -6185,6 +6192,7 @@ impl App {
             (NavPage::Driver, light_nav_png_handle(NAV_TAB_SETTINGS_ICON_BYTES,21,21)),
             (NavPage::Root, light_nav_png_handle(NAV_LPMBOX_ROOT_ICON_BYTES,21,21)),
             (NavPage::Unroot, light_nav_png_handle(NAV_LPMBOX_UNROOT_ICON_BYTES,21,21)),
+            (NavPage::Reboot, light_nav_png_handle(NAV_REFRESH_ICON_BYTES,21,21)),
             (NavPage::FirmwareDownload, light_nav_png_handle(NAV_FIRMWARE_DOWNLOAD_ICON_BYTES,21,21)),
             (NavPage::Qna, light_nav_png_handle(NAV_QNA_ICON_BYTES,21,21)),
             (NavPage::Log, dark_nav_png_handle_with_white_knockout(NAV_LOG_ICON_BYTES,21,21)),
@@ -6498,6 +6506,7 @@ Message::DashboardLoaded(result) => {
             }
 
             self.dashboard_info = next_info;
+            self.fastboot_present = snapshot.fastboot_present;
 
             if model_image == DashboardModelImage::Unknown {
                 if self.dashboard_model_missing_since.is_none() {
@@ -6512,6 +6521,7 @@ Message::DashboardLoaded(result) => {
         Err(_err) => {
             {
                 self.dashboard_info = lpmbox_device::DashboardDeviceInfo::default();
+                self.fastboot_present = false;
 
                 if self.battery_progress_level.is_some() {
                     self.battery_progress_level = None;
@@ -7172,6 +7182,19 @@ Message::WindowCloseRequested(id) => {
     window::close(id)
 }
 
+Message::RebootToSystem => {
+    self.reboot_dispatch("시스템");
+    Task::none()
+}
+Message::RebootToFastboot => {
+    self.reboot_dispatch("Fastboot");
+    Task::none()
+}
+Message::RebootToFastbootd => {
+    self.reboot_dispatch("Fastbootd");
+    Task::none()
+}
+
 Message::SidebarHoverEnter => {
     if self.window_is_compact() { self.sidebar_expanded = true; }
     Task::none()
@@ -7334,6 +7357,16 @@ Message::SidebarAnimTick => {
                     return Task::none();
                 }
 
+                if prc_blocks_row_install(
+                    &self.dashboard_info.firmware_version,
+                    self.rom_firmware_info.as_ref().and_then(|i| i.version.as_deref()),
+                ) {
+                    self.push_log(
+                        "software fix에서 다운로드받은 최신 버전 펌웨어 파일로 시도해주세요",
+                    );
+                    return Task::none();
+                }
+
                 self.active_nav = NavPage::Log;
                 self.running_rom_target = Some(RomSlideTarget::Install);
                 self.reset_flow_progress();
@@ -7383,6 +7416,16 @@ thread::spawn(move || {
             return Task::none();
         }
 
+        if prc_blocks_row_install(
+            &self.dashboard_info.firmware_version,
+            self.rom_firmware_info.as_ref().and_then(|i| i.version.as_deref()),
+        ) {
+            self.push_log(
+                "software fix에서 다운로드받은 최신 버전 펌웨어 파일로 시도해주세요",
+            );
+            return Task::none();
+        }
+
         self.active_nav = NavPage::Log;
         self.running_rom_target = Some(RomSlideTarget::Update);
         self.reset_flow_progress();
@@ -7429,6 +7472,16 @@ Message::StartReinstallWipe => {
     }
 
     if self.rom_external_adb_conflict() {
+        return Task::none();
+    }
+
+    if prc_blocks_row_install(
+        &self.dashboard_info.firmware_version,
+        self.rom_firmware_info.as_ref().and_then(|i| i.version.as_deref()),
+    ) {
+        self.push_log(
+            "software fix에서 다운로드받은 최신 버전 펌웨어 파일로 시도해주세요",
+        );
         return Task::none();
     }
 
@@ -7653,128 +7706,97 @@ fn view(&self) -> Element<'_, Message> {
             .into()
     };
 
-    let ota_buttons = container(
-        row![
-            button(
-                container(
-                    text("활성화")
-                        .size(12)
-                        .width(Length::Fill)
-                        .height(Length::Fill)
-                        .align_x(iced::alignment::Horizontal::Center)
-                        .align_y(iced::alignment::Vertical::Center),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .align_x(iced::alignment::Horizontal::Center)
-                .align_y(iced::alignment::Vertical::Center),
-            )
-            .width(Length::Fixed(120.0))
-            .height(Length::Fixed(38.0))
-            .padding(0.0)
-            .style(lpm_nav_additional_option_button_style)
-            .on_press_maybe((!self.busy).then_some(Message::StartOtaEnable)),
-            button(
-                container(
-                    text("비활성화")
-                        .size(12)
-                        .width(Length::Fill)
-                        .height(Length::Fill)
-                        .align_x(iced::alignment::Horizontal::Center)
-                        .align_y(iced::alignment::Vertical::Center),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .align_x(iced::alignment::Horizontal::Center)
-                .align_y(iced::alignment::Vertical::Center),
-            )
-            .width(Length::Fixed(120.0))
-            .height(Length::Fixed(38.0))
-            .padding(0.0)
-            .style(lpm_nav_additional_option_button_style)
-            .on_press_maybe((!self.busy).then_some(Message::StartOtaDisable)),
-        ]
-        .spacing(14)
-        .align_y(iced::Alignment::Center),
-    )
-    .width(Length::Fill)
-    .align_x(iced::alignment::Horizontal::Center);
+    // UI/UX Pro Max: 추가 옵션 페이지 재구성
+    let accent_bar = || container(iced::widget::Space::new().width(Length::Fixed(4.0)).height(Length::Fixed(22.0)))
+        .width(Length::Fixed(4.0))
+        .height(Length::Fixed(22.0))
+        .style(|theme: &Theme| container::Style {
+            background: Some(Background::Color(lpm_shell_palette(theme).accent)),
+            border: iced::Border { radius: 2.0.into(), width: 0.0, color: Color::TRANSPARENT },
+            ..container::Style::default()
+        });
 
-    let ota_section = column![
-        text("OTA(업데이트)")
-            .size(20)
-            .font(lpm_bold_font())
-            .width(Length::Fill)
-            .align_x(iced::alignment::Horizontal::Center)
-            .wrapping(iced::widget::text::Wrapping::Word),
-        text("업데이트 기능을 활성화 또는 비활성화로 설정합니다.")
-            .size(12)
-            .width(Length::Fill)
-            .align_x(iced::alignment::Horizontal::Center)
-            .wrapping(iced::widget::text::Wrapping::Word),
-        ota_buttons,
+    let ota_header: Element<'_, Message> = row![
+        accent_bar(),
+        text("OTA(업데이트)").size(17).font(lpm_bold_font()),
     ]
-    .spacing(7)
-    .width(Length::Fixed(300.0))
-    .align_x(iced::Alignment::Center);
+    .spacing(12)
+    .align_y(iced::Alignment::Center)
+    .into();
 
-    let country_reset_button = container(
-        button(
-            container(
-                text("재설정")
-                    .size(12)
-                    .width(Length::Fill)
-                    .height(Length::Fill)
-                    .align_x(iced::alignment::Horizontal::Center)
-                    .align_y(iced::alignment::Vertical::Center),
-            )
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center),
-        )
-        .width(Length::Fixed(120.0))
-        .height(Length::Fixed(38.0))
-        .padding(0.0)
-        .style(lpm_nav_additional_option_button_style)
-        .on_press_maybe((!self.busy).then_some(Message::AdditionalOpenCountryReset)),
-    )
-    .width(Length::Fill)
-    .align_x(iced::alignment::Horizontal::Center);
+    let ota_desc: Element<'_, Message> = text("업데이트 기능을 활성화하거나 비활성화합니다.")
+        .size(12)
+        .width(Length::Fill)
+        .wrapping(iced::widget::text::Wrapping::Word)
+        .into();
 
-    let country_reset_section = column![
-        text("국가 코드 재설정")
-            .size(20)
-            .font(lpm_bold_font())
-            .width(Length::Fill)
-            .align_x(iced::alignment::Horizontal::Center)
-            .wrapping(iced::widget::text::Wrapping::Word),
-        text("기기에 설정된 국가 코드를 변경합니다.")
-            .size(12)
-            .width(Length::Fill)
-            .align_x(iced::alignment::Horizontal::Center)
-            .wrapping(iced::widget::text::Wrapping::Word),
-        country_reset_button,
+    let advanced_device_ready = !self.busy && self.dashboard_info.connected;
+    let ota_enable = shell_action(
+        lpm_translate_owned("활성화".to_string()),
+        Message::StartOtaEnable,
+        advanced_device_ready,
+        false,
+    );
+    let ota_disable = shell_action(
+        lpm_translate_owned("비활성화".to_string()),
+        Message::StartOtaDisable,
+        advanced_device_ready,
+        false,
+    );
+    let ota_buttons: Element<'_, Message> = row![
+        container(ota_enable).width(Length::FillPortion(1)),
+        container(ota_disable).width(Length::FillPortion(1)),
     ]
-    .spacing(7)
-    .width(Length::Fixed(300.0))
-    .align_x(iced::Alignment::Center);
+    .spacing(10)
+    .width(Length::Fill)
+    .into();
 
-    let advanced_title = shell_muted(self.catalog("lpm.advanced.section.device"), 12);
+    let ota_section: Element<'_, Message> = column![ota_header, ota_desc, ota_buttons]
+        .spacing(12)
+        .width(Length::Fill)
+        .into();
+
+    let country_header: Element<'_, Message> = row![
+        accent_bar(),
+        text("국가 코드 재설정").size(17).font(lpm_bold_font()),
+    ]
+    .spacing(12)
+    .align_y(iced::Alignment::Center)
+    .into();
+
+    let country_desc: Element<'_, Message> = text("기기에 설정된 국가 코드를 변경합니다.")
+        .size(12)
+        .width(Length::Fill)
+        .wrapping(iced::widget::text::Wrapping::Word)
+        .into();
+
+    let country_reset_btn = shell_action(
+        lpm_translate_owned("재설정하기".to_string()),
+        Message::AdditionalOpenCountryReset,
+        advanced_device_ready,
+        false,
+    );
+    let country_reset_button: Element<'_, Message> = container(country_reset_btn)
+        .width(Length::Fill)
+        .into();
+
+    let country_reset_section: Element<'_, Message> = column![country_header, country_desc, country_reset_button]
+        .spacing(12)
+        .width(Length::Fill)
+        .into();
+
     let ota_card = container(ota_section).width(Length::FillPortion(1))
-        .padding(18).style(shell_panel_style);
+        .padding(20).style(shell_panel_style);
     let country_card = container(country_reset_section).width(Length::FillPortion(1))
-        .padding(18).style(shell_panel_style);
+        .padding(20).style(shell_panel_style);
     let two_columns = lpm_advanced_two_columns(self.window_size.0);
     let device_cards: Element<'_, Message> = if two_columns {
-        row![ota_card, country_card].spacing(12).width(Length::Fill).into()
+        row![ota_card, country_card].spacing(14).width(Length::Fill).into()
     } else {
-        column![ota_card, country_card].spacing(12).width(Length::Fill).into()
+        column![ota_card, country_card].spacing(14).width(Length::Fill).into()
     };
-    let driver_panel = container(scrollable(column![
-        advanced_title,
-        device_cards,
-    ].spacing(12).padding(20).width(Length::Fill)))
+    let driver_panel = container(scrollable(container(device_cards)
+        .padding(22).width(Length::Fill)))
         .width(Length::Fill).height(Length::Fill);
 
     let main_body: Element<'_, Message> = match self.active_nav {
@@ -7787,16 +7809,15 @@ fn view(&self) -> Element<'_, Message> {
                             | RuntimeFlowKind::DeviceRecovery | RuntimeFlowKind::CountryReset
                     ))) {
                 self.gbst_rom_execution_panel()
-            } else if self.rom_show_routine_select {
-                container(rom_panel).width(Length::Fill).height(Length::Fill)
-                    .padding(20).into()
-            } else if lpm_rom_panel_can_center(
-                self.rom_firmware_info.is_some(),
-                self.rom_firmware_error.is_some(),
-                self.window_size.0,
-                self.window_size.1,
-                self.gbst_sidebar_width(),
-            ) {
+            } else if self.rom_show_routine_select
+                || lpm_rom_panel_can_center(
+                    self.rom_firmware_info.is_some(),
+                    self.rom_firmware_error.is_some(),
+                    self.window_size.0,
+                    self.window_size.1,
+                    self.gbst_sidebar_width(),
+                )
+            {
                 container(rom_panel)
                     .width(Length::Fill).height(Length::Fill)
                     .padding(20).into()
@@ -7845,6 +7866,7 @@ fn view(&self) -> Element<'_, Message> {
                     .padding(16).into()
             }
         }
+        NavPage::Reboot => self.reboot_panel_view(),
         NavPage::Settings => self.gbst_settings_panel(),
         NavPage::About => self.gbst_about_panel(),
     };
@@ -7899,12 +7921,67 @@ fn nav_icon_handle(&self, page: NavPage) -> iced::widget::image::Handle {
         NavPage::Driver => self.nav_tab_settings_handle.clone(),
         NavPage::Root => self.nav_root_handle.clone(),
         NavPage::Unroot => self.nav_unroot_handle.clone(),
+        NavPage::Reboot => self.nav_refresh_handle.clone(),
         NavPage::FirmwareDownload => self.nav_firmware_download_handle.clone(),
         NavPage::Qna => self.nav_qna_handle.clone(),
         NavPage::Log => self.nav_log_handle.clone(),
         NavPage::Settings => self.nav_settings_handle.clone(),
         NavPage::About => self.nav_about_handle.clone(),
     }
+}
+
+fn reboot_panel_view(&self) -> Element<'_, Message> {
+    let adb_ready = self.dashboard_info.connected && !self.busy;
+    // 시스템으로 재부팅은 fastboot/fastbootd 상태에서도 `fastboot reboot`으로 수행 가능.
+    let sys_ready = (self.dashboard_info.connected || self.fastboot_present) && !self.busy;
+    let sys = shell_action(
+        lpm_translate_owned("시스템으로 재부팅".to_string()),
+        Message::RebootToSystem, sys_ready, false);
+    let fb = shell_action(
+        lpm_translate_owned("Fastboot 모드로 재부팅".to_string()),
+        Message::RebootToFastboot, adb_ready, false);
+    let fbd = shell_action(
+        lpm_translate_owned("Fastbootd 모드로 재부팅".to_string()),
+        Message::RebootToFastbootd, adb_ready, false);
+
+    let stack = column![sys, fb, fbd]
+        .spacing(14)
+        .width(Length::Fixed(420.0))
+        .align_x(iced::Alignment::Center);
+
+    container(stack)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .padding(24)
+        .align_x(iced::alignment::Horizontal::Center)
+        .align_y(iced::alignment::Vertical::Center)
+        .into()
+}
+
+fn reboot_dispatch(&mut self, target_label: &str) {
+    let target_key = target_label.to_string();
+    self.push_log(format!("[Reboot] {target_key} 모드 재부팅 요청"));
+    std::thread::spawn(move || {
+        let result = match target_key.as_str() {
+            "시스템" => {
+                if lpmbox_device::fastboot_has_device() {
+                    lpmbox_device::fastboot_reboot()
+                        .map_err(|e| format!("fastboot reboot 실패: {e}"))
+                } else {
+                    lpmbox_device::adb_reboot_checked("")
+                        .map_err(|e| format!("adb reboot 실패: {e}"))
+                }
+            }
+            "Fastboot" => lpmbox_device::adb_reboot_checked("bootloader")
+                .map_err(|e| format!("adb reboot bootloader 실패: {e}")),
+            "Fastbootd" => lpmbox_device::adb_reboot_checked("fastboot")
+                .map_err(|e| format!("adb reboot fastboot 실패: {e}")),
+            _ => Err(format!("알 수 없는 재부팅 대상: {target_key}")),
+        };
+        if let Err(err) = result {
+            eprintln!("[Reboot] {target_key} → {err}");
+        }
+    });
 }
 
 fn window_is_compact(&self) -> bool {
@@ -7915,7 +7992,22 @@ fn sidebar_anim_target(&self) -> f32 {
 }
 
 fn rom_image_folder_select_panel(&self) -> Element<'_, Message> {
-    let content: Element<'_, Message> = if let Some(image_dir) = &self.image_dir {
+    let prc_block = self.rom_firmware_info.as_ref().and_then(|info| {
+        if prc_blocks_row_install(&self.dashboard_info.firmware_version, info.version.as_deref()) {
+            let ver = info.version.as_deref().unwrap_or("").trim_end_matches("_ST").to_string();
+            Some((ver, info.model.clone()))
+        } else {
+            None
+        }
+    });
+
+    let content: Element<'_, Message> = if let Some((ver, model)) = prc_block {
+        column![self.rom_select_folder_card(), self.rom_prc_block_panel(&ver, &model)]
+            .spacing(14)
+            .width(Length::Fill)
+            .align_x(iced::Alignment::Center)
+            .into()
+    } else if let Some(image_dir) = &self.image_dir {
         self.rom_after_folder_selected_panel(image_dir.display().to_string())
     } else if let Some(error) = &self.rom_firmware_error {
         column![self.rom_select_folder_card(), self.rom_firmware_error_panel(error)]
@@ -8330,7 +8422,7 @@ fn rom_image_info_dashboard_panel(
     let bottom_button_width = lpm_equal_button_width(&[reselect_label.as_str(), next_step_label.as_str()], 96.0, 190.0);
 
     let reselect_button = button(
-        container(iced_text(reselect_label).size(ROM_BOTTOM_BUTTON_FONT)
+        container(text(reselect_label).size(ROM_BOTTOM_BUTTON_FONT)
                 .wrapping(iced::widget::text::Wrapping::WordOrGlyph))
             .width(Length::Fill)
             .height(Length::Fill)
@@ -8344,7 +8436,7 @@ fn rom_image_info_dashboard_panel(
 
     let next_step_button: Element<'static, Message> = if can_go_next {
         button(
-            container(iced_text(next_step_label).size(ROM_BOTTOM_BUTTON_FONT)
+            container(text(next_step_label).size(ROM_BOTTOM_BUTTON_FONT)
                 .wrapping(iced::widget::text::Wrapping::WordOrGlyph))
                 .width(Length::Fill)
                 .height(Length::Fill)
@@ -8358,7 +8450,7 @@ fn rom_image_info_dashboard_panel(
         .into()
     } else {
         button(
-            container(iced_text(next_step_label).size(ROM_BOTTOM_BUTTON_FONT)
+            container(text(next_step_label).size(ROM_BOTTOM_BUTTON_FONT)
                 .wrapping(iced::widget::text::Wrapping::WordOrGlyph))
                 .width(Length::Fill)
                 .height(Length::Fill)
@@ -8399,7 +8491,7 @@ fn rom_image_info_dashboard_panel(
 
     for line in validation_log_text.lines().filter(|line| !line.trim().is_empty()) {
         validation_rows = validation_rows.push(
-            iced_text(line.to_string())
+            text(line.to_string())
                 .size(validation_font_size)
                 .width(Length::Fill)
                 .align_x(validation_alignment)
@@ -8912,6 +9004,26 @@ fn rom_firmware_error_panel(&self, error: &str) -> Element<'static, Message> {
     .into()
 }
 
+fn rom_prc_block_panel(&self, image_version: &str, model: &str) -> Element<'static, Message> {
+    let template = lpm_translate_owned(
+        "선택한 펌웨어 {VER}는 구버전 파일입니다. 태블릿에 보안을 위해 Software Fix에서 {MODEL} 최신 버전 펌웨어를 다운로드 받은 후 다시 시도해주세요.".to_string()
+    );
+    let body = template
+        .replace("{VER}", image_version)
+        .replace("{MODEL}", model);
+    container(
+        column![
+            text("펌웨어 설치 불가능").size(14).font(lpm_bold_font()),
+            raw_iced_text(body).size(12),
+        ]
+        .spacing(5),
+    )
+    .width(Length::Fill)
+    .padding(12)
+    .style(lpm_nav_rom_error_card_style)
+    .into()
+}
+
 fn rom_routine_select_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
     let lang = active_language_option();
     let restore_only_mode = lpm_is_unknown_text(&self.dashboard_info.product_device);
@@ -9220,11 +9332,11 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
 
     let wipe_group = row![
         column![
-            iced_text(lpm_rom_option_text(lang, "data_wipe_title"))
+            text(lpm_rom_option_text(lang, "data_wipe_title"))
                 .size(20)
                 .font(lpm_bold_font())
                 .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
-            iced_text(wipe_description)
+            text(wipe_description)
                 .size(12)
                 .wrapping(iced::widget::text::Wrapping::Word),
         ]
@@ -9237,7 +9349,7 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
     .align_y(iced::Alignment::Center);
 
     let country_button_content = container(
-        iced_text(lpm_rom_option_text(lang, "select"))
+        text(lpm_rom_option_text(lang, "select"))
             .size(12)
             .align_x(iced::alignment::Horizontal::Center)
             .align_y(iced::alignment::Vertical::Center),
@@ -9260,14 +9372,14 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
 
     let country_group = row![
         column![
-            iced_text(lpm_rom_option_text(lang, "country_title"))
+            text(lpm_rom_option_text(lang, "country_title"))
                 .size(19)
                 .font(lpm_bold_font())
                 .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
-            iced_text(country_description)
+            text(country_description)
                 .size(12)
                 .wrapping(iced::widget::text::Wrapping::Word),
-            iced_text(detected_country_text)
+            text(detected_country_text)
                 .size(11)
                 .wrapping(iced::widget::text::Wrapping::Word),
         ]
@@ -9277,7 +9389,7 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
             container(country_button)
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center),
-            iced_text(selected_country_text)
+            text(selected_country_text)
                 .size(10)
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
@@ -9292,14 +9404,14 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
     .align_y(iced::Alignment::Center);
 
     let preflight_group = column![
-        iced_text(lpm_rom_option_text(lang, "before_start"))
+        text(lpm_rom_option_text(lang, "before_start"))
             .size(18)
             .font(lpm_bold_font())
             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
-        iced_text(preflight_image_rom_text)
+        text(preflight_image_rom_text)
             .size(11)
             .wrapping(iced::widget::text::Wrapping::Word),
-        iced_text(preflight_installed_rom_text)
+        text(preflight_installed_rom_text)
             .size(11)
             .wrapping(iced::widget::text::Wrapping::Word),
     ]
@@ -9328,7 +9440,7 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
 
     container(
         column![
-            button(iced_text(lpm_rom_option_text(lang, "back")).size(11))
+            button(text(lpm_rom_option_text(lang, "back")).size(11))
                 .on_press(Message::RomBackToRoutineSelect),
 
             option_card,
@@ -9338,7 +9450,7 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
                     .width(Length::Fill)
                     .height(Length::Fixed(1.0)),
 
-                button(iced_text(lpm_rom_option_text(lang, "continue")).size(12))
+                button(text(lpm_rom_option_text(lang, "continue")).size(12))
                     .on_press(Message::RomContinueFromOptions),
             ]
             .spacing(8)
@@ -9869,11 +9981,11 @@ fn rom_routine_slide_row(
         .style(lpm_nav_divider_style);
 
     let text_area = column![
-        iced_text(title)
+        text(title)
             .size(lpm_routine_title_size())
             .font(lpm_bold_font())
             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
-        iced_text(description)
+        text(description)
             .size(lpm_routine_body_size())
             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
     ]
@@ -9920,17 +10032,17 @@ let base_row = container(
 
 let slide_clip: Element<'static, Message> = if slide_width > 0.5 {
     let slide_text_column = column![
-        iced_text(slide_title)
+        text(slide_title)
             .size(lpm_slide_title_size())
             .font(lpm_bold_font())
             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
-        iced_text(slide_line_1)
+        text(slide_line_1)
             .size(lpm_slide_body_size())
             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
-        iced_text(slide_line_2)
+        text(slide_line_2)
             .size(lpm_slide_body_size())
             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
-        iced_text(slide_line_3)
+        text(slide_line_3)
             .size(lpm_slide_body_size())
             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
     ]
@@ -10649,6 +10761,11 @@ fn run_flash_flow(
         "[1단계] ADB 기기 감지 및 기기 정보 확인".to_string(),
     ));
 
+    let tx_fb = tx.clone();
+    lpmbox_device::reboot_from_fastboot_if_present(move |m| {
+        let _ = tx_fb.send(ProinfoLiveEvent::Log(m));
+    });
+
     let device = match lpmbox_device::probe_adb_device_for_android14_supported_rom(|message| {
         let _ = tx.send(ProinfoLiveEvent::Log(message));
     }) {
@@ -10879,6 +10996,11 @@ fn run_flash_flow(
 }
 
 fn run_reinstall_wipe_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent>) {
+    let tx_fb = tx.clone();
+    lpmbox_device::reboot_from_fastboot_if_present(move |m| {
+        let _ = tx_fb.send(ProinfoLiveEvent::Log(m));
+    });
+
     let _ = tx.send(ProinfoLiveEvent::Log(
         "[1단계] 사전 파일 준비".to_string(),
     ));
@@ -11143,6 +11265,11 @@ fn run_country_reset_flow(
     let _ = tx.send(ProinfoLiveEvent::Log(
         "[1단계] ADB 기기 감지 및 기기 정보 확인".to_string(),
     ));
+
+    let tx_fb = tx.clone();
+    lpmbox_device::reboot_from_fastboot_if_present(move |m| {
+        let _ = tx_fb.send(ProinfoLiveEvent::Log(m));
+    });
 
     if let Err(err) = lpmbox_device::probe_adb_device_for_convert_wipe(|message| {
         let _ = tx.send(ProinfoLiveEvent::Log(message));
@@ -11772,7 +11899,7 @@ fn patch_proinfo_country_file(
     let new_token = format!("{country_code}XX").into_bytes();
 
     let Some((index, old_token)) = find_proinfo_country_token(&data) else {
-        return Err("proinfo 내부에서 KRXX, JPXX, USXX 같은 국가 코드 토큰을 찾지 못했습니다.".to_string());
+        return Err("국가 코드 감지 실패로 작업을 중단합니다.".to_string());
     };
 
     data[index..index + 4].copy_from_slice(&new_token);
@@ -11809,6 +11936,19 @@ fn find_proinfo_country_token(data: &[u8]) -> Option<(usize, Vec<u8>)> {
 
         if let Some(index) = find_bytes(data, &token) {
             return Some((index, token));
+        }
+    }
+
+    // 후보 목록에 없는 2글자 국가 코드(예: VNXX, SGXX 등)도 감지.
+    // ASCII 대문자 2글자 뒤에 'XX'가 붙은 4바이트 토큰을 선형 탐색.
+    for i in 0..data.len().saturating_sub(3) {
+        let bytes = &data[i..i + 4];
+        if bytes[0].is_ascii_uppercase()
+            && bytes[1].is_ascii_uppercase()
+            && bytes[2] == b'X'
+            && bytes[3] == b'X'
+        {
+            return Some((i, bytes.to_vec()));
         }
     }
 
@@ -12088,10 +12228,17 @@ async fn check_firmware_worker(image_dir: PathBuf) -> Result<RomFirmwareCheckRes
 
 async fn load_dashboard_snapshot_worker() -> Result<DashboardSnapshot, String> {
     tokio::task::spawn_blocking(|| {
-        let info = lpmbox_device::read_dashboard_device_info()
-            .map_err(|err| err.to_string())?;
-
-        Ok(DashboardSnapshot { info })
+        // fastboot는 ADB와 독립적으로 감지(기기가 bootloader/fastbootd에 있을 수 있음).
+        let fastboot_present = lpmbox_device::fastboot_has_device();
+        match lpmbox_device::read_dashboard_device_info() {
+            Ok(info) => Ok(DashboardSnapshot { info, fastboot_present }),
+            // ADB 조회 실패라도 fastboot 감지 결과는 전달해야 재부팅 버튼 활성화에 쓸 수 있다.
+            Err(_) if fastboot_present => Ok(DashboardSnapshot {
+                info: lpmbox_device::DashboardDeviceInfo::default(),
+                fastboot_present,
+            }),
+            Err(err) => Err(err.to_string()),
+        }
     })
     .await
     .unwrap_or_else(|err| Err(format!("대시보드 갱신 작업 스레드 오류: {err}")))
@@ -12672,6 +12819,20 @@ fn lpm_clean_display_value(value: &str) -> String {
     }
 }
 
+// TB375FC PRC ZUX_1.5.10.103 이상은 Red State 유발하는
+// 구 ROW 라인(ZUI_17.5.10.057 포함 그 이하 전부: 17.5.10.056~000, 17.0.x, 16.x 등)을 깔지 못하도록 막는다.
+// 숫자 비교 기반이라 지금까지 알려진 모든 낮은 ZUI 번호(17.0.04.266, 17.0.03.*, 17.0.0.*, 16.*)가 자동 차단된다.
+fn prc_blocks_row_install(device_version: &str, image_version: Option<&str>) -> bool {
+    let Some(dev_tail) = device_version.find("ZUX").map(|i| &device_version[i..]) else {
+        return false;
+    };
+    let img_s = image_version.unwrap_or_default();
+    let img_tail = img_s.find("ZUI").map(|i| &img_s[i..]).unwrap_or(img_s);
+    let Some(dev) = extract_version_numbers(dev_tail) else { return false; };
+    let Some(img) = extract_version_numbers(img_tail) else { return false; };
+    dev >= vec![1, 5, 10, 103] && img <= vec![17, 5, 10, 57]
+}
+
 fn firmware_version_is_lower(image_version: Option<&str>, device_version: &str) -> bool {
     let Some(image_numbers) = extract_version_numbers(image_version.unwrap_or_default()) else {
         return false;
@@ -12849,19 +13010,6 @@ fn lpm_nav_rom_chevron_accent_style(theme: &Theme) -> container::Style {
 fn lpm_nav_rom_routine_slide_style(theme: &Theme) -> container::Style {
     
     lpm_shell_card(theme, 14.0)
-}
-
-fn lpm_nav_additional_option_button_style(
-    theme: &Theme,
-    _status: iced::widget::button::Status,
-) -> button::Style {
-    let c = lpm_shell_palette(theme);
-    button::Style {
-        background: Some(Background::Color(c.panel)),
-        text_color: c.text,
-        border: iced::Border { radius: 14.0.into(), width: 1.0, color: c.border },
-        ..button::Style::default()
-    }
 }
 
 fn lpm_nav_flat_button_style(
@@ -13566,6 +13714,55 @@ mod spft_presentation_tests {
         assert_eq!(spft_progress_label(53), "(53%)");
         assert_eq!(spft_progress_label(100), "(100%)");
         assert_eq!(spft_progress_label(255), "(100%)");
+    }
+}
+
+#[cfg(test)]
+mod prc_row_install_gate_tests {
+    use super::*;
+    #[test]
+    fn prc_up_to_060_allows_all_row_versions() {
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.060_ST", Some("ZUI_17.0.04.266_ST")));
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.060_ST", Some("ZUI_17.5.10.057_ST")));
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.001_ST", Some("ZUI_16.0.00.000_ST")));
+    }
+    #[test]
+    fn prc_between_061_and_102_still_allows() {
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.061_ST", Some("ZUI_17.0.04.266_ST")));
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.102_ST", Some("ZUI_17.5.10.057_ST")));
+    }
+    #[test]
+    fn prc_103_and_above_block_old_row_lines() {
+        // 숫자 비교라 알려진 낮은 ZUI 번호(17.0.04.266, 17.0.03.*, 17.0.0.*, 16.* 등)가 전부 막힌다.
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.0.04.266_ST")));
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.5.10.057_ST")));
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.5.10.056_ST")));
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.5.10.000_ST")));
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.0.03.100_ST")));
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_16.9.99.999_ST")));
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.104_ST", Some("ZUI_17.0.04.266_ST")));
+        assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.11.000_ST", Some("ZUI_17.0.04.266_ST")));
+    }
+    #[test]
+    fn prc_103_still_allows_newer_row_lines() {
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.5.10.058_ST")));
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.5.10.084_ST")));
+        assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_18.0.00.000_ST")));
+    }
+    #[test]
+    fn non_prc_devices_are_never_blocked() {
+        assert!(!prc_blocks_row_install("TB373FU_ROW_ZUI_17.5.10.084_ST", Some("ZUI_17.0.04.266_ST")));
+    }
+    #[test]
+    fn user_supplied_examples_route_correctly_on_prc_103() {
+        // 사용자 예시 그대로. 특정 버전 리스트가 아니라 숫자 사전식 비교로 분류된다.
+        let dev = "TB375FC_ZUX_1.5.10.103_ST";
+        for blocked in ["ZUI_17.5.10.057_ST","ZUI_17.0.04.266_ST","ZUI_16.0.30.018_ST","ZUI_17.0.04.021_ST"] {
+            assert!(prc_blocks_row_install(dev, Some(blocked)), "{blocked} 는 차단 대상");
+        }
+        for allowed in ["ZUI_17.5.10.107_ST","ZUI_17.5.10.084_ST"] {
+            assert!(!prc_blocks_row_install(dev, Some(allowed)), "{allowed} 는 통과 대상");
+        }
     }
 }
 

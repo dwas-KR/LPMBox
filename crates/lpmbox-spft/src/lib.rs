@@ -77,9 +77,50 @@ fn ascii_spft_path(path: &Path) -> bool {
     path.to_string_lossy().is_ascii()
 }
 
-fn require_spft_ascii_path(path: &Path, label: &str) -> Result<()> {
+/// 비영문 경로 문제를 Windows 짧은 이름(8.3 형식, GetShortPathNameW)으로 우회.
+/// 이미 영문이면 원본을 그대로, 아니면 짧은 이름으로 변환한 경로를 돌려준다.
+/// 짧은 이름이 비어 있거나 여전히 비영문이면 사용자에게 영문 폴더로 옮기도록 안내.
+#[cfg(windows)]
+pub(crate) fn resolve_spft_ascii_path(path: &Path) -> Option<PathBuf> {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    use std::ffi::OsString;
+
     if ascii_spft_path(path) {
-        Ok(())
+        return Some(path.to_path_buf());
+    }
+
+    unsafe extern "system" {
+        fn GetShortPathNameW(
+            lpsz_long_path: *const u16,
+            lpsz_short_path: *mut u16,
+            cch_buffer: u32,
+        ) -> u32;
+    }
+
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let required = unsafe { GetShortPathNameW(wide.as_ptr(), std::ptr::null_mut(), 0) };
+    if required == 0 {
+        return None;
+    }
+    let mut buf = vec![0u16; required as usize];
+    let written = unsafe { GetShortPathNameW(wide.as_ptr(), buf.as_mut_ptr(), required) };
+    if written == 0 || written >= required {
+        return None;
+    }
+    buf.truncate(written as usize);
+    let short = OsString::from_wide(&buf);
+    let short_path = PathBuf::from(short);
+    if ascii_spft_path(&short_path) { Some(short_path) } else { None }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn resolve_spft_ascii_path(path: &Path) -> Option<PathBuf> {
+    if ascii_spft_path(path) { Some(path.to_path_buf()) } else { None }
+}
+
+pub(crate) fn require_spft_ascii_path(path: &Path, label: &str) -> Result<PathBuf> {
+    if let Some(ascii) = resolve_spft_ascii_path(path) {
+        Ok(ascii)
     } else {
         Err(LpmError::Spft(format!(
             "{label} 경로에 비영문 문자가 있습니다. SPFlashToolV6 v6.2404가 해당 경로를 처리하지 못할 수 있으니 영문 폴더에 배치해주세요: {}",
@@ -109,14 +150,14 @@ pub fn prepare_proinfo_readback(selected_path: &Path) -> Result<ProinfoReadbackP
 
     let backup_dir = app_paths::backup_root();
     let workspace = ascii_readback_workspace()?;
+    let workspace = require_spft_ascii_path(&workspace, "SPFT 임시 작업 폴더")?;
     let log_dir = workspace.join("backup").join("spft_log");
     let config_xml = workspace.join("readback_config.xml");
     let staged_proinfo = workspace.join("backup").join("proinfo");
     let proinfo_out = app_paths::proinfo_backup_path();
 
-    require_spft_ascii_path(&flash_xml, "펌웨어 flash.xml")?;
-    require_spft_ascii_path(&spft_exe, "SPFlashToolV6.exe")?;
-    require_spft_ascii_path(&workspace, "SPFT 임시 작업 폴더")?;
+    let flash_xml = require_spft_ascii_path(&flash_xml, "펌웨어 flash.xml")?;
+    let spft_exe = require_spft_ascii_path(&spft_exe, "SPFlashToolV6.exe")?;
 
     fs::create_dir_all(&backup_dir)?;
     fs::create_dir_all(&log_dir)?;
@@ -333,6 +374,12 @@ where
         ));
     }
 
+    // 비영문 계정·경로에서 SPFT가 실패하지 않도록 Windows 8.3 짧은 이름으로 보정.
+    let spft_exe = require_spft_ascii_path(&spft_exe, "SPFlashToolV6.exe")?;
+    let embedded_tool_dir = require_spft_ascii_path(&embedded_tool_dir, "SPFlashToolV6 폴더")?;
+    let da_path = require_spft_ascii_path(&plan.da_path, "DA 파일")?;
+    let work_flash_xml = require_spft_ascii_path(&plan.work_flash_xml, "work flash.xml")?;
+
     on_event(ProinfoLiveEvent::Log(
         "SPFlashToolV6 download 실행 시작".to_string(),
     ));
@@ -342,16 +389,16 @@ where
     )));
     on_event(ProinfoLiveEvent::Log(format!(
         "DA 파일: {}",
-        plan.da_path.display()
+        da_path.display()
     )));
     on_event(ProinfoLiveEvent::Log(format!(
         "flash.xml: {}",
-        plan.work_flash_xml.display()
+        work_flash_xml.display()
     )));
 
     let mut command = Command::new(&spft_exe);
-    command.arg("-a").arg(&plan.da_path);
-    command.arg("-f").arg(&plan.work_flash_xml);
+    command.arg("-a").arg(&da_path);
+    command.arg("-f").arg(&work_flash_xml);
     command.arg("-c").arg("download");
     command.current_dir(&embedded_tool_dir);
 
@@ -763,7 +810,7 @@ fn ensure_embedded_spflashtoolv6_tool() -> Result<PathBuf> {
             .map(|value| value.trim() == SPFT_TOOL_REVISION)
             .unwrap_or(false)
     {
-        return Ok(tool_dir);
+        return Ok(resolve_spft_ascii_path(&tool_dir).unwrap_or(tool_dir));
     }
 
     if tool_dir.exists() {
@@ -798,7 +845,7 @@ fn ensure_embedded_spflashtoolv6_tool() -> Result<PathBuf> {
 
     fs::write(&marker, SPFT_TOOL_REVISION)?;
 
-    Ok(tool_dir)
+    Ok(resolve_spft_ascii_path(&tool_dir).unwrap_or(tool_dir))
 }
 
 fn download_official_spflashtoolv6_zip() -> Result<PathBuf> {
@@ -996,6 +1043,7 @@ fn cleanup_spft_wrapper_dirs(tool_dir: &Path) -> Result<()> {
 }
 
 fn embedded_tool_dir() -> PathBuf {
+    // config_root가 이미 %PUBLIC%\dwas_kr로 바뀌어 비영문 계정에서도 ASCII 보장.
     app_paths::spflashtoolv6_dir()
 }
 

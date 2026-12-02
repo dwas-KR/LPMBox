@@ -253,6 +253,7 @@
   "lpm.nav.download": "ファームウェアダウンロード",
   "lpm.nav.driver": "追加オプション",
   "lpm.nav.qna": "ヘルプ / QnA",
+  "lpm.nav.reboot": "再起動",
   "lpm.nav.rom": "ROM 操作",
   "lpm.nav.root": "ルート化",
   "lpm.nav.unroot": "ルート解除",

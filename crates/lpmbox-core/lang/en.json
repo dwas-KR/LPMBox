@@ -253,6 +253,7 @@
   "lpm.nav.download": "Firmware Download",
   "lpm.nav.driver": "Additional Options",
   "lpm.nav.qna": "Help / QnA",
+  "lpm.nav.reboot": "Reboot",
   "lpm.nav.rom": "ROM Operations",
   "lpm.nav.root": "Root",
   "lpm.nav.unroot": "Unroot",

@@ -51,10 +51,12 @@ pub fn prepare_partition_dump(
     let (_, image_dir) = resolve_root_and_image_dir(selected_path)?;
     let flash_xml = find_flash_xml(&image_dir)
         .ok_or_else(|| LpmError::FileNotFound("image/download_agent/flash.xml".into()))?;
-    require_spft_ascii_path(&flash_xml, "SPFT flash.xml")?;
+    let flash_xml = require_spft_ascii_path(&flash_xml, "SPFT flash.xml")?;
     let embedded_tool_dir = ensure_embedded_spflashtoolv6_tool()?;
+    let embedded_tool_dir = require_spft_ascii_path(&embedded_tool_dir, "SPFlashToolV6 폴더")?;
     let spft_exe = embedded_tool_dir.join("SPFlashToolV6.exe");
     let workspace = ascii_readback_workspace()?;
+    let workspace = require_spft_ascii_path(&workspace, "SPFT 임시 작업 폴더")?;
     let log_dir = workspace.join("backup").join("spft_log");
     let config_xml = workspace.join("partition_readback_config.xml");
     fs::create_dir_all(&log_dir)?;
@@ -211,7 +213,9 @@ where F: FnMut(ProinfoLiveEvent),
     let da_source = flash_xml.parent()
         .ok_or_else(|| LpmError::Spft("DA 원본 경로 오류".into()))?.join(dagent);
     if !da_source.is_file() { return Err(LpmError::FileNotFound(da_source.display().to_string())); }
-    let workspace = ascii_readback_workspace()?.join(format!(
+    let workspace_root = require_spft_ascii_path(
+        &ascii_readback_workspace()?, "SPFT 임시 작업 폴더")?;
+    let workspace = workspace_root.join(format!(
         "partition_flash_{}",SystemTime::now()
             .duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()
     ));

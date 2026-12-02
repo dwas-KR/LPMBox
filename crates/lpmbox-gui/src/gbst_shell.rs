@@ -667,6 +667,7 @@ impl App {
             self.gbst_nav_item(NavPage::Dashboard, "ui.dashboard"),
             self.gbst_nav_item(NavPage::Rom, "lpm.nav.rom"),
             self.gbst_nav_item(NavPage::Driver, "lpm.nav.driver"),
+            self.gbst_nav_item(NavPage::Reboot, "lpm.nav.reboot"),
             section,
             self.gbst_nav_item(NavPage::Qna, "lpm.nav.qna"),
             self.gbst_nav_item(NavPage::Log, "ui.logs"),
@@ -1004,17 +1005,21 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
 
     fn gbst_footer(&self) -> Element<'_, Message> {
         let connected = self.dashboard_info.connected;
+        let fastboot_only = !connected && self.fastboot_present;
+        let dot_active = connected || fastboot_only;
         let status = if self.busy {
             self.catalog("lpm.footer.busy")
         } else if connected {
             format!("{}  ·  {}",self.catalog("ui.footer.connected"),
                     self.dashboard_info.model_name)
+        } else if fastboot_only {
+            lpm_translate_owned("Fastboot 연결됨".to_string())
         } else {
             self.catalog("ui.footer.disconnected")
         };
         container(row![
             text("●").size(11).style(move |theme: &Theme| iced::widget::text::Style {
-                color: Some(if connected {
+                color: Some(if dot_active {
                     shell_colors(theme).success
                 } else { shell_colors(theme).muted })
             }),

@@ -253,6 +253,7 @@
   "lpm.nav.download": "Загрузка прошивки",
   "lpm.nav.driver": "Дополнительные параметры",
   "lpm.nav.qna": "Помощь / QnA",
+  "lpm.nav.reboot": "Перезагрузка",
   "lpm.nav.rom": "Операции с ROM",
   "lpm.nav.root": "Рутирование",
   "lpm.nav.unroot": "Удаление Root",

@@ -40,6 +40,7 @@ pub fn prepare_active_lk_readback(
         ))
     })?;
     let workspace = ascii_readback_workspace()?;
+    let workspace = require_spft_ascii_path(&workspace, "LK readback 임시 폴더")?;
     let log_dir = workspace.join("backup").join("spft_log");
     let config_xml = workspace.join("lk_readback_config.xml");
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)
@@ -50,9 +51,8 @@ pub fn prepare_active_lk_readback(
     let backup_dir = app_paths::backup_root().join("lk_readback");
     let lk_out = backup_dir.join(&file_name);
 
-    require_spft_ascii_path(&flash_xml, "LK readback flash.xml")?;
-    require_spft_ascii_path(&spft_exe, "SPFlashToolV6.exe")?;
-    require_spft_ascii_path(&workspace, "LK readback 임시 폴더")?;
+    let flash_xml = require_spft_ascii_path(&flash_xml, "LK readback flash.xml")?;
+    let spft_exe = require_spft_ascii_path(&spft_exe, "SPFlashToolV6.exe")?;
     fs::create_dir_all(&log_dir)?;
     fs::create_dir_all(&backup_dir)?;
     let xml = active_lk_readback_xml(&flash_xml, &log_dir, &staged_lk, partition)?;

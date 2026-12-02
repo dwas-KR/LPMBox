@@ -165,11 +165,13 @@ fn prepare_batch(image_path:&Path,selected:&[PartitionSelection],output_dir:Opti
     let (_,image_dir)=resolve_root_and_image_dir(image_path)?;
     let flash_xml=find_flash_xml(&image_dir).ok_or_else(||
         LpmError::FileNotFound("flash.xml".into()))?;
-    require_spft_ascii_path(&flash_xml,"SPFT flash.xml")?;
+    let flash_xml=require_spft_ascii_path(&flash_xml,"SPFT flash.xml")?;
     let spft_dir=ensure_embedded_spflashtoolv6_tool()?;
     let exe=spft_dir.join("SPFlashToolV6.exe");
     if !exe.is_file(){return Err(LpmError::FileNotFound(exe.display().to_string()));}
-    let work_dir=unique_folder(&ascii_readback_workspace()?)?;
+    let exe=require_spft_ascii_path(&exe,"SPFlashToolV6.exe")?;
+    let spft_dir=require_spft_ascii_path(&spft_dir,"SPFlashToolV6 폴더")?;
+    let work_dir=unique_folder(&require_spft_ascii_path(&ascii_readback_workspace()?,"SPFT 임시 작업 폴더")?)?;
     let mut command=Command::new(exe);
     command.current_dir(&spft_dir);
     let mut outputs=Vec::new();

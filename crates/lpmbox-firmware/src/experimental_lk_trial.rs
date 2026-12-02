@@ -40,11 +40,7 @@ fn find_trial_file(image_dir:&Path)->PathBuf{
     if let Some(path)=std::env::var_os("LPMBOX_TB336FU_ROW321_TRIAL_LK") {
         return PathBuf::from(path);
     }
-    let local=image_dir.join(CANDIDATE_NAME);
-    if local.is_file(){return local;}
-    Path::new(r"G:\TB375FC, TB373FU\ROM\TB335FC, TB336FU")
-        .join("TB336FU_ROW_271_321_EXPERIMENTAL_LK_PATCH_UNVERIFIED")
-        .join(CANDIDATE_NAME)
+    image_dir.join(CANDIDATE_NAME)
 }
 pub fn inspect_and_stage_offline(
     image_dir:&Path,staging_dir:&Path
@@ -119,8 +115,7 @@ pub(crate) fn user_boottested_tb336_lk_bytes()->Result<&'static [u8]>{
     }
     Ok(EMBEDDED_ROW321_LK)
 }
-pub const USER_VERIFIED_LK_FILENAME:&str=
-    "LPMBOX_lk.img";
+pub const USER_VERIFIED_LK_FILENAME: &str = crate::lk_patch::LPMBOX_PATCHED_LK_FILENAME;
 pub fn validate_selected_tb336_row_lk(
     image_dir:&Path,version:Option<&str>
 )->Result<String>{
