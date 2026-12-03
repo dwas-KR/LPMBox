@@ -1,8 +1,7 @@
 # LPMBox
+[![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 **LPMBox v4.1.1** is an open-source Windows utility for firmware and device-management workflows on selected **Lenovo MediaTek tablets**.
-
-[![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 🌐 Languages & LPMBOX Error List and Solutions
 
