@@ -1528,5 +1528,15 @@
   "후": "after",
   "후면": "rear",
   "후원하기": "Support",
-  "후원하기 링크 열기 실패": "Failed to open the sponsorship link"
+  "후원하기 링크 열기 실패": "Failed to open the sponsorship link",
+  "기기에 설치된 ROM은 유통업자(셀러)가 제품을 임의로 개봉하여 수정한 비공식 운영체제(펌웨어) 입니다. 해당 {model} 에 맞는 PRC(중국 내수롬) 설치 후 ROW(글로벌롬) 작업을 시도해주세요.": "The ROM on this device is an unofficial firmware that the seller modified after opening the product. Install the official PRC (China ROM) for {model} first, then retry the ROW (Global ROM) operation.",
+  "PRC(중국 내수롬) 조회": "CN ROM",
+  "PRC(중국 내수롬) 다운로드": "Download CN ROM",
+  "외부 브라우저에서 Lenovo 공식 CDN으로 다운로드됩니다.": "Opens in your browser and downloads from Lenovo's official CDN.",
+  "최신 버전": "Latest version",
+  "압축 비밀번호": "Unzip password",
+  "다운로드": "Download",
+  "닫기": "Close",
+  "복사": "Copy",
+  "복사됨": "Copied"
 }

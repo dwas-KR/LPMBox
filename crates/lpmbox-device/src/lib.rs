@@ -249,7 +249,6 @@ where F: FnMut(String) {
 
     on_log(format!("[ADB] region: {}", region_label(region)));
 
-    // 펌웨어 버전은 ZUI 표시 ID (예: ZUI_17.5.10.107_ST)를 우선, 없으면 incremental → build.id 순으로 대체.
     let firmware_version = ["ro.build.display.id",
                             "ro.build.version.incremental",
                             "ro.build.id"]
@@ -263,6 +262,11 @@ where F: FnMut(String) {
 
     on_log(format!("[ADB] 펌웨어 버전: {firmware_version}"));
 
+    if let Some(marker) = detect_seller_rom_marker() {
+        on_log(format!("[ADB] 셀러롬 패턴 감지: {marker}"));
+        return Err(LpmError::SellerRomDetected(model));
+    }
+
     let current_slot = adb_get_slot_suffix_checked().ok().flatten();
 
     Ok(AdbDeviceProbe {
@@ -273,6 +277,69 @@ where F: FnMut(String) {
         region,
         current_slot,
     })
+}
+
+const SELLER_ROM_MARKERS: &[&str] = &["TB373FU_PRC", "TB336FU_PRC"];
+const SELLER_ROM_PROPS: &[&str] = &[
+    "ro.build.version.incremental",
+    "ro.vendor_dlkm.build.version.incremental",
+    "ro.vendor.build.version.incremental",
+    "ro.system.build.version.incremental",
+    "ro.build.display.id",
+    "ro.odm_dlkm.build.version.incremental",
+    "ro.system_ext.build.version.incremental",
+];
+
+fn detect_seller_rom_marker() -> Option<String> {
+    for key in SELLER_ROM_PROPS {
+        let Ok(raw) = adb_shell_checked(&format!("getprop {key}")) else {
+            continue;
+        };
+        let value = raw.trim();
+        if value.is_empty() {
+            continue;
+        }
+        for marker in SELLER_ROM_MARKERS {
+            if value.contains(marker) {
+                return Some((*marker).to_string());
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod seller_rom_marker_tests {
+    use super::SELLER_ROM_MARKERS;
+
+    fn first_marker_in(value: &str) -> Option<&'static str> {
+        SELLER_ROM_MARKERS
+            .iter()
+            .copied()
+            .find(|marker| value.contains(marker))
+    }
+
+    #[test]
+    fn genuine_prc_build_ids_are_not_flagged() {
+        for value in [
+            "TB335FC_CN_OPEN_USER_M1317.3_W_ZUXOS_1.5.10.172_ST_260429",
+            "TB375FC_CN_OPEN_USER_M21.814_A16_ZUXOS_1.5.10.103_ST_260525",
+            "ZUI_18.5.10.035_STV",
+            "",
+        ] {
+            assert_eq!(first_marker_in(value), None, "{value}");
+        }
+    }
+
+    #[test]
+    fn seller_markers_match_as_substring() {
+        assert_eq!(first_marker_in("TB373FU_PRC"), Some("TB373FU_PRC"));
+        assert_eq!(
+            first_marker_in("TB373FU_PRC_someone_rebrand_build_123"),
+            Some("TB373FU_PRC"),
+        );
+        assert_eq!(first_marker_in("TB336FU_PRC"), Some("TB336FU_PRC"));
+    }
 }
 
 pub fn run_current_slot_a_stage<F>(on_log: F) -> Result<()>
@@ -1686,11 +1753,10 @@ impl PreloaderWatch {
     pub fn start(timeout_secs: u64) -> Self {
         let (ready_tx, ready_rx) = mpsc::sync_channel::<()>(1);
         let monitor = thread::spawn(move || {
-            let started = Instant::now();
-            let baseline = detect_preloader_once();
+
             let _ = ready_tx.send(());
-            let mut found = if baseline.detected { baseline }
-                else { detect_preloader_until_timeout(timeout_secs) };
+            let started = Instant::now();
+            let mut found = detect_preloader_until_timeout(timeout_secs);
             if found.detected {
                 let elapsed = started.elapsed().as_millis();
                 let mode = found.method.take().unwrap_or_default();
@@ -1799,7 +1865,13 @@ const MTK_DRIVER_PACKAGE_DIR_NAME: &str = "MTK-Driver-v5.1632";
 const MTK_DRIVER_INSTALLER_FILE_NAME: &str = "MTK-Driver-Setup.exe";
 const MTK_DRIVER_REVISION_MARKER: &str = ".lpmbox_mtk_driver_v5.1632";
 #[cfg(windows)]
-const MTK_DRIVER_REGISTRY_KEY: &str = r"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MediaTek SP Driver_is1";
+
+const MTK_DRIVER_UNINSTALL_ROOTS: &[&str] = &[
+    r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+    r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+];
+const MTK_DRIVER_DISPLAY_NAME_NEEDLE: &str = "MediaTek SP Driver";
+const MTK_DRIVER_PROGRAM_FILES_SUBPATH: &str = r"MediaTek\SP Driver";
 #[cfg(windows)]
 static MTK_DRIVER_PACKAGE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -1829,8 +1901,7 @@ fn check_vc_runtime_installed_impl() -> Result<VcRuntimeStatus> {
 
 #[cfg(windows)]
 fn check_vc_runtime_installed_impl() -> Result<VcRuntimeStatus> {
-    // LPMBox 프로그램이 실행 중인 시점에서 이미 VC++ 런타임이 로드돼 있으므로
-    // 추가 검사·팝업·설치 흐름을 모두 비활성화합니다. 사용자 요청(v4.1.0)으로 제거.
+
     Ok(VcRuntimeStatus {
         x86_installed: true,
         x64_installed: true,
@@ -1863,8 +1934,7 @@ fn install_vc_runtimes_impl<F>(_on_log: &mut F) -> Result<()>
 where
     F: FnMut(String),
 {
-    // LPMBox는 Rust 네이티브 바이너리이므로 VC++ 런타임 설치가 필요 없습니다.
-    // 프로그램이 이 지점까지 실행되었다면 이미 OS가 런타임을 제공한 상태입니다.
+
     Ok(())
 }
 
@@ -1884,25 +1954,91 @@ fn check_mtk_driver_installed_impl() -> Result<bool> {
 
 #[cfg(windows)]
 fn check_mtk_driver_installed_impl() -> Result<bool> {
-    let key = powershell_single_quote_escape(MTK_DRIVER_REGISTRY_KEY);
-    let script = format!(
-        "$ErrorActionPreference = 'SilentlyContinue'; $driver = Get-ItemProperty -LiteralPath '{key}'; if ($driver -and $driver.DisplayName -match '(?i)^MediaTek\\s+SP\\s+Driver\\b') {{ Write-Output 'LPMBOX_MTK_DRIVER_FOUND' }}"
-    );
 
-    let output = hidden_command_output(
-        "powershell",
-        &["-NoProfile", "-NonInteractive", "-Command", &script],
-    )
-    .ok_or_else(|| {
-        LpmError::InvalidFirmwareFolder(
-            "MTK 드라이버 설치 여부 확인 명령을 실행하지 못했습니다.".to_string(),
-        )
-    })?;
+    Ok(mtk_driver_install_dir_present() || mtk_driver_uninstall_key_present())
+}
 
-    let mut text = String::from_utf8_lossy(&output.stdout).to_string();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+#[cfg(windows)]
+fn mtk_driver_install_dir_present() -> bool {
+    for var in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
+        let Some(root) = std::env::var_os(var) else { continue };
+        if std::path::Path::new(&root)
+            .join(MTK_DRIVER_PROGRAM_FILES_SUBPATH)
+            .is_dir()
+        {
+            return true;
+        }
+    }
+    false
+}
 
-    Ok(text.contains("LPMBOX_MTK_DRIVER_FOUND"))
+#[cfg(windows)]
+fn mtk_driver_uninstall_key_present() -> bool {
+
+    for root in MTK_DRIVER_UNINSTALL_ROOTS {
+        let Some(output) = hidden_command_output(
+            "reg.exe",
+            &[
+                "query",
+                root,
+                "/s",
+                "/f",
+                MTK_DRIVER_DISPLAY_NAME_NEEDLE,
+                "/d",
+            ],
+        ) else {
+            continue;
+        };
+        if !output.status.success() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(&output.stdout);
+        if text.contains(MTK_DRIVER_DISPLAY_NAME_NEEDLE) {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod mtk_driver_detection_constants_tests {
+    use super::*;
+
+    #[test]
+    fn uninstall_roots_cover_both_registry_views() {
+        let roots = MTK_DRIVER_UNINSTALL_ROOTS;
+        assert_eq!(roots.len(), 2);
+        assert!(roots.iter().any(|r| !r.contains("WOW6432Node")),
+            "native 64-bit uninstall view must be queried");
+        assert!(roots.iter().any(|r| r.contains("WOW6432Node")),
+            "32-bit installers register under WOW6432Node, must be queried too");
+        for root in roots {
+            assert!(root.starts_with(r"HKLM\SOFTWARE"),
+                "uninstall root must sit under HKLM\\SOFTWARE: {root}");
+            assert!(root.ends_with(r"\Uninstall"),
+                "uninstall root must end at the Uninstall hive: {root}");
+            assert!(!root.contains("HKLM:"),
+                "reg.exe does not accept the PowerShell HKLM: prefix: {root}");
+        }
+    }
+
+    #[test]
+    fn display_name_needle_matches_official_installer_label() {
+        assert_eq!(MTK_DRIVER_DISPLAY_NAME_NEEDLE, "MediaTek SP Driver");
+        assert!(
+            "MediaTek SP Driver version 5.23.07.02".contains(MTK_DRIVER_DISPLAY_NAME_NEEDLE),
+            "needle must substring-match the real DisplayName",
+        );
+        assert!(
+            "MediaTek SP Driver version 5.16.32.04".contains(MTK_DRIVER_DISPLAY_NAME_NEEDLE),
+            "needle must still match older coexisting versions",
+        );
+    }
+
+    #[test]
+    fn program_files_subpath_matches_official_install_root() {
+        assert_eq!(MTK_DRIVER_PROGRAM_FILES_SUBPATH, r"MediaTek\SP Driver");
+    }
 }
 
 pub fn prepare_mtk_driver_package<F>(mut on_log: F) -> Result<()>

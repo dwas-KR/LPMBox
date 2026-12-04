@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parents[1]
 GUI = (ROOT / "crates/lpmbox-gui/src/main.rs").read_text(encoding="utf-8")
 DEVICE = (ROOT / "crates/lpmbox-device/src/lib.rs").read_text(encoding="utf-8")
 
-
 class Android14ExperimentScopeTests(unittest.TestCase):
     def test_original_android15_policy_for_other_flows(self):
         self.assertIn("probe_adb_device_for_convert_wipe_inner(false, on_log)", DEVICE)
@@ -48,7 +47,6 @@ class Android14ExperimentScopeTests(unittest.TestCase):
     def test_no_existing_flash_step_removed(self):
         self.assertEqual(GUI.count("lpmbox_spft::execute_firmware_download_streaming("), 3)
         self.assertEqual(GUI.count("lpmbox_device::run_current_slot_a_stage_v2("), 1)
-
 
 if __name__ == "__main__":
     unittest.main()

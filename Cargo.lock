@@ -2395,7 +2395,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-core"
-version = "4.1.1"
+version = "4.1.2"
 dependencies = [
  "dirs",
  "serde",
@@ -2405,7 +2405,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-device"
-version = "4.1.1"
+version = "4.1.2"
 dependencies = [
  "adb_client",
  "lpmbox-core",
@@ -2420,7 +2420,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-firmware"
-version = "4.1.1"
+version = "4.1.2"
 dependencies = [
  "aes",
  "cbc",
@@ -2433,7 +2433,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-gui"
-version = "4.1.1"
+version = "4.1.2"
 dependencies = [
  "chrono",
  "iced",
@@ -2454,7 +2454,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-spft"
-version = "4.1.1"
+version = "4.1.2"
 dependencies = [
  "lpmbox-core",
  "sha2",

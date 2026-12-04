@@ -9,7 +9,6 @@ MAIN = (ROOT / "crates/lpmbox-gui/src/main.rs").read_text(encoding="utf-8")
 SHELL = (ROOT / "crates/lpmbox-gui/src/gbst_shell.rs").read_text(encoding="utf-8")
 LANGS = ("ko", "en", "ru", "ja", "zh-TW", "vi", "el", "hi", "ka", "nl", "ar", "es")
 
-
 class MultilingualLayoutRegressionTests(unittest.TestCase):
     def test_version_prefix_only_once_in_all_three_ui_locations(self):
         self.assertIn('const APP_DISPLAY_VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));', MAIN)
@@ -75,7 +74,6 @@ class MultilingualLayoutRegressionTests(unittest.TestCase):
             self.assertEqual(set(values), base, code)
         literals = {}
         pattern = re.compile(r'\b(?:iced_)?text\(\s*("(?:[^"\\]|\\.)*")\s*\)', re.S)
-        # These three are UI symbols, not localizable natural language.
         icons = {"●", "🌐", "›", "⚠"}
         for source in (MAIN, SHELL):
             for match in pattern.finditer(source):
@@ -214,7 +212,6 @@ class MultilingualLayoutRegressionTests(unittest.TestCase):
         for code, content in zip(LANGS, catalogs):
             self.assertEqual(set(content), expected, code)
 
-
 class UpdatePopupRegressionTests(unittest.TestCase):
     def test_update_popup_uses_flexible_content_and_wrapping(self):
         popup = MAIN.split("fn dashboard_update_notice_view(&self)", 1)[1].split(
@@ -236,7 +233,6 @@ class UpdatePopupRegressionTests(unittest.TestCase):
                 label = dictionary["lpm.update.notice." + key]
                 self.assertTrue(label.strip(), (locale, key))
                 self.assertNotIn("\\n", label, (locale, key))
-
 
 if __name__ == "__main__":
     unittest.main()

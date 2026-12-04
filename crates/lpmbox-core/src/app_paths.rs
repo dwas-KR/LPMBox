@@ -17,9 +17,6 @@ fn local_data_root() -> PathBuf {
     dirs::data_local_dir().unwrap_or_else(runtime_root)
 }
 
-/// 비영문 사용자 계정(한글/중국어/일본어/러시아어 등)에서도 SPFlashToolV6가 안전하게
-/// 동작하도록 LPMBox 데이터 전체를 모든 Windows에서 ASCII가 보장되는 %PUBLIC% 폴더에
-/// 둔다. %PUBLIC%이 없는 경우에만 %ALLUSERSPROFILE% → LocalAppData 순으로 fallback.
 fn public_data_root() -> Option<PathBuf> {
     std::env::var_os("PUBLIC")
         .or_else(|| std::env::var_os("ALLUSERSPROFILE"))
@@ -36,11 +33,6 @@ pub fn lpmbox_data_root() -> PathBuf {
     config_root().join("LPMBox")
 }
 
-/// 과거 경로:
-/// 1. `%LOCALAPPDATA%\LPMBox` — v4.0 이전
-/// 2. `%LOCALAPPDATA%\dwas_kr` — v4.0 ~ v4.1.0 초기
-///
-/// 둘 다 자동 이전 대상.
 pub fn legacy_config_roots() -> Vec<PathBuf> {
     let appdata = local_data_root();
     vec![appdata.join("LPMBox"), appdata.join("dwas_kr")]
@@ -89,14 +81,10 @@ pub fn migrate_legacy_user_data() -> std::io::Result<()> {
 }
 
 fn migrate_one_legacy_root(legacy_root: &Path) -> std::io::Result<()> {
-    // legacy_root가 "%LOCALAPPDATA%\LPMBox" (아주 옛날)이든
-    // "%LOCALAPPDATA%\dwas_kr"이든 동일한 하위 경로 규약으로 옮긴다.
-    // 단, 이전 "LPMBox" 레이아웃은 바로 LPMBox 하위 트리고,
-    // "dwas_kr" 레이아웃은 그 아래 LPMBox 서브디렉토리를 포함한다.
+
     let is_dwas = legacy_root.file_name()
         .and_then(|name| name.to_str()) == Some("dwas_kr");
 
-    // adb 키 / language.txt는 dwas_kr 레이아웃에서만 자체 바로 하위에 있음.
     if is_dwas {
         move_file_if_present(
             &legacy_root.join("adb").join("adbkey"),
@@ -109,13 +97,12 @@ fn migrate_one_legacy_root(legacy_root: &Path) -> std::io::Result<()> {
         move_file_if_present(&legacy_root.join("language.txt"), &language_config_path())?;
         remove_empty_directory(&legacy_root.join("adb"));
 
-        // dwas_kr/LPMBox 하위 데이터도 통째로 옮김
         move_directory_contents_if_present(
             &legacy_root.join("LPMBox"),
             &lpmbox_data_root(),
         )?;
     } else {
-        // 구-구-레이아웃: %LOCALAPPDATA%\LPMBox\embedded_tools 등
+
         move_file_if_present(
             &legacy_root.join("adb").join("adbkey"),
             &stable_adb_key_path(),

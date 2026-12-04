@@ -77,9 +77,6 @@ fn ascii_spft_path(path: &Path) -> bool {
     path.to_string_lossy().is_ascii()
 }
 
-/// 비영문 경로 문제를 Windows 짧은 이름(8.3 형식, GetShortPathNameW)으로 우회.
-/// 이미 영문이면 원본을 그대로, 아니면 짧은 이름으로 변환한 경로를 돌려준다.
-/// 짧은 이름이 비어 있거나 여전히 비영문이면 사용자에게 영문 폴더로 옮기도록 안내.
 #[cfg(windows)]
 pub(crate) fn resolve_spft_ascii_path(path: &Path) -> Option<PathBuf> {
     use std::os::windows::ffi::{OsStrExt, OsStringExt};
@@ -374,7 +371,6 @@ where
         ));
     }
 
-    // 비영문 계정·경로에서 SPFT가 실패하지 않도록 Windows 8.3 짧은 이름으로 보정.
     let spft_exe = require_spft_ascii_path(&spft_exe, "SPFlashToolV6.exe")?;
     let embedded_tool_dir = require_spft_ascii_path(&embedded_tool_dir, "SPFlashToolV6 폴더")?;
     let da_path = require_spft_ascii_path(&plan.da_path, "DA 파일")?;
@@ -1043,7 +1039,7 @@ fn cleanup_spft_wrapper_dirs(tool_dir: &Path) -> Result<()> {
 }
 
 fn embedded_tool_dir() -> PathBuf {
-    // config_root가 이미 %PUBLIC%\dwas_kr로 바뀌어 비영문 계정에서도 ASCII 보장.
+
     app_paths::spflashtoolv6_dir()
 }
 

@@ -68,8 +68,6 @@ class PreloaderFastWatchTests(unittest.TestCase):
 
     def test_no_new_flash_spft_worker_steps(self):
         self.assertEqual(MAIN.count("lpmbox_spft::execute_firmware_download_streaming("),3)
-        # The two readback calls are now pre-armed before reboot, without
-        # changing the four actual ROM/SPFT firmware download call sites.
         self.assertEqual(MAIN.count("lpmbox_spft::PrearmedProinfoReadback::start("),1)
         self.assertEqual(MAIN.count("lpmbox_spft::execute_proinfo_readback_streaming("),0)
 

@@ -931,7 +931,22 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
                 detail_grid = detail_grid.push(render_item(label, value));
             }
         }
-        container(column![portrait, detail_grid].spacing(8))
+        let cn_rom_button = button(
+            text(lpm_translate_fixed_or("PRC(중국 내수롬) 조회", "PRC(중국 내수롬) 조회"))
+                .size(12),
+        )
+        .padding([8.0, 18.0])
+        .style(lpm_rounded_primary_button_style)
+        .on_press(Message::OpenCnRomPopup);
+
+        container(
+            column![
+                portrait,
+                detail_grid,
+                cn_rom_button,
+            ]
+            .spacing(12),
+        )
             .width(Length::Fill).padding(20).style(shell_panel_style).into()
     }
 

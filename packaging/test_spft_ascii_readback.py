@@ -13,7 +13,6 @@ SPFT = (ROOT / "crates/lpmbox-spft/src/lib.rs").read_text(encoding="utf-8")
 GUI = (ROOT / "crates/lpmbox-gui/src/main.rs").read_text(encoding="utf-8")
 WORKSPACE = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
 
-
 class SpftUnicodePathRegression(unittest.TestCase):
     def test_ascii_staging_and_original_output_preservation(self):
         self.assertIn("fn ascii_readback_workspace()", SPFT)
@@ -41,7 +40,7 @@ class SpftUnicodePathRegression(unittest.TestCase):
     def test_window_and_version(self):
         self.assertIn("const WINDOW_WIDTH: f32 = 1085.0;", GUI)
         self.assertIn("const WINDOW_HEIGHT: f32 = 745.0;", GUI)
-        self.assertIn('version = "4.1.1"',WORKSPACE)
+        self.assertIn('version = "4.1.2"',WORKSPACE)
 
 if __name__ == "__main__":
     unittest.main()

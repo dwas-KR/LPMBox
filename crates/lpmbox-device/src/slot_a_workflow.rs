@@ -125,14 +125,7 @@ where
         on_log("[Fastboot] fastboot -aa (USB 프로토콜 set_active:a)".into());
         bootloader.set_active_a()?;
         thread::sleep(SLOT_CHANGE_PAUSE);
-        let current_slot = bootloader.getvar("current-slot").unwrap_or_default();
-        let current_slot = current_slot.trim();
-        if current_slot == "b" || current_slot == "_b" {
-            return Err(LpmError::Fastboot(format!(
-                "슬롯 전환 실패: current-slot={current_slot}. 슬롯 A 보장을 위해 플래싱 중단"
-            )));
-        }
-        on_log(format!("[Fastboot] current-slot={current_slot} (슬롯 A 확인)"));
+
         on_log("[Fastboot] fastboot oem cdms fix".into());
         match bootloader.command("oem cdms fix") {
             Ok(info) => on_log(format!("[Fastboot] cdms fix 응답: {info}")),

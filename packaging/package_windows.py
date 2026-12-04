@@ -13,9 +13,6 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-# Prevent build outputs and local reports from entering the source archive.
-# Do not exclude Rust modules based on names such as "research" or "trial";
-# those can be compiled source dependencies.
 EXCLUDE_DIRS = {
     ".git", "target", "dist", "__pycache__", ".idea", ".vscode", ".venv",
     "logs", "backup", "work", "docs", "reports", "report", "analysis",
@@ -51,11 +48,9 @@ RELEASE_LK_ASSETS = {
         "549b9efe318f9af894342485b085f8260f4827f81c68dc3791f17eba6319341a",
 }
 
-
 def read_version(root: Path) -> str:
     cargo = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
     return str(cargo["workspace"]["package"]["version"])
-
 
 def sha256(path: Path) -> str:
     with path.open("rb") as fp:
@@ -63,7 +58,6 @@ def sha256(path: Path) -> str:
         while data := fp.read(1024 * 1024):
             digest.update(data)
         return digest.hexdigest()
-
 
 def source_files(root: Path) -> list[tuple[Path, str]]:
     files = []
@@ -77,7 +71,6 @@ def source_files(root: Path) -> list[tuple[Path, str]]:
             continue
         files.append((file, rel.as_posix()))
     return sorted(files, key=lambda item: item[1])
-
 
 def create_zip(target: Path, entries: list[tuple[Path, str]], required: set[str],
                exe_sha: str, exe_name: str) -> dict:
@@ -102,11 +95,8 @@ def create_zip(target: Path, entries: list[tuple[Path, str]], required: set[str]
     return {"path": str(target), "bytes": target.stat().st_size,
             "files": len(entries), "sha256": sha256(target)}
 
-
 def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
     version = read_version(root)
-    # Support a versioned binary while an older LPMBox instance is running:
-    # Windows may lock target/release/lpmbox.exe against replacement.
     exe = release_exe or root / "target" / "release" / "lpmbox.exe"
     if not exe.is_file() or exe.stat().st_size < 1024 * 1024:
         raise FileNotFoundError(f"Run cargo build --release -p lpmbox-gui first: {exe}")
@@ -118,8 +108,6 @@ def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
         asset = root / asset_name
         if not asset.is_file() or sha256(asset) != expected_digest:
             raise RuntimeError(f"Missing or invalid SHA-pinned LK release asset: {asset_name}")
-    # Reject a stale executable even when its filename is lpmbox.exe.
-    # SHA-pinned assets must be embedded in this very Windows Release EXE.
     exe_bytes = exe.read_bytes()
     release_seal = f"LPMBox::release-seal::v{version}".encode("ascii")
     if release_seal not in exe_bytes:
@@ -147,14 +135,10 @@ def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
         if file.is_file() and not file.is_symlink():
             runtime.append((file, file.relative_to(root).as_posix()))
     # The flags' MIT notice is stored beside their source SVGs. Also include
-    # it in Windows binary distributions where the SVG files are embedded.
     flags_license = root / "crates/lpmbox-gui/assets/flags/LICENSE"
     if not flags_license.is_file():
         raise FileNotFoundError(f"Missing flag-icons MIT license: {flags_license}")
     runtime.append((flags_license, "THIRD_PARTY_LICENSES/flag-icons-MIT-LICENSE"))
-    # Retain the historical ROW084 resource for compatibility with existing
-    # packaging, but the v4.0.1 TB373FU path uses its own embedded SHA-pinned LK.
-    # Include the independently checked release files in both ZIP archives.
     for name in [LK084_ASSET, *RELEASE_LK_ASSETS.keys(),
                  "third_party/TB375FC-LK-patch-LICENSE.txt"]:
         file = root / name
@@ -181,7 +165,6 @@ def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
         + f"{exe_hash}  lpmbox.exe\n", encoding="utf-8")
     return {"version": version, "files": results, "checksums": str(sums),
             "exe_sha256": exe_hash}
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

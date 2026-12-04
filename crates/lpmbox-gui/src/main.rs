@@ -6,6 +6,7 @@ mod cache_cleanup;
 mod rom_lk;
 mod country_flags;
 mod partition_wizard;
+mod cn_rom_catalog;
 use partition_wizard::{PartitionWizard,PartitionWizardMsg,PartitionMode};
 include!("gbst_shell.rs");
 use iced::widget::Space;
@@ -16,7 +17,7 @@ use image as image_crate;
 use iced::widget::{button, column, container, pick_list, row, scrollable, text as raw_iced_text, text_input};
 use iced::{window, Background, Color, Element, Font, Length, Size, Subscription, Task, Theme};
 use lpmbox_core::{
-    BlockedFirmwareCheck, FirmwareInfo, FlashPreparedOutput, InstallMode, PatchPlan,
+    BlockedFirmwareCheck, FirmwareInfo, FlashPreparedOutput, InstallMode, LpmError, PatchPlan,
     PatchValidationResult, PatchedPartitionSnapshot, ProinfoLiveEvent, ProinfoReadbackResult,
     RequiredPartitionCheck, RomRegion, SpftProgress,
 };
@@ -1950,6 +1951,111 @@ fn lpm_localize_runtime_fragments(lang: LanguageOption, content: String) -> Stri
     }
 
     out
+}
+
+fn lpm_cn_rom_is_dark(theme: &Theme) -> bool {
+    let bg = theme.palette().background;
+    bg.r + bg.g + bg.b < 1.55
+}
+
+fn lpm_cn_rom_popup_container_style(theme: &Theme) -> container::Style {
+    let c = shell_colors(theme);
+    let dark = lpm_cn_rom_is_dark(theme);
+    container::Style {
+        background: Some(Background::Color(c.page)),
+        text_color: Some(c.text),
+        border: iced::Border {
+            radius: 14.0.into(),
+            width: 1.0,
+            color: c.border,
+        },
+        shadow: iced::Shadow {
+            color: Color::from_rgba(0.0, 0.0, 0.0, if dark { 0.45 } else { 0.14 }),
+            offset: iced::Vector::new(0.0, 8.0),
+            blur_radius: 28.0,
+        },
+        ..container::Style::default()
+    }
+}
+
+fn lpm_cn_rom_card_container_style(theme: &Theme) -> container::Style {
+    let c = shell_colors(theme);
+    let dark = lpm_cn_rom_is_dark(theme);
+    container::Style {
+        background: Some(Background::Color(c.panel)),
+        text_color: Some(c.text),
+        border: iced::Border {
+            radius: 11.0.into(),
+
+            width: if dark { 1.0 } else { 0.0 },
+            color: if dark { c.border } else { Color::TRANSPARENT },
+        },
+        shadow: iced::Shadow {
+            color: Color::from_rgba(0.0, 0.0, 0.0, if dark { 0.38 } else { 0.09 }),
+            offset: iced::Vector::new(0.0, 3.0),
+            blur_radius: 10.0,
+        },
+        ..container::Style::default()
+    }
+}
+
+fn lpm_rounded_primary_button_style(
+    theme: &Theme,
+    status: iced::widget::button::Status,
+) -> iced::widget::button::Style {
+    let c = shell_colors(theme);
+    let hovered = matches!(status, iced::widget::button::Status::Hovered);
+    iced::widget::button::Style {
+        background: Some(Background::Color(if hovered {
+            Color::from_rgba(c.accent.r, c.accent.g, c.accent.b, 0.87)
+        } else {
+            c.accent
+        })),
+        text_color: Color::WHITE,
+        border: iced::Border {
+            radius: 11.0.into(),
+            width: 0.0,
+            color: Color::TRANSPARENT,
+        },
+        ..iced::widget::button::Style::default()
+    }
+}
+
+fn lpm_rounded_secondary_button_style(
+    theme: &Theme,
+    status: iced::widget::button::Status,
+) -> iced::widget::button::Style {
+    let c = shell_colors(theme);
+    let hovered = matches!(status, iced::widget::button::Status::Hovered);
+    iced::widget::button::Style {
+        background: Some(Background::Color(if hovered { c.tint } else { c.panel })),
+        text_color: c.text,
+        border: iced::Border {
+            radius: 11.0.into(),
+            width: 1.0,
+            color: c.border,
+        },
+        ..iced::widget::button::Style::default()
+    }
+}
+
+fn lpm_translate_fixed_or(ko_source: &str, en_fallback: &str) -> String {
+    let lang = active_language_option();
+    if lang.is_korean() {
+        return ko_source.to_string();
+    }
+    lpmbox_core::language_catalog::translate_fixed(lang.code(), ko_source)
+        .unwrap_or_else(|| en_fallback.to_string())
+}
+
+fn lpm_localized_lpm_error_message(err: &LpmError) -> String {
+    match err {
+        LpmError::SellerRomDetected(model) => {
+            let template = lpmbox_core::error::SELLER_ROM_MESSAGE_TEMPLATE;
+            lpm_translate_fixed_or(template, template).replace("{model}", model)
+        }
+        _ => err.to_string(),
+    }
 }
 
 fn lpm_translate_owned(content: String) -> String {
@@ -4062,6 +4168,9 @@ struct App {
     log_cache_dirty: bool,
     log_refresh_suspended: bool,
 
+    cn_rom_popup_open: bool,
+    cn_rom_password_copied: bool,
+
     rom_firmware_info: Option<FirmwareInfo>,
     rom_firmware_error: Option<String>,
     rom_mtk_driver_installed: Option<bool>,
@@ -6011,6 +6120,11 @@ enum Message {
     StartOtaDisable,
     StartOtaEnable,
     OpenFirmwareDownload,
+    OpenCnRomPopup,
+    CloseCnRomPopup,
+    OpenCnRomDownloadUrl(&'static str),
+    CopyToClipboard(String),
+    ClearCnRomCopiedState,
     OpenQna,
     OpenDeveloperYoutube,
     OpenDonate,
@@ -6115,6 +6229,9 @@ impl App {
         log_display_rows_cache: build_log_display_rows(&[]),
         log_cache_dirty: false,
         log_refresh_suspended: false,
+
+        cn_rom_popup_open: false,
+        cn_rom_password_copied: false,
 
         rom_firmware_info: None,
         rom_firmware_error: None,
@@ -6964,6 +7081,43 @@ Message::OpenFirmwareDownload => {
     Task::none()
 }
 
+Message::OpenCnRomPopup => {
+    self.cn_rom_popup_open = true;
+    self.cn_rom_password_copied = false;
+    Task::none()
+}
+
+Message::CloseCnRomPopup => {
+    self.cn_rom_popup_open = false;
+    self.cn_rom_password_copied = false;
+    Task::none()
+}
+
+Message::OpenCnRomDownloadUrl(url) => {
+    if let Err(err) = open::that(url) {
+        self.push_log(format!("[프로그램] PRC(중국 내수롬) 다운로드 링크 열기 실패: {err}"));
+    }
+    Task::none()
+}
+
+Message::CopyToClipboard(text) => {
+    self.cn_rom_password_copied = true;
+    Task::batch([
+        iced::clipboard::write(text),
+        Task::perform(
+            async {
+                tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+            },
+            |_| Message::ClearCnRomCopiedState,
+        ),
+    ])
+}
+
+Message::ClearCnRomCopiedState => {
+    self.cn_rom_password_copied = false;
+    Task::none()
+}
+
 Message::OpenQna => {
     if let Err(err) = open::that(
         "https://dwas.tistory.com/category/%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8/LPMBOX%20%2812.7%2C%2012.1%2C%2011%29",
@@ -7706,7 +7860,6 @@ fn view(&self) -> Element<'_, Message> {
             .into()
     };
 
-    // UI/UX Pro Max: 추가 옵션 페이지 재구성
     let accent_bar = || container(iced::widget::Space::new().width(Length::Fixed(4.0)).height(Length::Fixed(22.0)))
         .width(Length::Fixed(4.0))
         .height(Length::Fixed(22.0))
@@ -7907,6 +8060,9 @@ fn view(&self) -> Element<'_, Message> {
     } else if self.rom_should_show_mtk_driver_popup() {
         layers.push(self.rom_mtk_driver_popup_view());
     }
+    if self.cn_rom_popup_open {
+        layers.push(self.cn_rom_popup_view());
+    }
     if self.startup_disclaimer_open {
         layers.push(self.startup_disclaimer_dialog());
     }
@@ -7932,7 +8088,7 @@ fn nav_icon_handle(&self, page: NavPage) -> iced::widget::image::Handle {
 
 fn reboot_panel_view(&self) -> Element<'_, Message> {
     let adb_ready = self.dashboard_info.connected && !self.busy;
-    // 시스템으로 재부팅은 fastboot/fastbootd 상태에서도 `fastboot reboot`으로 수행 가능.
+
     let sys_ready = (self.dashboard_info.connected || self.fastboot_present) && !self.busy;
     let sys = shell_action(
         lpm_translate_owned("시스템으로 재부팅".to_string()),
@@ -9876,6 +10032,116 @@ fn rom_mtk_driver_popup_view(&self) -> Element<'_, Message> {
     )
 }
 
+fn cn_rom_popup_view(&self) -> Element<'_, Message> {
+    let label_col_width = 104.0_f32;
+
+    let mut cards = column![].spacing(14).width(Length::Fill);
+    for entry in cn_rom_catalog::CATALOG {
+        let card_header = row![
+            text(entry.model).size(17).font(lpm_bold_font()),
+            text(entry.product_name).size(13),
+        ]
+        .spacing(10)
+        .align_y(iced::Alignment::Center);
+
+        let version_row = row![
+            text(lpm_translate_fixed_or("최신 버전", "Latest version"))
+                .size(11)
+                .width(Length::Fixed(label_col_width)),
+            text(entry.version).size(11).font(Font::MONOSPACE),
+        ]
+        .spacing(8)
+        .align_y(iced::Alignment::Center);
+
+        let download_btn = button(
+            text(lpm_translate_fixed_or("다운로드", "Download"))
+                .size(13)
+                .width(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Center),
+        )
+        .padding([10.0, 16.0])
+        .width(Length::Fill)
+        .style(lpm_rounded_primary_button_style)
+        .on_press(Message::OpenCnRomDownloadUrl(entry.download_url));
+
+        let card = container(
+            column![card_header, version_row, download_btn]
+                .spacing(10)
+                .width(Length::Fill),
+        )
+        .padding([14.0, 18.0])
+        .width(Length::Fill)
+        .style(lpm_cn_rom_card_container_style);
+        cards = cards.push(card);
+    }
+
+    let copy_label = if self.cn_rom_password_copied {
+        lpm_translate_fixed_or("복사됨", "Copied")
+    } else {
+        lpm_translate_fixed_or("복사", "Copy")
+    };
+
+    let shared_password_row = row![
+        text(lpm_translate_fixed_or("압축 비밀번호", "Unzip password"))
+            .size(11)
+            .width(Length::Fixed(label_col_width)),
+        text(cn_rom_catalog::UNZIP_PASSWORD)
+            .size(11)
+            .font(Font::MONOSPACE),
+        button(text(copy_label).size(11))
+            .padding([5.0, 14.0])
+            .style(lpm_rounded_secondary_button_style)
+            .on_press(Message::CopyToClipboard(
+                cn_rom_catalog::UNZIP_PASSWORD.to_string(),
+            )),
+    ]
+    .spacing(10)
+    .align_y(iced::Alignment::Center);
+
+    let popup_content = container(
+        column![
+            text(lpm_translate_fixed_or(
+                "PRC(중국 내수롬) 다운로드",
+                "Download CN ROM",
+            ))
+            .size(18)
+            .font(lpm_bold_font())
+            .width(Length::Fill)
+            .align_x(iced::alignment::Horizontal::Center),
+            cards,
+            shared_password_row,
+            button(text(lpm_translate_fixed_or("닫기", "Close")).size(12))
+                .padding([8.0, 22.0])
+                .style(lpm_rounded_secondary_button_style)
+                .on_press(Message::CloseCnRomPopup),
+        ]
+        .spacing(14)
+        .width(Length::Fill)
+        .align_x(iced::Alignment::Center),
+    )
+    .width(Length::Fixed(440.0))
+    .height(Length::Shrink)
+    .padding([22.0, 24.0])
+    .style(lpm_cn_rom_popup_container_style);
+
+    let scrim = container(iced::widget::Space::new())
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(lpm_nav_mtk_driver_popup_scrim_style);
+
+    let centered = container(popup_content)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .align_x(iced::alignment::Horizontal::Center)
+        .align_y(iced::alignment::Vertical::Center);
+
+    iced::widget::opaque(
+        iced::widget::Stack::with_children(vec![scrim.into(), centered.into()])
+            .width(Length::Fill)
+            .height(Length::Fill),
+    )
+}
+
 fn rom_toggle_switch(&self, enabled: bool, locked: bool) -> Element<'static, Message> {
     let knob = container(iced::widget::Space::new())
         .width(Length::Fixed(22.0))
@@ -10771,9 +11037,12 @@ fn run_flash_flow(
     }) {
         Ok(device) => device,
         Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Error(format!(
-                "ADB 기기 확인 실패: {err}"
-            )));
+            let message = if matches!(err, LpmError::SellerRomDetected(_)) {
+                lpm_localized_lpm_error_message(&err)
+            } else {
+                format!("ADB 기기 확인 실패: {}", lpm_localized_lpm_error_message(&err))
+            };
+            let _ = tx.send(ProinfoLiveEvent::Error(message));
             return;
         }
     };
@@ -11274,9 +11543,12 @@ fn run_country_reset_flow(
     if let Err(err) = lpmbox_device::probe_adb_device_for_convert_wipe(|message| {
         let _ = tx.send(ProinfoLiveEvent::Log(message));
     }) {
-        let _ = tx.send(ProinfoLiveEvent::Error(format!(
-            "ADB 기기 확인 실패: {err}"
-        )));
+        let message = if matches!(err, LpmError::SellerRomDetected(_)) {
+            lpm_localized_lpm_error_message(&err)
+        } else {
+            format!("ADB 기기 확인 실패: {}", lpm_localized_lpm_error_message(&err))
+        };
+        let _ = tx.send(ProinfoLiveEvent::Error(message));
         return;
     }
 
@@ -11939,8 +12211,6 @@ fn find_proinfo_country_token(data: &[u8]) -> Option<(usize, Vec<u8>)> {
         }
     }
 
-    // 후보 목록에 없는 2글자 국가 코드(예: VNXX, SGXX 등)도 감지.
-    // ASCII 대문자 2글자 뒤에 'XX'가 붙은 4바이트 토큰을 선형 탐색.
     for i in 0..data.len().saturating_sub(3) {
         let bytes = &data[i..i + 4];
         if bytes[0].is_ascii_uppercase()
@@ -12228,11 +12498,11 @@ async fn check_firmware_worker(image_dir: PathBuf) -> Result<RomFirmwareCheckRes
 
 async fn load_dashboard_snapshot_worker() -> Result<DashboardSnapshot, String> {
     tokio::task::spawn_blocking(|| {
-        // fastboot는 ADB와 독립적으로 감지(기기가 bootloader/fastbootd에 있을 수 있음).
+
         let fastboot_present = lpmbox_device::fastboot_has_device();
         match lpmbox_device::read_dashboard_device_info() {
             Ok(info) => Ok(DashboardSnapshot { info, fastboot_present }),
-            // ADB 조회 실패라도 fastboot 감지 결과는 전달해야 재부팅 버튼 활성화에 쓸 수 있다.
+
             Err(_) if fastboot_present => Ok(DashboardSnapshot {
                 info: lpmbox_device::DashboardDeviceInfo::default(),
                 fastboot_present,
@@ -12353,7 +12623,7 @@ fn dark_outline_png_handle(
         &image.to_rgba8(),
         width,
         height,
-        image_crate::imageops::FilterType::Lanczos3,
+        image_crate::imageops::FilterType::Triangle,
     );
     recolor_monochrome_icon_for_dark(&mut resized);
     iced::widget::image::Handle::from_rgba(width, height, resized.into_raw())
@@ -12380,7 +12650,7 @@ fn smooth_png_handle(bytes: &'static [u8], width: u32, height: u32) -> iced::wid
         &rgba,
         width,
         height,
-        image_crate::imageops::FilterType::Lanczos3,
+        image_crate::imageops::FilterType::Triangle,
     );
 
     iced::widget::image::Handle::from_rgba(width, height, resized.into_raw())
@@ -12819,9 +13089,6 @@ fn lpm_clean_display_value(value: &str) -> String {
     }
 }
 
-// TB375FC PRC ZUX_1.5.10.103 이상은 Red State 유발하는
-// 구 ROW 라인(ZUI_17.5.10.057 포함 그 이하 전부: 17.5.10.056~000, 17.0.x, 16.x 등)을 깔지 못하도록 막는다.
-// 숫자 비교 기반이라 지금까지 알려진 모든 낮은 ZUI 번호(17.0.04.266, 17.0.03.*, 17.0.0.*, 16.*)가 자동 차단된다.
 fn prc_blocks_row_install(device_version: &str, image_version: Option<&str>) -> bool {
     let Some(dev_tail) = device_version.find("ZUX").map(|i| &device_version[i..]) else {
         return false;
@@ -13733,7 +14000,7 @@ mod prc_row_install_gate_tests {
     }
     #[test]
     fn prc_103_and_above_block_old_row_lines() {
-        // 숫자 비교라 알려진 낮은 ZUI 번호(17.0.04.266, 17.0.03.*, 17.0.0.*, 16.* 등)가 전부 막힌다.
+
         assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.0.04.266_ST")));
         assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.5.10.057_ST")));
         assert!(prc_blocks_row_install("TB375FC_ZUX_1.5.10.103_ST", Some("ZUI_17.5.10.056_ST")));
@@ -13755,7 +14022,7 @@ mod prc_row_install_gate_tests {
     }
     #[test]
     fn user_supplied_examples_route_correctly_on_prc_103() {
-        // 사용자 예시 그대로. 특정 버전 리스트가 아니라 숫자 사전식 비교로 분류된다.
+
         let dev = "TB375FC_ZUX_1.5.10.103_ST";
         for blocked in ["ZUI_17.5.10.057_ST","ZUI_17.0.04.266_ST","ZUI_16.0.30.018_ST","ZUI_17.0.04.021_ST"] {
             assert!(prc_blocks_row_install(dev, Some(blocked)), "{blocked} 는 차단 대상");

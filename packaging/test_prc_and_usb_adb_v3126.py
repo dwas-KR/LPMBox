@@ -12,7 +12,6 @@ class PrcAndUsbAdbRegression(unittest.TestCase):
     def test_subscriptions_run_on_all_idle_pages(self):
         area=GUI.split("fn subscription(&self)",1)[1].split("fn update(",1)[0]
         self.assertIn("if !self.busy && !self.ui_animation_active()",area)
-        # The separate model-placeholder timer may still be page-scoped.
         self.assertIn("map(|_| Message::DashboardRefreshTick)",area.split("if matches!(self.active_nav",1)[0])
 
     def test_dashboard_tick_does_not_depend_on_selected_page(self):

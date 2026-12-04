@@ -1528,5 +1528,15 @@
   "후": "después",
   "후면": "después",
   "후원하기": "Apoyar",
-  "후원하기 링크 열기 실패": "después enlace abrir falló"
+  "후원하기 링크 열기 실패": "después enlace abrir falló",
+  "기기에 설치된 ROM은 유통업자(셀러)가 제품을 임의로 개봉하여 수정한 비공식 운영체제(펌웨어) 입니다. 해당 {model} 에 맞는 PRC(중국 내수롬) 설치 후 ROW(글로벌롬) 작업을 시도해주세요.": "La ROM instalada en este dispositivo es un firmware no oficial modificado por el vendedor tras abrir el producto. Instala primero la PRC (ROM de China) oficial para {model} y, a continuación, vuelve a intentar la operación ROW (ROM global).",
+  "PRC(중국 내수롬) 조회": "CN ROM",
+  "PRC(중국 내수롬) 다운로드": "Descargar CN ROM",
+  "외부 브라우저에서 Lenovo 공식 CDN으로 다운로드됩니다.": "Se abre en tu navegador y descarga desde el CDN oficial de Lenovo.",
+  "최신 버전": "Última versión",
+  "압축 비밀번호": "Contraseña del archivo",
+  "다운로드": "Descargar",
+  "닫기": "Cerrar",
+  "복사": "Copiar",
+  "복사됨": "Copiado"
 }

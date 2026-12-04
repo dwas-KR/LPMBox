@@ -265,8 +265,7 @@ pub fn supported_row_version(version: Option<&str>) -> bool {
         .unwrap_or_default();
     if values.len() != 4 { return false; }
     let v = (values[0], values[1], values[2], values[3]);
-    // 17.5.10.057+ is the verified ROW line; 17.0.04.x is the TB373FU ROW "04" line
-    // (same MT6897 device LK) — downstream warns its AVB pairing is hardware-unverified.
+
     v >= (17, 5, 10, 57) || (values[0], values[1], values[2]) == (17, 0, 4)
 }
 
@@ -446,9 +445,7 @@ where F: FnMut(String) {
     let lk = match region {
         RomRegion::Row => {
             validate_tb373_row_release(version)?;
-            // 17.5.10.057 이하 = 서명검증이 아직 Red State를 걸지 않는 세대 → 원본 lk.img 사용(패치 없음)
-            // 17.5.10.084 이상 (084/095/107/.../17.5.x) = LPMBOX-LK 1.0.0 내장 패치 LK 사용(실기기 검증됨)
-            // 그 외(17.0.04.x 등) = 사용자 제공 LPMBOX_lk.img 또는 PRC103 호환 패치
+
             let row_sub = version
                 .and_then(|v| v.strip_prefix("ZUI_"))
                 .and_then(|v| v.strip_suffix("_ST"))
@@ -459,11 +456,11 @@ where F: FnMut(String) {
                         .map(|p| (p[0], p[1], p[2], p[3]))
                 });
             let is_17_5_pre_084 = matches!(row_sub, Some((17, 5, 10, b)) if b <= 83);
-            // 17.5.10.84+, 17.5.11.x, 17.5.12.x … 모두 포함
+
             let is_17_5_084plus = matches!(row_sub, Some((17, 5, 10, b)) if b >= 84)
                 || matches!(row_sub, Some((17, 5, c, _)) if c >= 11);
             if is_17_5_pre_084 {
-                // 057까지는 원본 LK로도 Red State 안 뜸 → 펌웨어 자체 lk.img 그대로 사용(패치 없음)
+
                 let stock = fs::read(image_dir.join("lk.img")).map_err(|err| invalid(format!(
                     "ROW {} 원본 lk.img가 필요합니다: {err}", version.unwrap_or("UNKNOWN")
                 )))?;
@@ -488,9 +485,7 @@ where F: FnMut(String) {
                 }
                 verified_tb375_release_lk()?.to_vec()
             } else {
-                // 다른 세대(예: 17.0.04.x 멀티섹션 컨테이너)는 내장 084 LK도, PRC103 호환 패치도 못 씀.
-                // 1) 사용자가 외부에서 서명우회 패치한 LK를 image 폴더에 LPMBOX_lk.img로 미리 넣었으면 그대로 사용.
-                // 2) 없으면 펌웨어 자체 lk.img로 PRC103 호환 패치 시도 — cert2 구조 미호환 시 거부(벽돌 방지).
+
                 let user_patched_path = image_dir.join(LPMBOX_PATCHED_LK_FILENAME);
                 if let Ok(bytes) = fs::read(&user_patched_path) {
                     if bytes.len() < 1024 || !bytes.starts_with(&[0x88, 0x16, 0x88, 0x58]) {
@@ -629,26 +624,23 @@ mod tests {
         dtbo[..4].copy_from_slice(&[0xd7,0xb7,0xab,0x1e]);
         dtbo[4..8].copy_from_slice(&32u32.to_be_bytes());
         fs::write(dir.join("dtbo.img"),&dtbo).unwrap();
-        // Minimal valid MTK LK (GFH magic + padding) — 057 path uses stock as-is
+
         let mut stock_lk=vec![0u8;2048];
         stock_lk[..4].copy_from_slice(&[0x88,0x16,0x88,0x58]);
         fs::write(dir.join("lk.img"),&stock_lk).unwrap();
 
-        // 057 (<=083) → stock LK staged as LPMBOX_lk.img
         let mut logs=Vec::new();
         prepare_local_lk_dtbo(RomRegion::Row,Some("ZUI_17.5.10.057_ST"),
             &dir,&mut |msg|logs.push(msg)).unwrap();
         assert_eq!(fs::read(dir.join(LPMBOX_PATCHED_LK_FILENAME)).unwrap(), stock_lk);
         assert_eq!(fs::read(dir.join("lk.img")).unwrap(), stock_lk);
 
-        // 084+ → embedded verified release LK (unchanged behavior)
         let mut logs2=Vec::new();
         prepare_local_lk_dtbo(RomRegion::Row,Some("ZUI_17.5.10.084_ST"),
             &dir,&mut |msg|logs2.push(msg)).unwrap();
         assert_eq!(sha256_hex(&fs::read(dir.join(LPMBOX_PATCHED_LK_FILENAME)).unwrap()),
             TB375_RELEASE_SHA256);
 
-        // 056 (<057) still rejected by supported_row_version gate
         assert!(prepare_local_lk_dtbo(RomRegion::Row,Some("ZUI_17.5.10.056_ST"),
             &dir,&mut |_|{}).is_err());
 

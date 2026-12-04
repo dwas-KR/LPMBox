@@ -1528,5 +1528,15 @@
   "후": "after",
   "후면": "rear",
   "후원하기": "Ủng hộ",
-  "후원하기 링크 열기 실패": "after liên kết mở thất bại"
+  "후원하기 링크 열기 실패": "after liên kết mở thất bại",
+  "기기에 설치된 ROM은 유통업자(셀러)가 제품을 임의로 개봉하여 수정한 비공식 운영체제(펌웨어) 입니다. 해당 {model} 에 맞는 PRC(중국 내수롬) 설치 후 ROW(글로벌롬) 작업을 시도해주세요.": "ROM trên thiết bị này là firmware không chính thức do người bán tự ý mở và chỉnh sửa. Hãy cài PRC (ROM Trung Quốc) phù hợp cho {model} trước, sau đó thử lại thao tác ROW (ROM toàn cầu).",
+  "PRC(중국 내수롬) 조회": "CN ROM",
+  "PRC(중국 내수롬) 다운로드": "Tải CN ROM",
+  "외부 브라우저에서 Lenovo 공식 CDN으로 다운로드됩니다.": "Mở trong trình duyệt của bạn và tải xuống từ CDN chính thức của Lenovo.",
+  "최신 버전": "Phiên bản mới nhất",
+  "압축 비밀번호": "Mật khẩu giải nén",
+  "다운로드": "Tải xuống",
+  "닫기": "Đóng",
+  "복사": "Sao chép",
+  "복사됨": "Đã sao chép"
 }

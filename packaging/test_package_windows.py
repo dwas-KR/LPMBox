@@ -7,13 +7,12 @@ from package_windows import read_version, source_files
 class PackagePolicies(unittest.TestCase):
     def test_current_version(self):
         root = Path(__file__).resolve().parent.parent
-        self.assertEqual(read_version(root), "4.1.1")
+        self.assertEqual(read_version(root), "4.1.2")
 
     def test_v4_release_metadata_uses_workspace_version(self):
         root = Path(__file__).resolve().parent.parent
         gui = (root / "crates/lpmbox-gui/src/main.rs").read_text(encoding="utf-8")
         self.assertIn('concat!("v", env!("CARGO_PKG_VERSION"))', gui)
-        # Release changelog was intentionally removed from this source tree.
         self.assertFalse((root / "CHANGELOG_v4.0.1.md").exists())
         packer = (root / "packaging/package_windows.py").read_text(encoding="utf-8")
         self.assertNotIn('"CHANGELOG_v4.0.1.md"', packer)

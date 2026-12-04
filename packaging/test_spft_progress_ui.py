@@ -19,7 +19,6 @@ def section(name):
     end = GUI.find("\nfn ", start + 5)
     return GUI[start:end if end >= 0 else None]
 
-
 class SpftReadbackPrearmTests(unittest.TestCase):
     def test_both_readback_flows_prearm_before_usb_reboot(self):
         for method in ("run_optional_country_proinfo_backup",):
@@ -58,7 +57,6 @@ class SpftReadbackPrearmTests(unittest.TestCase):
         self.assertEqual(GUI.count("lpmbox_spft::execute_proinfo_readback_streaming("),0)
         self.assertIn('command.arg("-c").arg("download");',SPFT)
 
-
 class GbstExecutionUiTests(unittest.TestCase):
     def test_log_page_uses_execution_summary_timeline_and_logs(self):
         self.assertIn("self.gbst_rom_execution_panel()", GUI)
@@ -90,7 +88,6 @@ class GbstExecutionUiTests(unittest.TestCase):
                 for key in keys:
                     self.assertTrue(data.get(key),f"{language}:{key}")
                 self.assertEqual(data["lpm.exec.connection.preloader"],"PreLoader")
-
 
 if __name__ == "__main__":
     unittest.main()
