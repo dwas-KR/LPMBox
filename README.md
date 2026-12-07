@@ -26,7 +26,6 @@
 | --- | --- | --- |
 | TB375FC | TB373FU | Xiaoxin Pad Pro 2025 |
 | TB335FC | TB336FU | Xiaoxin Pad 2025 |
-| TB365FC | TB361FU | Xiaoxin Pad 12.1 |
 
 > **Compatibility is version-specific.** Listing a device does not guarantee that every ROM, region conversion or LK patch is supported. The application may block unverified configurations.
 
