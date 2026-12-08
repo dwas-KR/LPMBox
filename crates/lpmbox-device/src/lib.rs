@@ -574,41 +574,21 @@ where
     on_log("[OTA] 업데이트 관련 패키지를 비활성화합니다.".to_string());
 
     for package in ["com.lenovo.ota", "com.tblenovo.lenovowhatsnew", "com.lenovo.tbengine"] {
-        let uninstall_command = format!("pm uninstall -k --user 0 {package}");
-        let disable_command = format!("pm disable-user --user 0 {package}");
+        let command = format!("pm disable-user --user 0 {package}");
 
-        let uninstall_output = adb_shell_checked(&uninstall_command);
-        let uninstall_ok = matches!(
-            &uninstall_output,
-            Ok(output) if !output.to_ascii_lowercase().contains("failure")
-        );
-
-        if uninstall_ok {
-            on_log(format!("[OTA] 패키지 비활성화: {package}"));
-            continue;
-        }
-
-        match adb_shell_checked(&disable_command) {
+        match adb_shell_checked(&command) {
             Ok(output) if !output.to_ascii_lowercase().contains("failure") => {
                 let suffix = output.trim();
                 if suffix.is_empty() {
-                    on_log(format!("[OTA] 패키지 비활성화: {package} (disable-user)"));
+                    on_log(format!("[OTA] 패키지 비활성화: {package}"));
                 } else {
-                    on_log(format!(
-                        "[OTA] 패키지 비활성화: {package} (disable-user) / {suffix}"
-                    ));
+                    on_log(format!("[OTA] 패키지 비활성화: {package} / {suffix}"));
                 }
             }
-            Ok(output) => {
-                let uninstall_detail: String = match &uninstall_output {
-                    Ok(out) => out.trim().to_string(),
-                    Err(err) => err.to_string(),
-                };
-                on_log(format!(
-                    "[OTA] 패키지 비활성화 확인 필요: {package} / uninstall={uninstall_detail} / disable-user={}",
-                    output.trim()
-                ));
-            }
+            Ok(output) => on_log(format!(
+                "[OTA] 패키지 비활성화 확인 필요: {package} / {}",
+                output.trim()
+            )),
             Err(err) => on_log(format!(
                 "[OTA] 패키지 비활성화 확인 필요: {package} / {err}"
             )),
@@ -1533,8 +1513,11 @@ fn dashboard_getprop(adb: &mut AdbManager, name: &str) -> String {
 }
 
 fn dashboard_has_package(adb: &mut AdbManager, package_name: &str) -> bool {
+    // -e: list only enabled packages. Disabled (disable-user) or uninstalled
+    // packages are both treated as "no longer active" so the dashboard flips
+    // from "차단 필요" to "차단 완료" after OTA disable.
     let output = adb
-        .shell(&format!("pm list packages {package_name}"))
+        .shell(&format!("pm list packages -e {package_name}"))
         .unwrap_or_default();
 
     output.lines().any(|line| {

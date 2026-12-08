@@ -6072,6 +6072,7 @@ fn localized_country_name(index: usize, language: LanguageOption) -> &'static st
 enum Message {
     Noop,
     SelectImageFolder,
+    ImageFolderPicked(Option<PathBuf>),
     CheckFirmware,
     FirmwareChecked(Result<RomFirmwareCheckResult, String>),
 
@@ -7165,7 +7166,6 @@ Message::OpenDonate => {
 }
 
 Message::OpenDonateLink(url) => {
-    self.donate_popup = None;
     if let Err(err) = open::that(url) {
         self.push_log(format!("[설정] 후원하기 링크 열기 실패: {err}"));
     }
@@ -7426,10 +7426,20 @@ Message::SidebarAnimTick => {
                 }
 
                 let dialog_title = lpm_translate_owned("LPMBox image 폴더 선택".to_string());
-                let Some(folder) = rfd::FileDialog::new()
-                    .set_title(&dialog_title)
-                    .pick_folder()
-                else {
+                Task::perform(
+                    async move {
+                        rfd::AsyncFileDialog::new()
+                            .set_title(&dialog_title)
+                            .pick_folder()
+                            .await
+                            .map(|handle| handle.path().to_path_buf())
+                    },
+                    Message::ImageFolderPicked,
+                )
+            }
+
+            Message::ImageFolderPicked(picked) => {
+                let Some(folder) = picked else {
                     self.push_log("image 폴더 선택이 취소되었습니다.");
                     return Task::none();
                 };
@@ -7453,7 +7463,7 @@ Message::SidebarAnimTick => {
                 self.rom_vc_runtime_error = None;
                 self.rom_show_routine_select = false;
                 self.rom_option_target = None;
-    self.running_rom_target = None;
+                self.running_rom_target = None;
                 self.rom_option_data_wipe = true;
                 self.rom_option_data_wipe_locked = true;
                 self.rom_option_country_code = None;
@@ -10588,10 +10598,7 @@ fn return_to_rom_image_info_after_device_state_changed(
         }
 
         let Some(image_dir) = self.image_dir.clone() else {
-            self.active_nav = NavPage::Log;
-            self.push_log("[국가 코드 재설정] 먼저 ROM 작업에서 image 폴더를 선택해주세요.");
-            self.push_log("[국가 코드 재설정] proinfo 파티션만 플래싱하려면 선택한 image 폴더의 flash.xml, scatter, DA 파일이 필요합니다.");
-            return Task::none();
+            return self.update(Message::SelectImageFolder);
         };
 
         self.active_nav = NavPage::Log;
@@ -12331,6 +12338,80 @@ fn verify_proinfo_country_file(path: &Path, selected_country_code: &str) -> bool
 }
 
 const PROINFO_COUNTRY_CODE_OFFSET: usize = 0x3C;
+
+#[cfg(test)]
+mod proinfo_country_patch_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static ID: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_proinfo(tag: &str, data: Vec<u8>) -> std::path::PathBuf {
+        let n = ID.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "lpmbox_proinfo_{}_{tag}_{n}.bin",
+            std::process::id()
+        ));
+        std::fs::write(&path, data).unwrap();
+        path
+    }
+
+    fn with_country(bytes: &[u8]) -> Vec<u8> {
+        let mut data = vec![0u8; 128];
+        data[0x3C..0x40].copy_from_slice(bytes);
+        data
+    }
+
+    #[test]
+    fn normal_krxx_is_rewritten_to_user_selection() {
+        let path = temp_proinfo("normal", with_country(b"KRXX"));
+        let msg = patch_proinfo_country_file(&path, "US").unwrap();
+        let out = std::fs::read(&path).unwrap();
+        assert_eq!(&out[0x3C..0x40], b"USXX");
+        assert!(msg.contains("0x3C"), "{msg}");
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn empty_country_bytes_fall_back_to_0x3c() {
+        let path = temp_proinfo("empty", with_country(&[0, 0, 0, 0]));
+        patch_proinfo_country_file(&path, "US").unwrap();
+        let out = std::fs::read(&path).unwrap();
+        assert_eq!(&out[0x3C..0x40], b"USXX");
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn lowercase_token_is_normalised_to_uppercase() {
+        let path = temp_proinfo("lower", with_country(b"kRXX"));
+        patch_proinfo_country_file(&path, "US").unwrap();
+        let out = std::fs::read(&path).unwrap();
+        assert_eq!(&out[0x3C..0x40], b"USXX");
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn all_zero_file_falls_back_to_0x3c() {
+        let path = temp_proinfo("zero", vec![0u8; 128]);
+        patch_proinfo_country_file(&path, "US").unwrap();
+        let out = std::fs::read(&path).unwrap();
+        assert_eq!(&out[0x3C..0x40], b"USXX");
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn only_country_bytes_change_on_normal_file() {
+        let mut data = vec![0xAAu8; 128];
+        data[0x3C..0x40].copy_from_slice(b"KRXX");
+        let path = temp_proinfo("preserve", data);
+        patch_proinfo_country_file(&path, "US").unwrap();
+        let out = std::fs::read(&path).unwrap();
+        assert_eq!(&out[0x3C..0x40], b"USXX");
+        assert!(out[..0x3C].iter().all(|&b| b == 0xAA), "prefix changed");
+        assert!(out[0x40..].iter().all(|&b| b == 0xAA), "suffix changed");
+        let _ = std::fs::remove_file(path);
+    }
+}
 
 fn find_proinfo_country_token(data: &[u8]) -> Option<(usize, Vec<u8>)> {
     for code in proinfo_country_code_candidates() {

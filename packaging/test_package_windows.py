@@ -7,7 +7,7 @@ from package_windows import read_version, source_files
 class PackagePolicies(unittest.TestCase):
     def test_current_version(self):
         root = Path(__file__).resolve().parent.parent
-        self.assertEqual(read_version(root), "4.1.3")
+        self.assertEqual(read_version(root), "4.1.4")
 
     def test_v4_release_metadata_uses_workspace_version(self):
         root = Path(__file__).resolve().parent.parent
