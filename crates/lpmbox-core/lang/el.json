@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Η συσκευή Android ADB συνδέθηκε και εγκρίθηκε.",
   "usb.recovery": "[USB] Η συσκευή είναι συνδεδεμένη σε λειτουργία Recovery ADB.",
   "usb.server_blocking": "[USB] Η διεπαφή USB ADB χρησιμοποιείται ήδη. Κλείστε άλλα προγράμματα ADB και δοκιμάστε ξανά.",
-  "usb.unauthorized": "[USB] Απαιτείται έγκριση ADB. Επιτρέψτε την αποσφαλμάτωση USB στο tablet."
+  "usb.unauthorized": "[USB] Απαιτείται έγκριση ADB. Επιτρέψτε την αποσφαλμάτωση USB στο tablet.",
+  "lpm.donate.membership": "Εγγραφή στη συνδρομή YouTube",
+  "lpm.donate.after_success": "Η εργασία ολοκληρώθηκε!\nΑν το LPMBox σας βοήθησε,\nυποστηρίξτε το με μια δωρεά."
 }

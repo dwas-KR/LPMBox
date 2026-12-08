@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Android-устройство подключено по ADB, разрешение получено.",
   "usb.recovery": "[USB] Устройство подключено в режиме Recovery ADB.",
   "usb.server_blocking": "[USB] Интерфейс USB ADB занят. Закройте другие программы ADB и повторите попытку.",
-  "usb.unauthorized": "[USB] Требуется разрешение ADB. Разрешите отладку по USB на планшете."
+  "usb.unauthorized": "[USB] Требуется разрешение ADB. Разрешите отладку по USB на планшете.",
+  "lpm.donate.membership": "Оформить членство на YouTube",
+  "lpm.donate.after_success": "Задача выполнена!\nЕсли LPMBox был вам полезен,\nподдержите проект пожертвованием."
 }

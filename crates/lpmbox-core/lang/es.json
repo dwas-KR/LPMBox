@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Dispositivo Android conectado y autorizado mediante ADB.",
   "usb.recovery": "[USB] El dispositivo está conectado en modo Recovery ADB.",
   "usb.server_blocking": "[USB] La interfaz USB ADB está ocupada. Cierra otros programas ADB y vuelve a intentarlo.",
-  "usb.unauthorized": "[USB] Se requiere autorización ADB. Permite la depuración USB en la tableta."
+  "usb.unauthorized": "[USB] Se requiere autorización ADB. Permite la depuración USB en la tableta.",
+  "lpm.donate.membership": "Suscribirse a YouTube",
+  "lpm.donate.after_success": "¡Tarea completada!\nSi LPMBox te ha sido útil,\nconsidera apoyarlo con una donación."
 }

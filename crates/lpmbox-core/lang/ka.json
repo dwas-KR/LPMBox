@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Android ADB მოწყობილობა დაკავშირებულია და ავტორიზებულია.",
   "usb.recovery": "[USB] მოწყობილობა Recovery ADB რეჟიმშია დაკავშირებული.",
   "usb.server_blocking": "[USB] USB ADB ინტერფეისი დაკავებულია. დახურეთ სხვა ADB პროგრამები და სცადეთ ხელახლა.",
-  "usb.unauthorized": "[USB] საჭიროა ADB ავტორიზაცია. დაუშვით USB გამართვა პლანშეტზე."
+  "usb.unauthorized": "[USB] საჭიროა ADB ავტორიზაცია. დაუშვით USB გამართვა პლანშეტზე.",
+  "lpm.donate.membership": "YouTube-ის წევრობის გაფორმება",
+  "lpm.donate.after_success": "დავალება დასრულდა!\nთუ LPMBox დაგეხმარათ,\nმხარი დაუჭირეთ შემოწირულობით."
 }

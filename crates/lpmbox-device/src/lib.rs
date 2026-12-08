@@ -46,7 +46,7 @@ const PRELOADER_POLL_INTERVAL_MS: u64 = 75;
 const ADB_SERVER_ADDR: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 5037);
 const ADB_SERVER_PROBE_TIMEOUT: Duration = Duration::from_millis(150);
 const ADB_WAIT_TIMEOUT: Duration = Duration::from_secs(120);
-const SLOT_A_ADB_WAIT_TIMEOUT: Duration = Duration::from_secs(30);
+const SLOT_A_ADB_WAIT_TIMEOUT: Duration = Duration::from_secs(80);
 const ADB_POLL_INTERVAL: Duration = Duration::from_secs(1);
 const ADB_CONNECT_RETRY_ATTEMPTS: usize = 3;
 const ADB_CONNECT_RETRY_BACKOFF: Duration = Duration::from_millis(150);
@@ -575,16 +575,43 @@ where
 
     for package in ["com.lenovo.ota", "com.tblenovo.lenovowhatsnew", "com.lenovo.tbengine"] {
         let uninstall_command = format!("pm uninstall -k --user 0 {package}");
+        let disable_command = format!("pm disable-user --user 0 {package}");
 
-        match adb_shell_checked(&uninstall_command) {
-            Ok(output) => {
-                if output.trim().is_empty() {
-                    on_log(format!("[OTA] 패키지 비활성화: {package}"));
+        let uninstall_output = adb_shell_checked(&uninstall_command);
+        let uninstall_ok = matches!(
+            &uninstall_output,
+            Ok(output) if !output.to_ascii_lowercase().contains("failure")
+        );
+
+        if uninstall_ok {
+            on_log(format!("[OTA] 패키지 비활성화: {package}"));
+            continue;
+        }
+
+        match adb_shell_checked(&disable_command) {
+            Ok(output) if !output.to_ascii_lowercase().contains("failure") => {
+                let suffix = output.trim();
+                if suffix.is_empty() {
+                    on_log(format!("[OTA] 패키지 비활성화: {package} (disable-user)"));
                 } else {
-                    on_log(format!("[OTA] 패키지 비활성화: {package} / {output}"));
+                    on_log(format!(
+                        "[OTA] 패키지 비활성화: {package} (disable-user) / {suffix}"
+                    ));
                 }
             }
-            Err(err) => on_log(format!("[OTA] 패키지 비활성화 확인 필요: {package} / {err}")),
+            Ok(output) => {
+                let uninstall_detail: String = match &uninstall_output {
+                    Ok(out) => out.trim().to_string(),
+                    Err(err) => err.to_string(),
+                };
+                on_log(format!(
+                    "[OTA] 패키지 비활성화 확인 필요: {package} / uninstall={uninstall_detail} / disable-user={}",
+                    output.trim()
+                ));
+            }
+            Err(err) => on_log(format!(
+                "[OTA] 패키지 비활성화 확인 필요: {package} / {err}"
+            )),
         }
     }
 
@@ -1447,7 +1474,7 @@ pub fn read_dashboard_device_info() -> Result<DashboardDeviceInfo> {
 
     Ok(DashboardDeviceInfo {
         connected: true,
-        country_code: dashboard_display_value(&country_code),
+        country_code: dashboard_country_code_label(&country_code),
         locale: dashboard_display_value(&locale),
         serial_number: dashboard_display_value(&serial_number),
         original_rom: dashboard_rom_label(&original_rom_raw),
@@ -1560,6 +1587,16 @@ fn dashboard_display_value(value: &str) -> String {
 
     if value.is_empty() {
         "알 수 없음".to_string()
+    } else {
+        value.to_string()
+    }
+}
+
+fn dashboard_country_code_label(value: &str) -> String {
+    let value = value.trim();
+
+    if value.is_empty() {
+        "NO SET".to_string()
     } else {
         value.to_string()
     }

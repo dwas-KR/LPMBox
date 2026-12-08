@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Android ADB डिवाइस कनेक्ट है और अनुमति मिल गई है।",
   "usb.recovery": "[USB] डिवाइस Recovery ADB मोड में कनेक्ट है।",
   "usb.server_blocking": "[USB] USB ADB इंटरफ़ेस उपयोग में है। अन्य ADB प्रोग्राम बंद करके फिर कोशिश करें।",
-  "usb.unauthorized": "[USB] ADB अनुमति आवश्यक है। टैबलेट पर USB डीबगिंग की अनुमति दें।"
+  "usb.unauthorized": "[USB] ADB अनुमति आवश्यक है। टैबलेट पर USB डीबगिंग की अनुमति दें।",
+  "lpm.donate.membership": "YouTube सदस्यता लें",
+  "lpm.donate.after_success": "कार्य पूरा हो गया!\nयदि LPMBox ने आपकी मदद की,\nकृपया दान से समर्थन करें।"
 }

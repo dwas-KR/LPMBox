@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Android ADB device connected and authorized.",
   "usb.recovery": "[USB] The device is connected in Recovery ADB mode.",
   "usb.server_blocking": "[USB] The USB ADB interface is in use. Close other ADB programs and try again.",
-  "usb.unauthorized": "[USB] ADB authorization required. Allow USB debugging on the tablet."
+  "usb.unauthorized": "[USB] ADB authorization required. Allow USB debugging on the tablet.",
+  "lpm.donate.membership": "Join YouTube Membership",
+  "lpm.donate.after_success": "The task is complete!\nIf LPMBox helped you,\nplease consider supporting it."
 }

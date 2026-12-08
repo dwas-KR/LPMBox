@@ -4170,6 +4170,8 @@ struct App {
 
     cn_rom_popup_open: bool,
     cn_rom_password_copied: bool,
+    donate_popup: Option<&'static str>,
+    donate_prompted_after_success: bool,
 
     rom_firmware_info: Option<FirmwareInfo>,
     rom_firmware_error: Option<String>,
@@ -6128,6 +6130,8 @@ enum Message {
     OpenQna,
     OpenDeveloperYoutube,
     OpenDonate,
+    OpenDonateLink(&'static str),
+    CloseDonatePopup,
     OpenFeedback,
     OpenDownloadsFolder,
     OpenLogFolder,
@@ -6153,6 +6157,19 @@ enum Message {
     RebootToSystem,
     RebootToFastboot,
     RebootToFastbootd,
+}
+
+const DONATE_MEMBERSHIP_URL: &str = "https://www.youtube.com/channel/UCe3U-W3fIYyIi4SZGK4zI8Q/join";
+const DONATE_ONE_TIME_LINKS: [(&str, &str); 5] = [
+    ("Toss", ""),
+    ("KakaoPay", ""),
+    ("GitHub Sponsors", "https://github.com/sponsors/dwas-KR"),
+    ("Ko-fi", "https://ko-fi.com/dwas_kr"),
+    ("PayPal", ""),
+];
+
+fn donate_one_time_links() -> impl Iterator<Item = (&'static str, &'static str)> {
+    DONATE_ONE_TIME_LINKS.into_iter().filter(|(_, url)| !url.is_empty())
 }
 
 const LPM_EXPERIMENTAL_UI_ENABLED: bool = false;
@@ -6232,6 +6249,8 @@ impl App {
 
         cn_rom_popup_open: false,
         cn_rom_password_copied: false,
+        donate_popup: None,
+        donate_prompted_after_success: false,
 
         rom_firmware_info: None,
         rom_firmware_error: None,
@@ -7137,10 +7156,25 @@ Message::OpenDeveloperYoutube => {
 }
 
 Message::OpenDonate => {
-    if let Err(err) = open::that("https://www.youtube.com/channel/UCe3U-W3fIYyIi4SZGK4zI8Q/join") {
+    if donate_one_time_links().next().is_some() {
+        self.donate_popup = Some("lpm.dashboard.donate_desc");
+        Task::none()
+    } else {
+        self.update(Message::OpenDonateLink(DONATE_MEMBERSHIP_URL))
+    }
+}
+
+Message::OpenDonateLink(url) => {
+    self.donate_popup = None;
+    if let Err(err) = open::that(url) {
         self.push_log(format!("[설정] 후원하기 링크 열기 실패: {err}"));
     }
 
+    Task::none()
+}
+
+Message::CloseDonatePopup => {
+    self.donate_popup = None;
     Task::none()
 }
 
@@ -8042,6 +8076,9 @@ fn view(&self) -> Element<'_, Message> {
     let mut layers: Vec<Element<'_, Message>> = vec![frame];
     if self.should_show_dashboard_update_notice() {
         layers.push(self.dashboard_update_notice_view());
+    }
+    if let Some(body_key) = self.donate_popup.filter(|_| !self.busy) {
+        layers.push(self.donate_popup_view(body_key));
     }
     if self.license_dialog_open {
         layers.push(self.gbst_license_popup());
@@ -9645,50 +9682,56 @@ fn dashboard_update_notice_view(&self) -> Element<'_, Message> {
     let popup_content = container(
         column![
             text(self.catalog("lpm.update.notice.title"))
-                .size(20)
+                .size(19)
                 .font(lpm_bold_font())
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                .wrapping(iced::widget::text::Wrapping::Word),
             text(self.catalog("lpm.update.notice.description"))
-                .size(14)
+                .size(13)
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                .wrapping(iced::widget::text::Wrapping::Word),
             text(version_label)
-                .size(12)
+                .size(11)
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                .wrapping(iced::widget::text::Wrapping::Word),
             row![
                 button(
                     container(
                         text(self.catalog("lpm.update.notice.install"))
-                            .size(13)
-                            .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
-                            .align_x(iced::alignment::Horizontal::Center)
+                            .size(12)
+                            .wrapping(iced::widget::text::Wrapping::Word)
+                            .align_x(iced::alignment::Horizontal::Center),
                     )
                     .width(Length::Fill)
-                    .align_x(iced::alignment::Horizontal::Center),
+                    .height(Length::Fill)
+                    .align_x(iced::alignment::Horizontal::Center)
+                    .align_y(iced::alignment::Vertical::Center)
+                    .padding([2.0, 6.0]),
                 )
-                .width(Length::Fill)
-                .height(Length::Shrink)
-                .padding([12.0, 8.0])
+                .width(Length::FillPortion(3))
+                .height(Length::Fixed(48.0))
+                .padding(0.0)
                 .style(lpm_nav_settings_move_button_style)
                 .on_press(Message::OpenProgramUpdateRelease),
                 button(
                     container(
                         text(self.catalog("lpm.update.notice.later"))
-                            .size(13)
-                            .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
-                            .align_x(iced::alignment::Horizontal::Center)
+                            .size(12)
+                            .wrapping(iced::widget::text::Wrapping::Word)
+                            .align_x(iced::alignment::Horizontal::Center),
                     )
                     .width(Length::Fill)
-                    .align_x(iced::alignment::Horizontal::Center),
+                    .height(Length::Fill)
+                    .align_x(iced::alignment::Horizontal::Center)
+                    .align_y(iced::alignment::Vertical::Center)
+                    .padding([2.0, 6.0]),
                 )
-                .width(Length::Fill)
-                .height(Length::Shrink)
-                .padding([12.0, 8.0])
+                .width(Length::FillPortion(2))
+                .height(Length::Fixed(48.0))
+                .padding(0.0)
                 .style(lpm_nav_settings_move_button_style)
                 .on_press(Message::DismissProgramUpdateNotice),
             ]
@@ -9696,14 +9739,13 @@ fn dashboard_update_notice_view(&self) -> Element<'_, Message> {
             .spacing(12)
             .align_y(iced::Alignment::Center),
         ]
-        .spacing(16)
+        .spacing(14)
         .width(Length::Fill)
         .align_x(iced::Alignment::Center),
     )
-    .width(Length::Fill)
-    .max_width(560.0)
+    .width(Length::Fixed(420.0))
     .height(Length::Shrink)
-    .padding([28.0, 30.0])
+    .padding([22.0, 24.0])
     .style(lpm_nav_dashboard_update_popup_card_style);
 
     let scrim = container(iced::widget::Space::new())
@@ -10120,6 +10162,74 @@ fn cn_rom_popup_view(&self) -> Element<'_, Message> {
         .align_x(iced::Alignment::Center),
     )
     .width(Length::Fixed(440.0))
+    .height(Length::Shrink)
+    .padding([22.0, 24.0])
+    .style(lpm_cn_rom_popup_container_style);
+
+    let scrim = container(iced::widget::Space::new())
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(lpm_nav_mtk_driver_popup_scrim_style);
+
+    let centered = container(popup_content)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .align_x(iced::alignment::Horizontal::Center)
+        .align_y(iced::alignment::Vertical::Center);
+
+    iced::widget::opaque(
+        iced::widget::Stack::with_children(vec![scrim.into(), centered.into()])
+            .width(Length::Fill)
+            .height(Length::Fill),
+    )
+}
+
+fn donate_popup_view(&self, body_key: &'static str) -> Element<'_, Message> {
+    let link_button = |label: String, url: &'static str| {
+        button(
+            text(label)
+                .size(13)
+                .width(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Center),
+        )
+        .padding([10.0, 16.0])
+        .width(Length::Fill)
+        .style(lpm_rounded_primary_button_style)
+        .on_press(Message::OpenDonateLink(url))
+    };
+
+    let mut links = column![].spacing(10).width(Length::Fill);
+    for (label, url) in donate_one_time_links() {
+        links = links.push(link_button(label.to_string(), url));
+    }
+    links = links.push(link_button(
+        self.catalog("lpm.donate.membership"),
+        DONATE_MEMBERSHIP_URL,
+    ));
+
+    let popup_content = container(
+        column![
+            text(self.catalog("ui.dashboard.donate_title"))
+                .size(18)
+                .font(lpm_bold_font())
+                .width(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Center),
+            text(self.catalog(body_key))
+                .size(13)
+                .width(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Center)
+                .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+            links,
+            button(text(self.catalog("common.close")).size(12))
+                .padding([8.0, 22.0])
+                .style(lpm_rounded_secondary_button_style)
+                .on_press(Message::CloseDonatePopup),
+        ]
+        .spacing(14)
+        .width(Length::Fill)
+        .align_x(iced::Alignment::Center),
+    )
+    .width(Length::Fixed(380.0))
     .height(Length::Shrink)
     .padding([22.0, 24.0])
     .style(lpm_cn_rom_popup_container_style);
@@ -10654,6 +10764,10 @@ ProinfoLiveEvent::Log(message) => {
     let flow_completed = is_runtime_flow_completion_log(&message);
     if flow_completed {
         self.runtime_last_outcome = Some(true);
+        if !self.donate_prompted_after_success && is_rom_routine_completion_log(&message) {
+            self.donate_prompted_after_success = true;
+            self.donate_popup = Some("lpm.donate.after_success");
+        }
     }
 
     if message.contains("[완료]")
@@ -12170,11 +12284,25 @@ fn patch_proinfo_country_file(
 
     let new_token = format!("{country_code}XX").into_bytes();
 
-    let Some((index, old_token)) = find_proinfo_country_token(&data) else {
-        return Err("국가 코드 감지 실패로 작업을 중단합니다.".to_string());
+    let (index, old_token) = match find_proinfo_country_token(&data) {
+        Some(result) => result,
+        None => {
+            if data.len() < PROINFO_COUNTRY_CODE_OFFSET + 4 {
+                return Err(format!(
+                    "proinfo 파일이 너무 작아 국가 코드 영역(0x{:X})에 접근할 수 없습니다.",
+                    PROINFO_COUNTRY_CODE_OFFSET
+                ));
+            }
+            let placeholder = data
+                [PROINFO_COUNTRY_CODE_OFFSET..PROINFO_COUNTRY_CODE_OFFSET + 4]
+                .to_vec();
+            (PROINFO_COUNTRY_CODE_OFFSET, placeholder)
+        }
     };
 
-    data[index..index + 4].copy_from_slice(&new_token);
+    data[index..index + 2].copy_from_slice(country_code.as_bytes());
+    data[index + 2] = b'X';
+    data[index + 3] = b'X';
 
     write_file_with_retry(path, &data, 20, 250)?;
 
@@ -12202,6 +12330,8 @@ fn verify_proinfo_country_file(path: &Path, selected_country_code: &str) -> bool
     data.windows(token.len()).any(|window| window == token.as_slice())
 }
 
+const PROINFO_COUNTRY_CODE_OFFSET: usize = 0x3C;
+
 fn find_proinfo_country_token(data: &[u8]) -> Option<(usize, Vec<u8>)> {
     for code in proinfo_country_code_candidates() {
         let token = format!("{code}XX").into_bytes();
@@ -12213,10 +12343,10 @@ fn find_proinfo_country_token(data: &[u8]) -> Option<(usize, Vec<u8>)> {
 
     for i in 0..data.len().saturating_sub(3) {
         let bytes = &data[i..i + 4];
-        if bytes[0].is_ascii_uppercase()
-            && bytes[1].is_ascii_uppercase()
-            && bytes[2] == b'X'
-            && bytes[3] == b'X'
+        if bytes[0].is_ascii_alphabetic()
+            && bytes[1].is_ascii_alphabetic()
+            && (bytes[2] == b'X' || bytes[2] == b'x')
+            && (bytes[3] == b'X' || bytes[3] == b'x')
         {
             return Some((i, bytes.to_vec()));
         }
@@ -12886,15 +13016,19 @@ fn should_report_interrupted_flow(
 }
 
 fn is_runtime_flow_completion_log(message: &str) -> bool {
+    is_rom_routine_completion_log(message)
+        || message.contains("[완료] 국가 코드 재설정 작업이 완료되었습니다")
+        || message.contains("[완료] OTA(업데이트) 비활성화 작업이 완료되었습니다.")
+        || message.contains("[완료] OTA(업데이트) 활성화 작업이 완료되었습니다.")
+}
+
+fn is_rom_routine_completion_log(message: &str) -> bool {
     let terminal = message.trim();
     terminal == PRC_ROW_INSTALL_COMPLETE_LOG
         || terminal == ROW_KEEP_DATA_COMPLETE_LOG
         || terminal == "[완료] 1번 옵션 PRC/ROW 펌웨어 설치 작업이 완료되었습니다."
         || terminal == "[완료] 2번 옵션 ROW(글로벌) 펌웨어 업데이트 [데이터 유지] 작업이 완료되었습니다."
         || message.contains("[완료] 기기 복구 [데이터 초기화] 작업이 완료되었습니다.")
-        || message.contains("[완료] 국가 코드 재설정 작업이 완료되었습니다")
-        || message.contains("[완료] OTA(업데이트) 비활성화 작업이 완료되었습니다.")
-        || message.contains("[완료] OTA(업데이트) 활성화 작업이 완료되었습니다.")
 }
 
 fn normalize_log_message(message: &str) -> Option<String> {
@@ -14463,5 +14597,48 @@ mod android14_supported_pair_routing_20261115_tests {
             Some(14), "TB375FC", "MT6835", "TB373FU", "MT6897"));
         assert!(!android14_supported_pair_allowed(
             Some(14), "TB365FC", "MT6835", "TB361FU", "MT6835"));
+    }
+}
+
+#[cfg(test)]
+mod donate_link_tests {
+    use super::*;
+
+    #[test]
+    fn donate_links_are_full_https_urls() {
+        assert!(DONATE_MEMBERSHIP_URL.starts_with("https://"));
+        for (label, url) in donate_one_time_links() {
+            assert!(url.starts_with("https://"), "{label}: {url}");
+        }
+    }
+
+    #[test]
+    fn rom_routine_success_opens_donate_popup_once_per_session() {
+        fn finish_routine(app: &mut App, completion_log: &str) {
+            let (tx, rx) = std::sync::mpsc::channel();
+            tx.send(ProinfoLiveEvent::Log(completion_log.to_string())).unwrap();
+            app.busy = true;
+            app.live_rx = Some(rx);
+            let _ = app.update(Message::DrainLiveEvents);
+        }
+
+        let (mut app, _startup) = App::new();
+        for extra_option_log in [
+            "[완료] 국가 코드 재설정 작업이 완료되었습니다: KR",
+            "[완료] OTA(업데이트) 비활성화 작업이 완료되었습니다.",
+            "[완료] OTA(업데이트) 활성화 작업이 완료되었습니다.",
+        ] {
+            finish_routine(&mut app, extra_option_log);
+            assert_eq!(app.donate_popup, None, "{extra_option_log}");
+            assert!(!app.busy, "{extra_option_log}");
+        }
+
+        finish_routine(&mut app, PRC_ROW_INSTALL_COMPLETE_LOG);
+        assert_eq!(app.donate_popup, Some("lpm.donate.after_success"));
+        assert!(!app.busy, "busy가 풀려야 팝업이 화면에 그려진다");
+
+        let _ = app.update(Message::CloseDonatePopup);
+        finish_routine(&mut app, PRC_ROW_INSTALL_COMPLETE_LOG);
+        assert_eq!(app.donate_popup, None);
     }
 }

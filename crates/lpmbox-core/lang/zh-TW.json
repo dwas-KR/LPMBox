@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Android ADB 裝置已連線並完成授權。",
   "usb.recovery": "[USB] 裝置目前以 Recovery ADB 模式連線。",
   "usb.server_blocking": "[USB] USB ADB 介面正被其他程式占用，請關閉其他 ADB 程式後重試。",
-  "usb.unauthorized": "[USB] ADB 尚未授權，請在平板上允許 USB 偵錯。"
+  "usb.unauthorized": "[USB] ADB 尚未授權，請在平板上允許 USB 偵錯。",
+  "lpm.donate.membership": "加入 YouTube 會員",
+  "lpm.donate.after_success": "作業已完成！\n若 LPMBox 對您有幫助，\n請以贊助支持我們。"
 }

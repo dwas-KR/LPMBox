@@ -442,5 +442,7 @@
   "usb.ready": "[USB] جهاز Android ADB متصل ومصرّح له.",
   "usb.recovery": "[USB] الجهاز متصل في وضع Recovery ADB.",
   "usb.server_blocking": "[USB] واجهة USB ADB قيد الاستخدام. أغلق برامج ADB الأخرى وحاول مجددًا.",
-  "usb.unauthorized": "[USB] يلزم تفويض ADB. اسمح بتصحيح أخطاء USB على الجهاز اللوحي."
+  "usb.unauthorized": "[USB] يلزم تفويض ADB. اسمح بتصحيح أخطاء USB على الجهاز اللوحي.",
+  "lpm.donate.membership": "الاشتراك في عضوية YouTube",
+  "lpm.donate.after_success": "اكتملت المهمة!\nإذا ساعدك LPMBox،\nيُرجى دعمه بتبرع."
 }

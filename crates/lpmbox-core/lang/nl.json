@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Android ADB-apparaat is verbonden en geautoriseerd.",
   "usb.recovery": "[USB] Het apparaat is verbonden in Recovery ADB-modus.",
   "usb.server_blocking": "[USB] De USB ADB-interface is in gebruik. Sluit andere ADB-programma's en probeer opnieuw.",
-  "usb.unauthorized": "[USB] ADB-toestemming vereist. Sta USB-foutopsporing toe op de tablet."
+  "usb.unauthorized": "[USB] ADB-toestemming vereist. Sta USB-foutopsporing toe op de tablet.",
+  "lpm.donate.membership": "YouTube-lidmaatschap afsluiten",
+  "lpm.donate.after_success": "De taak is voltooid!\nAls LPMBox je heeft geholpen,\nsteun het dan met een donatie."
 }

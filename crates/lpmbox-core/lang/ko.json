@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Android ADB 기기 연결 및 인증이 완료되었습니다.",
   "usb.recovery": "[USB] 기기가 Recovery ADB 모드로 연결되어 있습니다.",
   "usb.server_blocking": "[USB] USB ADB 인터페이스가 사용 중입니다. 다른 ADB 프로그램을 종료하고 다시 확인하세요.",
-  "usb.unauthorized": "[USB] ADB 인증이 필요합니다. 태블릿 화면에서 USB 디버깅을 허용하세요."
+  "usb.unauthorized": "[USB] ADB 인증이 필요합니다. 태블릿 화면에서 USB 디버깅을 허용하세요.",
+  "lpm.donate.membership": "YouTube 멤버십 가입",
+  "lpm.donate.after_success": "작업이 완료되었습니다!\nLPMBox가 도움이 되셨다면\n후원으로 응원해 주세요."
 }

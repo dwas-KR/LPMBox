@@ -442,5 +442,7 @@
   "usb.ready": "[USB] Thiết bị Android đã kết nối và được cấp quyền ADB.",
   "usb.recovery": "[USB] Thiết bị đang kết nối ở chế độ Recovery ADB.",
   "usb.server_blocking": "[USB] Giao diện USB ADB đang bị chiếm dụng. Hãy đóng các chương trình ADB khác và thử lại.",
-  "usb.unauthorized": "[USB] Cần cấp quyền ADB. Hãy cho phép gỡ lỗi USB trên máy tính bảng."
+  "usb.unauthorized": "[USB] Cần cấp quyền ADB. Hãy cho phép gỡ lỗi USB trên máy tính bảng.",
+  "lpm.donate.membership": "Đăng ký thành viên YouTube",
+  "lpm.donate.after_success": "Tác vụ đã hoàn tất!\nNếu LPMBox giúp ích cho bạn,\nhãy ủng hộ chúng tôi."
 }
