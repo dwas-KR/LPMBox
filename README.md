@@ -1,5 +1,5 @@
 # LPMBox
-[![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/dwas-KR) [![Donate on Ko-fi](https://img.shields.io/badge/Donate-Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/dwas_kr) [![Join YouTube Membership](https://img.shields.io/badge/Join-YouTube%20Membership-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCe3U-W3fIYyIi4SZGK4zI8Q/join)
+[![Releases](https://img.shields.io/badge/version-4.1.3-blue)](https://github.com/dwas-KR/LPMBox/releases) [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/dwas-KR) [![Donate on Ko-fi](https://img.shields.io/badge/Donate-Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/dwas_kr) [![Join YouTube Membership](https://img.shields.io/badge/Join-YouTube%20Membership-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCe3U-W3fIYyIi4SZGK4zI8Q/join) 
 
 **LPMBox** is an open-source Windows utility for firmware and device-management workflows on selected **Lenovo MediaTek tablets**.
 
