@@ -40,7 +40,7 @@ class SpftUnicodePathRegression(unittest.TestCase):
     def test_window_and_version(self):
         self.assertIn("const WINDOW_WIDTH: f32 = 1085.0;", GUI)
         self.assertIn("const WINDOW_HEIGHT: f32 = 745.0;", GUI)
-        self.assertIn('version = "4.1.4"',WORKSPACE)
+        self.assertIn('version = "4.1.5"',WORKSPACE)
 
 if __name__ == "__main__":
     unittest.main()

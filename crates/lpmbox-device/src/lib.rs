@@ -541,6 +541,186 @@ where
     ));
 }
 
+/// LPMBox 전용 보조 모듈 (내장 번들된 Kotlin 바이너리).
+/// /data/local/tmp 로 복사된 뒤 `app_process` 로 로드되어 shell UID (uid=2000) 권한으로
+/// Android 프레임워크의 `IPackageInstaller.uninstall(pkg, DELETE_SYSTEM_APP=0x4)` 를 호출한다.
+/// ADB shell 명령으로는 접근할 수 없는 내부 플래그라 Lenovo 시스템 앱 완전 제거의 유일한 경로.
+/// 설치(install) 가 아니라 CLASSPATH 임시 로드이므로 PackageManager 에 흔적이 남지 않는다.
+const LPMBOX_HELPER_APK: &[u8] = include_bytes!("../assets/lpmbox-helper.apk");
+const HELPER_REMOTE_PATH: &str = "/data/local/tmp/lpmbox-helper.apk";
+const HELPER_MAIN_CLASS: &str = "kr.lpmbox.helper.Main";
+const HELPER_PACKAGE_NAME: &str = "kr.lpmbox.helper";
+
+/// OTA(업데이트) 비활성화 대상 패키지 — 비활성화와 복원 양쪽에서 동일 리스트를 사용한다.
+const OTA_PACKAGES: &[&str] = &[
+    "com.lenovo.ota",
+    "com.tblenovo.lenovowhatsnew",
+    "com.lenovo.tbengine",
+];
+
+#[derive(Debug, Clone)]
+enum HelperUninstallOutcome {
+    Removed,
+    AlreadyAbsent,
+    Failed(String),
+}
+
+fn uninstall_system_packages_via_helper<F>(
+    packages: &[&str],
+    on_log: &mut F,
+) -> Result<Vec<(String, HelperUninstallOutcome)>>
+where
+    F: FnMut(String),
+{
+    on_log(format!(
+        "[OTA] 보조 모듈 전송: {HELPER_REMOTE_PATH} ({} bytes)",
+        LPMBOX_HELPER_APK.len()
+    ));
+    // 외부 adb.exe 호출 대신 내장 adb_client 로 push — 같은 USB 세션 재사용,
+    // 같은 ADB 키 (ensure_key_path 가 관리) 사용, daemon 분리/unauthorized 문제 없음
+    adb_push_bytes_checked(LPMBOX_HELPER_APK, HELPER_REMOTE_PATH)?;
+
+    let pkgs_joined = packages.join(" ");
+    let shell_cmd = format!(
+        "CLASSPATH={HELPER_REMOTE_PATH} app_process /system/bin {HELPER_MAIN_CLASS} uninstall {pkgs_joined}"
+    );
+    on_log(format!("[OTA] 보조 모듈 실행: uninstall {pkgs_joined}"));
+    let raw_output = adb_shell_checked(&shell_cmd);
+
+    // 흔적 정리는 결과와 무관하게 수행
+    cleanup_helper_traces(on_log);
+
+    let output = raw_output?;
+
+    let mut results: Vec<(String, HelperUninstallOutcome)> = Vec::new();
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        on_log(format!("[OTA] 보조 모듈 > {trimmed}"));
+        let mut parts = trimmed.splitn(2, ' ');
+        let pkg = parts.next().unwrap_or("").to_string();
+        let rest = parts.next().unwrap_or("").trim();
+        if pkg.is_empty() {
+            continue;
+        }
+        let outcome = if rest.starts_with("OK (already-absent)") {
+            HelperUninstallOutcome::AlreadyAbsent
+        } else if rest.starts_with("OK") {
+            HelperUninstallOutcome::Removed
+        } else if let Some(reason) = rest.strip_prefix("FAIL") {
+            HelperUninstallOutcome::Failed(reason.trim().to_string())
+        } else {
+            HelperUninstallOutcome::Failed(rest.to_string())
+        };
+        results.push((pkg, outcome));
+    }
+
+    Ok(results)
+}
+
+/// LPMBox 보조 모듈이 디바이스에 남길 수 있는 흔적을 모두 정리한다.
+///   1) /data/local/tmp/lpmbox-helper.apk 임시 파일 삭제
+///   2) PackageManager 에 kr.lpmbox.helper 가 (예상과 달리) 설치되어 있다면 pm uninstall
+///
+/// app_process 는 설치가 아니라 CLASSPATH 로드이므로 (2) 는 보통 "흔적 없음" 으로
+/// 끝나지만, 사용자가 수동으로 설치한 과거 테스트 흔적까지 포함해 확실히 제거한다.
+fn cleanup_helper_traces<F>(on_log: &mut F)
+where
+    F: FnMut(String),
+{
+    match adb_shell_checked(&format!("rm -f {HELPER_REMOTE_PATH}")) {
+        Ok(_) => on_log(format!("[OTA] 임시 파일 삭제: {HELPER_REMOTE_PATH}")),
+        Err(err) => on_log(format!(
+            "[OTA] 임시 파일 삭제 실패 (수동 삭제 권장): {HELPER_REMOTE_PATH} / {err}"
+        )),
+    }
+
+    let check = adb_shell_checked(&format!("pm list packages {HELPER_PACKAGE_NAME}"))
+        .unwrap_or_default();
+    let installed = check
+        .lines()
+        .any(|l| l.trim() == format!("package:{HELPER_PACKAGE_NAME}"));
+    if installed {
+        on_log(format!(
+            "[OTA] 보조 모듈 패키지 흔적 발견 → 제거 ({HELPER_PACKAGE_NAME})"
+        ));
+        match adb_shell_checked(&format!("pm uninstall {HELPER_PACKAGE_NAME}")) {
+            Ok(output) if adb_shell_reports_success(&output) => {
+                on_log(format!("[OTA] 보조 모듈 패키지 제거 완료: {HELPER_PACKAGE_NAME}"));
+            }
+            Ok(output) => on_log(format!(
+                "[OTA] 보조 모듈 패키지 제거 확인 필요: {}",
+                output.trim()
+            )),
+            Err(err) => on_log(format!("[OTA] 보조 모듈 패키지 제거 실패: {err}")),
+        }
+    } else {
+        on_log("[OTA] 보조 모듈 패키지 흔적 없음 확인".to_string());
+    }
+}
+
+/// LPMBox 의 보조 shell 기반 패키지 처리 흐름 (1차 보조 모듈이 실패한 패키지 전용 폴백).
+///
+/// user 0 공간에서 패키지를 지우기 위해 Android shell 명령을 두 단계로 순차 호출한다:
+///   1. `pm uninstall --user 0 <pkg>`       — 표준 제거 경로
+///   2. `pm disable-user --user 0 <pkg>`    — 1단계가 실패하면 비활성화로 폴백
+///
+/// 1단계가 "not installed" 로 실패한 경우를 대비해 중간에 `pm list packages --user 0`
+/// 로 실제 설치 여부도 확인한다. 이미 user 0 에서 없는 패키지는 "이미 없음" 으로 보고.
+#[derive(Debug, Clone)]
+enum PackageRemovalOutcome {
+    RemovedViaPm,
+    AlreadyAbsent,
+    Disabled { detail: String },
+    Failed { detail: String },
+}
+
+fn adb_shell_reports_success(output: &str) -> bool {
+    output
+        .lines()
+        .any(|line| line.trim().eq_ignore_ascii_case("Success"))
+}
+
+fn package_present_for_user_zero(package: &str) -> bool {
+    let out = adb_shell_checked(&format!("pm list packages --user 0 {package}"))
+        .unwrap_or_default();
+    let needle = format!("package:{package}");
+    out.lines().any(|line| line.trim() == needle)
+}
+
+fn uninstall_user_zero_package(package: &str) -> PackageRemovalOutcome {
+    let uninstall = adb_shell_checked(&format!("pm uninstall --user 0 {package}"));
+    let last_detail = match &uninstall {
+        Ok(output) if adb_shell_reports_success(output) => {
+            return PackageRemovalOutcome::RemovedViaPm;
+        }
+        Ok(output) => output.trim().to_string(),
+        Err(err) => err.to_string(),
+    };
+
+    // pm uninstall 이 "not installed for 0" 등으로 실패한 경우를 포함
+    if !package_present_for_user_zero(package) {
+        return PackageRemovalOutcome::AlreadyAbsent;
+    }
+
+    let disable = adb_shell_checked(&format!("pm disable-user --user 0 {package}"));
+    match disable {
+        Ok(output) if !output.to_ascii_lowercase().contains("failure") => {
+            PackageRemovalOutcome::Disabled {
+                detail: output.trim().to_string(),
+            }
+        }
+        Ok(output) => PackageRemovalOutcome::Failed {
+            detail: format!("제거={last_detail} / 비활성화={}", output.trim()),
+        },
+        Err(err) => PackageRemovalOutcome::Failed {
+            detail: format!("제거={last_detail} / 비활성화={err}"),
+        },
+    }
+}
+
 pub fn disable_ota_updates<F>(mut on_log: F) -> Result<()>
 where
     F: FnMut(String),
@@ -571,27 +751,61 @@ where
         }
     }
 
-    on_log("[OTA] 업데이트 관련 패키지를 비활성화합니다.".to_string());
+    on_log("[OTA] 업데이트 관련 패키지를 제거합니다.".to_string());
 
-    for package in ["com.lenovo.ota", "com.tblenovo.lenovowhatsnew", "com.lenovo.tbengine"] {
-        let command = format!("pm disable-user --user 0 {package}");
+    // 1차: LPMBox 보조 모듈로 DELETE_SYSTEM_APP 플래그 사용해 완전 제거
+    let helper_results = match uninstall_system_packages_via_helper(OTA_PACKAGES, &mut on_log) {
+        Ok(results) => results,
+        Err(err) => {
+            on_log(format!(
+                "[OTA] 보조 모듈 경로 실패 (shell 폴백으로 전환): {err}"
+            ));
+            Vec::new()
+        }
+    };
 
-        match adb_shell_checked(&command) {
-            Ok(output) if !output.to_ascii_lowercase().contains("failure") => {
-                let suffix = output.trim();
-                if suffix.is_empty() {
+    // 2차: 보조 모듈이 처리 못한 패키지는 기존 shell 체인(cmd package → pm uninstall → pm disable-user)으로
+    for package in OTA_PACKAGES {
+        let helper_outcome = helper_results
+            .iter()
+            .find(|(pkg, _)| pkg.as_str() == *package);
+
+        match helper_outcome {
+            Some((_, HelperUninstallOutcome::Removed)) => {
+                on_log(format!("[OTA] 패키지 완전 제거: {package}"));
+                continue;
+            }
+            Some((_, HelperUninstallOutcome::AlreadyAbsent)) => {
+                on_log(format!("[OTA] 패키지 user 0에 이미 없음: {package}"));
+                continue;
+            }
+            Some((_, HelperUninstallOutcome::Failed(reason))) => {
+                on_log(format!(
+                    "[OTA] 1차 제거 실패 ({reason}), 보조 경로 시도: {package}"
+                ));
+            }
+            None => {
+                on_log(format!("[OTA] 1차 결과 없음, 보조 경로 시도: {package}"));
+            }
+        }
+
+        match uninstall_user_zero_package(package) {
+            PackageRemovalOutcome::RemovedViaPm => {
+                on_log(format!("[OTA] 패키지 제거 (pm uninstall): {package}"));
+            }
+            PackageRemovalOutcome::AlreadyAbsent => {
+                on_log(format!("[OTA] 패키지 user 0에 이미 없음: {package}"));
+            }
+            PackageRemovalOutcome::Disabled { detail } => {
+                if detail.is_empty() {
                     on_log(format!("[OTA] 패키지 비활성화: {package}"));
                 } else {
-                    on_log(format!("[OTA] 패키지 비활성화: {package} / {suffix}"));
+                    on_log(format!("[OTA] 패키지 비활성화: {package} / {detail}"));
                 }
             }
-            Ok(output) => on_log(format!(
-                "[OTA] 패키지 비활성화 확인 필요: {package} / {}",
-                output.trim()
-            )),
-            Err(err) => on_log(format!(
-                "[OTA] 패키지 비활성화 확인 필요: {package} / {err}"
-            )),
+            PackageRemovalOutcome::Failed { detail } => {
+                on_log(format!("[OTA] 패키지 처리 확인 필요: {package} / {detail}"));
+            }
         }
     }
 
@@ -612,51 +826,39 @@ where
 
     let region_raw = adb_shell_checked("getprop ro.config.zui.region").unwrap_or_default();
     let region = region_raw.trim().to_ascii_uppercase();
-
     if !region.is_empty() {
         on_log(format!("[OTA] 기기에 설치된 ROM 타입: {region}"));
     }
 
-    if region == "ROW" {
-        on_log("[OTA] ROW(글로벌롬)은 OTA 활성화 작업을 건너뜁니다.".to_string());
-        let _ = kill_adb_server_direct();
-        return Ok(());
-    }
-
     on_log("[OTA] 업데이트 관련 패키지를 복원합니다.".to_string());
 
-    let packages = [
-        "com.zui.homesettings",
-        "com.lenovo.tbengine",
-        "com.lenovo.ue.device",
-        "com.lenovo.ota",
-        "com.zui.safecenter",
-    ];
-
-    for package in packages {
+    // 비활성화 때와 같은 리스트를 사용한다 — 보조 모듈로 uninstall 된 경우(/system/priv-app 에
+    // APK 는 남고 user 0 에서만 지워진 상태) `cmd package install-existing --user 0` 으로
+    // 되살아난다. 비활성화 폴백으로 disable-user 상태인 경우에는 `pm enable --user 0` 이 받는다.
+    for package in OTA_PACKAGES {
         let install_command = format!("cmd package install-existing --user 0 {package}");
-
         match adb_shell_checked(&install_command) {
             Ok(output) => {
-                if output.trim().is_empty() {
+                let trimmed = output.trim();
+                if trimmed.is_empty() {
                     on_log(format!("[OTA] 패키지 복원: {package}"));
                 } else {
-                    on_log(format!("[OTA] 패키지 복원: {package} / {output}"));
+                    on_log(format!("[OTA] 패키지 복원: {package} / {trimmed}"));
                 }
             }
             Err(err) => on_log(format!("[OTA] 패키지 복원 확인 필요: {package} / {err}")),
         }
     }
 
-    for package in packages {
+    for package in OTA_PACKAGES {
         let enable_command = format!("pm enable --user 0 {package}");
-
         match adb_shell_checked(&enable_command) {
             Ok(output) => {
-                if output.trim().is_empty() {
+                let trimmed = output.trim();
+                if trimmed.is_empty() {
                     on_log(format!("[OTA] 패키지 활성화: {package}"));
                 } else {
-                    on_log(format!("[OTA] 패키지 활성화: {package} / {output}"));
+                    on_log(format!("[OTA] 패키지 활성화: {package} / {trimmed}"));
                 }
             }
             Err(err) => on_log(format!("[OTA] 패키지 활성화 확인 필요: {package} / {err}")),
@@ -785,6 +987,22 @@ fn adb_shell_checked(command: &str) -> Result<String> {
 
     match adb.check_device_state()? {
         AdbUsbState::Ready => adb.shell(command),
+        AdbUsbState::Unauthorized => Err(LpmError::Adb(ADB_UNAUTHORIZED_GUIDE.to_string())),
+        AdbUsbState::ServerBlocking => Err(LpmError::Adb(
+            "외부 adb server가 USB ADB 인터페이스를 점유 중입니다.".to_string(),
+        )),
+        AdbUsbState::NoDevice => Err(LpmError::Adb(
+            "USB ADB 기기를 찾지 못했습니다.".to_string(),
+        )),
+        AdbUsbState::Error(err) => Err(LpmError::Adb(err)),
+    }
+}
+
+fn adb_push_bytes_checked(bytes: &[u8], remote_path: &str) -> Result<()> {
+    let mut adb = AdbManager::new();
+
+    match adb.check_device_state()? {
+        AdbUsbState::Ready => adb.push_bytes(bytes, remote_path),
         AdbUsbState::Unauthorized => Err(LpmError::Adb(ADB_UNAUTHORIZED_GUIDE.to_string())),
         AdbUsbState::ServerBlocking => Err(LpmError::Adb(
             "외부 adb server가 USB ADB 인터페이스를 점유 중입니다.".to_string(),
@@ -980,6 +1198,17 @@ impl AdbManager {
                 }
             }
         }
+    }
+
+    fn push_bytes(&mut self, bytes: &[u8], remote_path: &str) -> Result<()> {
+        let device = self.connect_device()?;
+        let mut cursor = std::io::Cursor::new(bytes);
+        device
+            .push(&mut cursor, remote_path)
+            .map_err(|err| {
+                self.drop_device();
+                LpmError::Adb(format!("ADB push 실패 ({remote_path}): {err}"))
+            })
     }
 
     fn reboot(&mut self, target: &str) -> Result<()> {
