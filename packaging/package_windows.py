@@ -16,9 +16,10 @@ from pathlib import Path
 EXCLUDE_DIRS = {
     ".git", "target", "dist", "__pycache__", ".idea", ".vscode", ".venv",
     "logs", "backup", "work", "docs", "reports", "report", "analysis",
-    "temp", "tmp",
+    "temp", "tmp", ".gradle", "build",
 }
-EXCLUDE_NAMES = {".env", "adbkey", "adbkey.pub", "list.txt", "readback_config.xml"}
+EXCLUDE_NAMES = {".env", "adbkey", "adbkey.pub", "list.txt", "readback_config.xml",
+                 "local.properties"}
 EXCLUDE_SUFFIXES = {".pdb", ".ilk", ".obj", ".exe", ".zip", ".log", ".bak", ".tmp", ".part"}
 REQUIRED_SOURCE = {"Cargo.toml", "Cargo.lock", "LICENSE", "README.md",
                    "crates/lpmbox-gui/src/main.rs",
@@ -27,19 +28,10 @@ REQUIRED_SOURCE = {"Cargo.toml", "Cargo.lock", "LICENSE", "README.md",
                    "crates/lpmbox-firmware/src/lk_model_policy.rs",
                    "crates/lpmbox-gui/src/rom_lk.rs",
                    "crates/lpmbox-spft/src/active_lk.rs",
-                   "tools/TB375FC/ROW_084_lk_patched.img",
-                   "tools/TB375FC/TB375FC.TB373FU_lk_patched.img",
-                   "tools/TB335FC/TB335FC.TB336FU_lk_patched.img",
                    "crates/lpmbox-firmware/assets/TB375FC.TB373FU_lk_patched.img",
                    "crates/lpmbox-firmware/assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img",
                    "crates/lpmbox-firmware/assets/TB336FU_ROW_18_5_10_035_LK_SIGBYPASS_VERIFIED.img"}
-LK084_ASSET = "tools/TB375FC/ROW_084_lk_patched.img"
-LK084_SHA256 = "f277c69c122e6f1c88e0fdf71c10ca2b07abf921da04550dec5ce98e04abca33"
 RELEASE_LK_ASSETS = {
-    "tools/TB375FC/TB375FC.TB373FU_lk_patched.img":
-        "f1e5b7f3a2cc9ead1c4fc2f57821e27a9ba5a49410cd7d91e1e9922087bbfa66",
-    "tools/TB335FC/TB335FC.TB336FU_lk_patched.img":
-        "61e80798dd4fe8cc490543b43ccc8dd009e4dd5e5ed677eb9cf754e801c2eae8",
     "crates/lpmbox-firmware/assets/TB375FC.TB373FU_lk_patched.img":
         "f1e5b7f3a2cc9ead1c4fc2f57821e27a9ba5a49410cd7d91e1e9922087bbfa66",
     "crates/lpmbox-firmware/assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img":
@@ -101,9 +93,6 @@ def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
     if not exe.is_file() or exe.stat().st_size < 1024 * 1024:
         raise FileNotFoundError(f"Run cargo build --release -p lpmbox-gui first: {exe}")
     exe_hash = sha256(exe)
-    lk_asset = root / LK084_ASSET
-    if not lk_asset.is_file() or sha256(lk_asset) != LK084_SHA256:
-        raise RuntimeError("Missing or invalid verified ROW 084 LK runtime asset")
     for asset_name, expected_digest in RELEASE_LK_ASSETS.items():
         asset = root / asset_name
         if not asset.is_file() or sha256(asset) != expected_digest:
@@ -134,12 +123,11 @@ def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
     for file in (root / "THIRD_PARTY_LICENSES").rglob("*"):
         if file.is_file() and not file.is_symlink():
             runtime.append((file, file.relative_to(root).as_posix()))
-    # The flags' MIT notice is stored beside their source SVGs. Also include
     flags_license = root / "crates/lpmbox-gui/assets/flags/LICENSE"
     if not flags_license.is_file():
         raise FileNotFoundError(f"Missing flag-icons MIT license: {flags_license}")
     runtime.append((flags_license, "THIRD_PARTY_LICENSES/flag-icons-MIT-LICENSE"))
-    for name in [LK084_ASSET, *RELEASE_LK_ASSETS.keys(),
+    for name in [*RELEASE_LK_ASSETS.keys(),
                  "third_party/TB375FC-LK-patch-LICENSE.txt"]:
         file = root / name
         if file.is_file():
@@ -152,7 +140,7 @@ def package(root: Path, output: Path, release_exe: Path | None = None) -> dict:
             windows_name, runtime,
             {"lpmbox.exe", "LICENSE", "README.md",
              "THIRD_PARTY_LICENSES/flag-icons-MIT-LICENSE",
-             LK084_ASSET, *RELEASE_LK_ASSETS.keys()},
+             *RELEASE_LK_ASSETS.keys()},
             exe_hash, "lpmbox.exe"
         ),
         create_zip(project_name, source + [(exe, "target/release/lpmbox.exe")],

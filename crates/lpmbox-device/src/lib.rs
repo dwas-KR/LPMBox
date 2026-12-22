@@ -8,7 +8,7 @@ use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddrV4, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 use std::sync::mpsc;
@@ -20,6 +20,7 @@ mod slot_a_workflow;
 pub use slot_a_workflow::{SlotAStageRoute, run_current_slot_a_stage_v2};
 mod partition_edl;
 pub use partition_edl::{verify_partition_mtk_device, request_partition_preloader_edl, prepare_partition_preloader_serial, request_partition_preloader_edl_for_serial, recover_partition_after_failure};
+pub mod lenovo_cn_rom;
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -28,7 +29,7 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 pub const ADB_UNAUTHORIZED_GUIDE: &str =
-    "[안내] PC(노트북)와 연결한 태블릿에 잠금 해제 → 메세지 창 왼쪽 중간 체크 박스 체크 → 오른쪽 하단 Allow(허용)를 터치해주세요.";
+    "[안내] PC(노트북)와 연결한 태블릿의 잠금 해제 → 메시지 창 왼쪽 중간 체크 박스 체크 → 오른쪽 하단 Allow(허용)를 터치해주세요.";
 
 const PRELOADER_TOKENS: &[&str] = &[
     "MediaTek PreLoader USB VCOM (Android)",
@@ -41,7 +42,11 @@ const PRELOADER_TOKENS: &[&str] = &[
     "PreLoader USB",
 ];
 
-const PRELOADER_POLL_INTERVAL_MS: u64 = 75;
+const PRELOADER_POLL_INTERVAL_MS: u64 = 20;
+const PRELOADER_REBOOT_RETRY: Duration = Duration::from_secs(5);
+const PRELOADER_REBOOT_GRACE: Duration = Duration::from_secs(15);
+const PRELOADER_BOOT_GRACE: Duration = Duration::from_secs(35);
+const PRELOADER_MAX_REBOOTS: u32 = 2;
 
 const ADB_SERVER_ADDR: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 5037);
 const ADB_SERVER_PROBE_TIMEOUT: Duration = Duration::from_millis(150);
@@ -56,6 +61,12 @@ const INTERNAL_SPINNER_PREFIX: &str = "\u{001e}LPMBOX_SPINNER\u{001f}";
 const FASTBOOT_USB_CLASS: u8 = 0xFF;
 const FASTBOOT_USB_SUBCLASS: u8 = 0x42;
 const FASTBOOT_USB_PROTOCOL: u8 = 0x03;
+const ADB_USB_PROTOCOL: u8 = 0x01;
+const ADB_CNXN: u32 = 0x4e58_4e43;
+const ADB_AUTH: u32 = 0x4854_5541;
+const ADB_MAX_PAYLOAD: usize = 1024 * 1024;
+const ADB_REPLY_TIMEOUT: Duration = Duration::from_millis(1500);
+const ADB_RESTART_TIMEOUT: Duration = Duration::from_secs(6);
 
 #[derive(Debug, Clone)]
 pub struct AdbDeviceProbe {
@@ -436,7 +447,7 @@ where
 
     on_log(spinner_log(
         "fastboot_detect",
-        "[Fastboot] 기기 감지중... │",
+        "[Fastboot] 기기 감지 중... │",
     ));
     wait_for_fastboot_device(Duration::from_secs(60))?;
     on_log(spinner_log(
@@ -541,21 +552,16 @@ where
     ));
 }
 
-/// LPMBox 전용 보조 모듈 (내장 번들된 Kotlin 바이너리).
-/// /data/local/tmp 로 복사된 뒤 `app_process` 로 로드되어 shell UID (uid=2000) 권한으로
-/// Android 프레임워크의 `IPackageInstaller.uninstall(pkg, DELETE_SYSTEM_APP=0x4)` 를 호출한다.
-/// ADB shell 명령으로는 접근할 수 없는 내부 플래그라 Lenovo 시스템 앱 완전 제거의 유일한 경로.
-/// 설치(install) 가 아니라 CLASSPATH 임시 로드이므로 PackageManager 에 흔적이 남지 않는다.
 const LPMBOX_HELPER_APK: &[u8] = include_bytes!("../assets/lpmbox-helper.apk");
 const HELPER_REMOTE_PATH: &str = "/data/local/tmp/lpmbox-helper.apk";
 const HELPER_MAIN_CLASS: &str = "kr.lpmbox.helper.Main";
 const HELPER_PACKAGE_NAME: &str = "kr.lpmbox.helper";
 
-/// OTA(업데이트) 비활성화 대상 패키지 — 비활성화와 복원 양쪽에서 동일 리스트를 사용한다.
 const OTA_PACKAGES: &[&str] = &[
     "com.lenovo.ota",
     "com.tblenovo.lenovowhatsnew",
     "com.lenovo.tbengine",
+    "com.tblenovo.center",
 ];
 
 #[derive(Debug, Clone)]
@@ -576,9 +582,7 @@ where
         "[OTA] 보조 모듈 전송: {HELPER_REMOTE_PATH} ({} bytes)",
         LPMBOX_HELPER_APK.len()
     ));
-    // 외부 adb.exe 호출 대신 내장 adb_client 로 push — 같은 USB 세션 재사용,
-    // 같은 ADB 키 (ensure_key_path 가 관리) 사용, daemon 분리/unauthorized 문제 없음
-    adb_push_bytes_checked(LPMBOX_HELPER_APK, HELPER_REMOTE_PATH)?;
+    adb_push_checked(LPMBOX_HELPER_APK, HELPER_REMOTE_PATH)?;
 
     let pkgs_joined = packages.join(" ");
     let shell_cmd = format!(
@@ -587,7 +591,6 @@ where
     on_log(format!("[OTA] 보조 모듈 실행: uninstall {pkgs_joined}"));
     let raw_output = adb_shell_checked(&shell_cmd);
 
-    // 흔적 정리는 결과와 무관하게 수행
     cleanup_helper_traces(on_log);
 
     let output = raw_output?;
@@ -620,12 +623,6 @@ where
     Ok(results)
 }
 
-/// LPMBox 보조 모듈이 디바이스에 남길 수 있는 흔적을 모두 정리한다.
-///   1) /data/local/tmp/lpmbox-helper.apk 임시 파일 삭제
-///   2) PackageManager 에 kr.lpmbox.helper 가 (예상과 달리) 설치되어 있다면 pm uninstall
-///
-/// app_process 는 설치가 아니라 CLASSPATH 로드이므로 (2) 는 보통 "흔적 없음" 으로
-/// 끝나지만, 사용자가 수동으로 설치한 과거 테스트 흔적까지 포함해 확실히 제거한다.
 fn cleanup_helper_traces<F>(on_log: &mut F)
 where
     F: FnMut(String),
@@ -661,14 +658,6 @@ where
     }
 }
 
-/// LPMBox 의 보조 shell 기반 패키지 처리 흐름 (1차 보조 모듈이 실패한 패키지 전용 폴백).
-///
-/// user 0 공간에서 패키지를 지우기 위해 Android shell 명령을 두 단계로 순차 호출한다:
-///   1. `pm uninstall --user 0 <pkg>`       — 표준 제거 경로
-///   2. `pm disable-user --user 0 <pkg>`    — 1단계가 실패하면 비활성화로 폴백
-///
-/// 1단계가 "not installed" 로 실패한 경우를 대비해 중간에 `pm list packages --user 0`
-/// 로 실제 설치 여부도 확인한다. 이미 user 0 에서 없는 패키지는 "이미 없음" 으로 보고.
 #[derive(Debug, Clone)]
 enum PackageRemovalOutcome {
     RemovedViaPm,
@@ -700,7 +689,6 @@ fn uninstall_user_zero_package(package: &str) -> PackageRemovalOutcome {
         Err(err) => err.to_string(),
     };
 
-    // pm uninstall 이 "not installed for 0" 등으로 실패한 경우를 포함
     if !package_present_for_user_zero(package) {
         return PackageRemovalOutcome::AlreadyAbsent;
     }
@@ -732,6 +720,8 @@ where
     wait_for_adb_device_ready(&mut on_log)?;
     on_log(spinner_log("ota_adb_detect", "[OTA] USB ADB 기기 감지 완료"));
 
+    let mut cleanup = RoutineCleanup::with_usb_data_off(&mut on_log);
+
     on_log("[OTA] 업데이트 자동 동작을 비활성화합니다.".to_string());
 
     let settings = [
@@ -753,7 +743,6 @@ where
 
     on_log("[OTA] 업데이트 관련 패키지를 제거합니다.".to_string());
 
-    // 1차: LPMBox 보조 모듈로 DELETE_SYSTEM_APP 플래그 사용해 완전 제거
     let helper_results = match uninstall_system_packages_via_helper(OTA_PACKAGES, &mut on_log) {
         Ok(results) => results,
         Err(err) => {
@@ -764,7 +753,6 @@ where
         }
     };
 
-    // 2차: 보조 모듈이 처리 못한 패키지는 기존 shell 체인(cmd package → pm uninstall → pm disable-user)으로
     for package in OTA_PACKAGES {
         let helper_outcome = helper_results
             .iter()
@@ -809,6 +797,8 @@ where
         }
     }
 
+    cleanup.restore_usb_mode(&mut on_log);
+    drop(cleanup);
     let _ = kill_adb_server_direct();
     Ok(())
 }
@@ -832,9 +822,6 @@ where
 
     on_log("[OTA] 업데이트 관련 패키지를 복원합니다.".to_string());
 
-    // 비활성화 때와 같은 리스트를 사용한다 — 보조 모듈로 uninstall 된 경우(/system/priv-app 에
-    // APK 는 남고 user 0 에서만 지워진 상태) `cmd package install-existing --user 0` 으로
-    // 되살아난다. 비활성화 폴백으로 disable-user 상태인 경우에는 `pm enable --user 0` 이 받는다.
     for package in OTA_PACKAGES {
         let install_command = format!("cmd package install-existing --user 0 {package}");
         match adb_shell_checked(&install_command) {
@@ -941,7 +928,7 @@ where
 
                 AdbUsbState::NoDevice => "ADB USB 기기 감지 대기 중입니다.".to_string(),
 
-                AdbUsbState::Unauthorized => "ADB unauthorized 상태입니다.".to_string(),
+                AdbUsbState::Unauthorized => "태블릿 화면의 USB 디버깅 허용을 확인하세요.".to_string(),
 
                 AdbUsbState::ServerBlocking => {
                     let _ = kill_adb_server_direct();
@@ -961,7 +948,7 @@ where
             }
 
             return Err(LpmError::Adb(format!(
-                "ADB_UNAUTHORIZED_RETRY: ADB 기기 감지 시간 초과. 마지막 상태: {current_state}"
+                "ADB 기기 감지 시간 초과. 마지막 상태: {current_state}"
             )));
         }
 
@@ -998,11 +985,11 @@ fn adb_shell_checked(command: &str) -> Result<String> {
     }
 }
 
-fn adb_push_bytes_checked(bytes: &[u8], remote_path: &str) -> Result<()> {
+fn adb_push_checked(source: impl Read, remote_path: &str) -> Result<()> {
     let mut adb = AdbManager::new();
 
     match adb.check_device_state()? {
-        AdbUsbState::Ready => adb.push_bytes(bytes, remote_path),
+        AdbUsbState::Ready => adb.push(source, remote_path),
         AdbUsbState::Unauthorized => Err(LpmError::Adb(ADB_UNAUTHORIZED_GUIDE.to_string())),
         AdbUsbState::ServerBlocking => Err(LpmError::Adb(
             "외부 adb server가 USB ADB 인터페이스를 점유 중입니다.".to_string(),
@@ -1056,6 +1043,238 @@ pub fn adb_reboot_checked(target: &str) -> Result<()> {
             "USB ADB 기기를 찾지 못했습니다.".to_string(),
         )),
         AdbUsbState::Error(err) => Err(LpmError::Adb(err)),
+    }
+}
+
+const CABLE_TEST_REMOTE_PATH: &str = "/data/local/tmp/lpmbox_cable_test.bin";
+const CABLE_TEST_DUMP_BYTES: u64 = 2_147_483_648;
+const CABLE_TEST_FREE_BYTES: u64 = CABLE_TEST_DUMP_BYTES + 512 * 1024 * 1024;
+const USB_MODE_NONE: &str = "none";
+
+fn parse_usb_functions(raw: &str) -> Option<String> {
+    let functions = raw
+        .trim()
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case("adb"))
+        .collect::<Vec<_>>();
+    if functions.is_empty() {
+        return Some(USB_MODE_NONE.to_string());
+    }
+    functions
+        .iter()
+        .all(|name| name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+        .then(|| functions.join(","))
+}
+
+fn adb_usb_functions() -> Result<String> {
+    let raw = adb_shell_checked("svc usb getFunctions 2>&1")?;
+    parse_usb_functions(&raw).ok_or(LpmError::Adb(raw))
+}
+
+fn adb_switch_usb_functions(functions: &str) -> Result<()> {
+    let _ = adb_shell_checked(&format!("svc usb setFunctions {functions}"));
+    thread::sleep(Duration::from_secs(5));
+    wait_for_adb_device_ready_until(&mut |_| {}, Duration::from_secs(15))?;
+    let current = adb_usb_functions()?;
+    if current == functions {
+        Ok(())
+    } else {
+        Err(LpmError::Adb(format!("sys.usb: {current} != {functions}")))
+    }
+}
+
+#[derive(Default)]
+pub struct RoutineCleanup {
+    usb_mode: Option<String>,
+}
+
+impl RoutineCleanup {
+    pub fn with_usb_data_off<F>(mut on_log: F) -> Self
+    where
+        F: FnMut(String),
+    {
+        on_log("[USB] 작업 시작 — 현재 USB 모드 확인".to_string());
+        let usb_mode = match adb_usb_functions() {
+            Ok(mode) if mode == USB_MODE_NONE => {
+                on_log("[USB] 이미 데이터 전송 안 함 모드입니다.".to_string());
+                return Self::default();
+            }
+            Ok(mode) => {
+                on_log(format!("[USB] 작업 전 USB 모드: {mode} — 작업 완료 시 자동 복원"));
+                Some(mode)
+            }
+            Err(_) => {
+                on_log("[USB] 이전 USB 모드 확인 실패 — 자동 복원은 생략됩니다".to_string());
+                None
+            }
+        };
+        on_log("[USB] 데이터 전송 안 함 모드로 전환".to_string());
+        if let Err(err) = adb_switch_usb_functions(USB_MODE_NONE) {
+            on_log(format!("[USB] setFunctions none 전환 실패 (계속 진행): {err}"));
+        }
+        Self { usb_mode }
+    }
+
+    pub fn restore_usb_mode<F>(&mut self, mut on_log: F)
+    where
+        F: FnMut(String),
+    {
+        let Some(mode) = self.usb_mode.take() else {
+            return;
+        };
+        on_log(format!("[USB] 태블릿이 연결되면 작업 전 USB 모드로 되돌립니다: {mode}"));
+        match wait_for_adb_device_ready_until(&mut on_log, ADB_WAIT_TIMEOUT)
+            .and_then(|()| adb_switch_usb_functions(&mode))
+        {
+            Ok(()) => on_log(format!("[USB] 작업 전 USB 모드로 되돌렸습니다: {mode}")),
+            Err(err) => on_log(format!(
+                "[USB] USB 모드를 되돌리지 못했습니다. 태블릿 알림창에서 USB 모드를 직접 선택해주세요: {err}"
+            )),
+        }
+    }
+}
+
+impl Drop for RoutineCleanup {
+    fn drop(&mut self) {
+        if !matches!(probe_adb_usb_state_once(), AdbUsbState::Ready) {
+            return;
+        }
+        if let Some(mode) = self.usb_mode.take() {
+            let _ = adb_switch_usb_functions(&mode);
+        }
+        let _ = delete_cable_test_dump();
+    }
+}
+
+fn delete_cable_test_dump() -> Result<()> {
+    let output = adb_shell_checked(&format!("rm -f {CABLE_TEST_REMOTE_PATH} 2>&1"))?;
+    if output.is_empty() {
+        Ok(())
+    } else {
+        Err(LpmError::Adb(output))
+    }
+}
+
+fn parse_df_available_bytes(output: &str) -> Option<u64> {
+    let kilobytes = output.lines().last()?.split_whitespace().nth(3)?;
+    kilobytes.parse::<u64>().ok()?.checked_mul(1024)
+}
+
+struct CableTestDump<F: FnMut(u64, u64)> {
+    sent: u64,
+    on_progress: F,
+}
+
+impl<F: FnMut(u64, u64)> Read for CableTestDump<F> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let len = (CABLE_TEST_DUMP_BYTES - self.sent).min(buf.len() as u64);
+        buf[..len as usize].fill(0);
+        self.sent += len;
+        (self.on_progress)(self.sent, CABLE_TEST_DUMP_BYTES);
+        Ok(len as usize)
+    }
+}
+
+pub fn run_cable_integrity_test<F, G>(mut on_log: F, on_progress: G) -> Result<()>
+where
+    F: FnMut(String),
+    G: FnMut(u64, u64),
+{
+    on_log("[케이블] USB 데이터 전송 안 함 모드로 전환".to_string());
+    if let Err(err) = adb_switch_usb_functions(USB_MODE_NONE) {
+        on_log(format!("[케이블] USB 모드 전환 실패 (계속 진행): {err}"));
+    }
+
+    on_log("[케이블] 태블릿에 남아있는 이전 테스트 덤프 삭제".to_string());
+    if let Err(err) = delete_cable_test_dump() {
+        on_log(format!("[케이블] 이전 덤프 삭제 실패 (계속 진행): {err}"));
+    }
+    thread::sleep(Duration::from_secs(5));
+
+    let available = adb_shell_checked("df -k /data/local/tmp")
+        .ok()
+        .and_then(|output| parse_df_available_bytes(&output));
+    if let Some(available) = available.filter(|bytes| *bytes < CABLE_TEST_FREE_BYTES) {
+        on_log(format!(
+            "[케이블] 태블릿 저장 공간이 부족해 케이블 전송 테스트를 건너뜁니다 (남은 공간 {} MB)",
+            available / 1024 / 1024
+        ));
+        return Ok(());
+    }
+
+    on_log("[케이블] 2GB 덤프 파일 태블릿 전송 시작".to_string());
+    let sent = adb_push_checked(CableTestDump { sent: 0, on_progress }, CABLE_TEST_REMOTE_PATH);
+    if sent.is_ok() {
+        on_log("[케이블] 2GB 전송 완료 — 5초 대기".to_string());
+        thread::sleep(Duration::from_secs(5));
+        on_log("[케이블] 케이블 전송 테스트 통과".to_string());
+    } else {
+        on_log("[케이블] 케이블 전송 테스트 실패".to_string());
+    }
+
+    match delete_cable_test_dump() {
+        Ok(()) => on_log("[케이블] 태블릿의 덤프 파일 삭제 완료".to_string()),
+        Err(err) => on_log(format!("[케이블] 태블릿의 덤프 파일 삭제 실패 (계속 진행): {err}")),
+    }
+
+    sent.map_err(|err| {
+        LpmError::Install(format!(
+            "{err}\n[케이블 안내] 사용 중인 USB 케이블이 데이터 전송에 적합하지 않습니다. 태블릿 박스에 동봉된 케이블 또는 다이소/쿠팡의 A-to-C 데이터 케이블로 교체 후 재시도해 주세요."
+        ))
+    })
+}
+
+#[cfg(test)]
+mod cable_and_usb_mode_tests {
+    use super::*;
+
+    #[test]
+    fn usb_functions_are_read_without_adb() {
+        for (raw, expected) in [
+            ("", Some("none")),
+            ("adb", Some("none")),
+            ("none,adb", Some("none")),
+            (" mtp,adb \r\n", Some("mtp")),
+            ("adb, ptp", Some("ptp")),
+            ("rndis,mtp,adb", Some("rndis,mtp")),
+            ("audio_source", Some("audio_source")),
+            ("mtp;rm -rf /", None),
+            ("mtp`id`,adb", None),
+            ("Error communicating with UsbManager", None),
+        ] {
+            assert_eq!(parse_usb_functions(raw).as_deref(), expected, "{raw}");
+        }
+    }
+
+    #[test]
+    fn free_space_comes_from_the_available_column() {
+        let output = "Filesystem      1K-blocks     Used Available Use% Mounted on\n\
+                      /dev/block/dm-50 237190500 41262216 195928284  18% /data";
+        assert_eq!(parse_df_available_bytes(output), Some(195_928_284 * 1024));
+        assert_eq!(parse_df_available_bytes("df: /data: No such file or directory"), None);
+        assert_eq!(parse_df_available_bytes(""), None);
+    }
+
+    #[test]
+    fn dump_is_exactly_two_gigabytes_and_reports_every_byte() {
+        let mut last = 0;
+        let mut dump = CableTestDump { sent: 0, on_progress: |done, total| {
+            assert!(done >= last && done <= total && total == CABLE_TEST_DUMP_BYTES);
+            last = done;
+        } };
+        let mut buf = vec![1u8; 8 * 1024 * 1024 - 1];
+        let mut read = 0u64;
+        loop {
+            let len = dump.read(&mut buf).unwrap();
+            if len == 0 {
+                break;
+            }
+            read += len as u64;
+        }
+        assert!(buf.iter().all(|byte| *byte == 0));
+        assert_eq!(read, CABLE_TEST_DUMP_BYTES);
+        assert_eq!(last, CABLE_TEST_DUMP_BYTES);
     }
 }
 
@@ -1155,6 +1374,12 @@ impl AdbManager {
             return Ok(AdbUsbState::NoDevice);
         }
 
+        if self.device.is_none()
+            && let Err(err) = ensure_adb_answers()
+        {
+            return Ok(AdbUsbState::Error(err.to_string()));
+        }
+
         match self.connect_device() {
             Ok(_) => Ok(AdbUsbState::Ready),
 
@@ -1200,11 +1425,10 @@ impl AdbManager {
         }
     }
 
-    fn push_bytes(&mut self, bytes: &[u8], remote_path: &str) -> Result<()> {
+    fn push(&mut self, mut source: impl Read, remote_path: &str) -> Result<()> {
         let device = self.connect_device()?;
-        let mut cursor = std::io::Cursor::new(bytes);
         device
-            .push(&mut cursor, remote_path)
+            .push(&mut source, remote_path)
             .map_err(|err| {
                 self.drop_device();
                 LpmError::Adb(format!("ADB push 실패 ({remote_path}): {err}"))
@@ -1318,6 +1542,10 @@ struct NativeFastbootDevice {
 
 impl NativeFastbootDevice {
     fn open() -> Result<Self> {
+        Self::open_protocol(FASTBOOT_USB_PROTOCOL)
+    }
+
+    fn open_protocol(protocol: u8) -> Result<Self> {
         use nusb::MaybeFuture;
 
         let devices = nusb::list_devices()
@@ -1335,7 +1563,7 @@ impl NativeFastbootDevice {
                     for alt in iface.alt_settings() {
                         if alt.class() != FASTBOOT_USB_CLASS
                             || alt.subclass() != FASTBOOT_USB_SUBCLASS
-                            || alt.protocol() != FASTBOOT_USB_PROTOCOL
+                            || alt.protocol() != protocol
                         {
                             continue;
                         }
@@ -1457,6 +1685,77 @@ impl NativeFastbootDevice {
     }
 }
 
+fn adb_answers(usb: &mut NativeFastbootDevice) -> bool {
+    let banner = b"host::lpmbox\0";
+    let header = [
+        ADB_CNXN,
+        0x0100_0000,
+        ADB_MAX_PAYLOAD as u32,
+        banner.len() as u32,
+        banner.iter().map(|byte| u32::from(*byte)).sum(),
+        !ADB_CNXN,
+    ];
+    let header = header.iter().flat_map(|word| word.to_le_bytes()).collect::<Vec<u8>>();
+    for data in [header, banner.to_vec()] {
+        if usb.ep_out.transfer_blocking(data.into(), ADB_REPLY_TIMEOUT).status.is_err() {
+            return false;
+        }
+    }
+
+    let packet = usb.ep_in.max_packet_size();
+    loop {
+        let reply = usb.ep_in.transfer_blocking(Buffer::new(packet), ADB_REPLY_TIMEOUT);
+        let Ok(reply) = reply.into_result() else {
+            return false;
+        };
+        let word = |index: usize| {
+            reply.get(index * 4..index * 4 + 4)
+                .and_then(|bytes| bytes.try_into().ok())
+                .map_or(0, u32::from_le_bytes)
+        };
+        let payload = (word(3) as usize).min(ADB_MAX_PAYLOAD);
+        if reply.len() == 24 && payload > 0 {
+            let _ = usb.ep_in.transfer_blocking(
+                Buffer::new(payload.next_multiple_of(packet)),
+                ADB_REPLY_TIMEOUT,
+            );
+        }
+        if matches!(word(0), ADB_CNXN | ADB_AUTH) {
+            return true;
+        }
+    }
+}
+
+fn ensure_adb_answers() -> Result<()> {
+    let Ok(mut usb) = NativeFastbootDevice::open_protocol(ADB_USB_PROTOCOL) else {
+        return Ok(());
+    };
+    if adb_answers(&mut usb) {
+        return Ok(());
+    }
+
+    let filler = vec![0u8; 16 * 1024];
+    for _ in 0..=ADB_MAX_PAYLOAD / filler.len() {
+        if usb.ep_out.transfer_blocking(filler.clone().into(), ADB_REPLY_TIMEOUT).status.is_err() {
+            break;
+        }
+    }
+    drop(usb);
+
+    let deadline = Instant::now() + ADB_RESTART_TIMEOUT;
+    while Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(500));
+        if NativeFastbootDevice::open_protocol(ADB_USB_PROTOCOL)
+            .is_ok_and(|mut usb| adb_answers(&mut usb))
+        {
+            return Ok(());
+        }
+    }
+    Err(LpmError::Adb(
+        "태블릿이 ADB 요청에 응답하지 않습니다. USB 케이블을 뽑았다가 다시 연결해주세요.".to_string(),
+    ))
+}
+
 fn hidden_command_output(program: &str, args: &[&str]) -> Option<Output> {
     let mut command = Command::new(program);
     command.args(args);
@@ -1510,8 +1809,6 @@ pub fn fastboot_reboot_bootloader() -> Result<()> {
     device.reboot_bootloader()
 }
 
-/// 루틴 시작 전에 기기가 fastboot에 머물러 있으면 시스템으로 재부팅.
-/// 반환값: fastboot 감지돼 리부트했으면 true, 아니면 false.
 pub fn reboot_from_fastboot_if_present<F: FnMut(String)>(mut on_log: F) -> bool {
     if !fastboot_has_device() {
         return false;
@@ -1520,7 +1817,7 @@ pub fn reboot_from_fastboot_if_present<F: FnMut(String)>(mut on_log: F) -> bool 
     match fastboot_reboot() {
         Ok(()) => {
             on_log("[Fastboot] fastboot reboot 실행 완료, ADB 재감지까지 잠시 대기합니다.".to_string());
-            std::thread::sleep(std::time::Duration::from_secs(8));
+            let _ = wait_for_adb_device_ready_until(&mut on_log, ADB_WAIT_TIMEOUT);
             true
         }
         Err(err) => {
@@ -1742,9 +2039,6 @@ fn dashboard_getprop(adb: &mut AdbManager, name: &str) -> String {
 }
 
 fn dashboard_has_package(adb: &mut AdbManager, package_name: &str) -> bool {
-    // -e: list only enabled packages. Disabled (disable-user) or uninstalled
-    // packages are both treated as "no longer active" so the dashboard flips
-    // from "차단 필요" to "차단 완료" after OTA disable.
     let output = adb
         .shell(&format!("pm list packages -e {package_name}"))
         .unwrap_or_default();
@@ -1781,7 +2075,7 @@ fn dashboard_ota_status_label(installed_rom_raw: &str, has_ota_package: bool) ->
             if has_ota_package {
                 "사용 중".to_string()
             } else {
-                "사용 하지 않음".to_string()
+                "사용하지 않음".to_string()
             }
         }
         RomRegion::Unknown => {
@@ -1996,16 +2290,19 @@ fn extract_zui_version_segment(value: &str) -> Option<String> {
 pub struct PreloaderWatch {
     monitor: thread::JoinHandle<PreloaderDetectResult>,
     armed: bool,
+    _owner: Arc<()>,
 }
 
 impl PreloaderWatch {
     pub fn start(timeout_secs: u64) -> Self {
         let (ready_tx, ready_rx) = mpsc::sync_channel::<()>(1);
+        let owner = Arc::new(());
+        let watched = Arc::downgrade(&owner);
         let monitor = thread::spawn(move || {
 
             let _ = ready_tx.send(());
             let started = Instant::now();
-            let mut found = detect_preloader_until_timeout(timeout_secs);
+            let mut found = detect_preloader_until_timeout(timeout_secs, &watched);
             if found.detected {
                 let elapsed = started.elapsed().as_millis();
                 let mode = found.method.take().unwrap_or_default();
@@ -2014,7 +2311,7 @@ impl PreloaderWatch {
             found
         });
         let armed = ready_rx.recv_timeout(Duration::from_millis(1600)).is_ok();
-        Self { monitor, armed }
+        Self { monitor, armed, _owner: owner }
     }
 
     pub fn is_armed(&self) -> bool {
@@ -2046,10 +2343,10 @@ pub fn detect_preloader_once() -> PreloaderDetectResult {
         }
         if let Some(brom_name) = present.brom {
             return PreloaderDetectResult {
-                detected: false,
-                display_name: None,
+                detected: true,
+                display_name: Some(brom_name.clone()),
                 method: Some(format!(
-                    "MediaTek BROM(USB PID_0003) 감지: {brom_name}; SPFT V6 PreLoader(PID_2000) 아님"
+                    "Windows SetupAPI / USB VID_0E8D PID_0003 (MediaTek USB Port - BROM 복구 모드): {brom_name}"
                 )),
                 checked_tokens,
             };
@@ -2065,38 +2362,181 @@ pub fn detect_preloader_once() -> PreloaderDetectResult {
     }
 }
 
-pub fn detect_preloader_until_timeout(timeout_secs: u64) -> PreloaderDetectResult {
+#[derive(Debug, PartialEq, Eq)]
+enum PreloaderStep {
+    Wait,
+    Reboot,
+    GiveUp,
+}
+
+struct PreloaderRounds {
+    timeout: Duration,
+    deadline: Duration,
+    next_reboot: Duration,
+    reboots: u32,
+}
+
+impl PreloaderRounds {
+    fn new(timeout: Duration) -> Self {
+        Self {
+            timeout,
+            deadline: timeout,
+            next_reboot: PRELOADER_REBOOT_RETRY,
+            reboots: 0,
+        }
+    }
+
+    fn step(&mut self, now: Duration, rebooted: bool, reboot_pending: bool) -> PreloaderStep {
+        if rebooted {
+            self.reboots += 1;
+            self.deadline = now + self.timeout;
+        }
+        let can_reboot = self.reboots < PRELOADER_MAX_REBOOTS;
+        let mut limit = self.deadline;
+        if can_reboot {
+            limit += PRELOADER_BOOT_GRACE;
+        }
+        if reboot_pending {
+            limit += PRELOADER_REBOOT_GRACE;
+        }
+        if now >= limit {
+            return PreloaderStep::GiveUp;
+        }
+        if reboot_pending || !can_reboot || now < self.next_reboot {
+            return PreloaderStep::Wait;
+        }
+        self.next_reboot = now + PRELOADER_REBOOT_RETRY;
+        PreloaderStep::Reboot
+    }
+}
+
+fn detect_preloader_until_timeout(timeout_secs: u64, watched: &Weak<()>) -> PreloaderDetectResult {
     if !cfg!(windows) {
         return detect_preloader_once();
     }
 
-    let deadline = Instant::now() + Duration::from_secs(timeout_secs);
-    let mut last_observed_mode = None;
+    let started = Instant::now();
+    let mut rounds = PreloaderRounds::new(Duration::from_secs(timeout_secs));
+    let mut pending: Option<thread::JoinHandle<bool>> = None;
 
     loop {
         let result = detect_preloader_once();
-
-        if result.detected {
+        if result.detected || watched.strong_count() == 0 {
             return result;
         }
-        if result.method.is_some() {
-            last_observed_mode = result.method.clone();
-        }
 
-        if Instant::now() >= deadline {
-            let reason = last_observed_mode.unwrap_or_else(||
-                "현재 연결된 PreLoader COM 포트가 없습니다. 과거에 등록된 COM 포트는 감지 대상으로 인정하지 않습니다."
-                    .to_string()
-            );
-            return PreloaderDetectResult {
-                detected: false,
-                display_name: None,
-                method: Some(format!("{timeout_secs}초 감시 종료: {reason}")),
-                checked_tokens: preloader_tokens(),
-            };
+        let rebooted = pending
+            .take_if(|attempt| attempt.is_finished())
+            .is_some_and(|attempt| attempt.join().unwrap_or(false));
+        match rounds.step(started.elapsed(), rebooted, pending.is_some()) {
+            PreloaderStep::Wait => {}
+            PreloaderStep::Reboot => {
+                pending = Some(thread::spawn(|| adb_reboot_checked("").is_ok()));
+            }
+            PreloaderStep::GiveUp => {
+                return PreloaderDetectResult {
+                    method: Some(format!(
+                        "{}초 감시 종료 (adb reboot {}회 자동 재시도): 현재 연결된 PreLoader/USB Port 가 없습니다. 과거에 등록된 COM 포트는 감지 대상으로 인정하지 않습니다.",
+                        started.elapsed().as_secs(),
+                        rounds.reboots,
+                    )),
+                    ..result
+                };
+            }
         }
 
         thread::sleep(Duration::from_millis(PRELOADER_POLL_INTERVAL_MS));
+    }
+}
+
+#[cfg(test)]
+mod preloader_rounds_tests {
+    use super::*;
+
+    struct Random(u64);
+
+    impl Random {
+        fn between(&mut self, low: u64, high: u64) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            low + self.0 % (high - low)
+        }
+    }
+
+    struct Tablet {
+        preloader_from: u64,
+        preloader_until: u64,
+        seen_by_pc: bool,
+        adb_from: u64,
+    }
+
+    impl Tablet {
+        fn rebooted_at(now: u64, seen_by_pc: bool, random: &mut Random) -> Self {
+            let preloader_from = now + random.between(6_000, 13_000);
+            let preloader_until = preloader_from + random.between(800, 3_000);
+            Self {
+                preloader_from,
+                preloader_until,
+                seen_by_pc,
+                adb_from: preloader_until + random.between(12_000, 55_000),
+            }
+        }
+    }
+
+    #[test]
+    fn random_tablets_are_caught_or_released_within_three_rounds() {
+        let mut random = Random(0x4c50_4d42_4f58);
+        let mut caught_after_first_window = 0;
+        for run in 0..5_000 {
+            let visible_window = random.between(1, 5);
+            let mut window = 1;
+            let mut tablet = Tablet::rebooted_at(0, visible_window == 1, &mut random);
+            let mut rounds = PreloaderRounds::new(Duration::from_secs(45));
+            let mut pending: Option<(u64, bool)> = None;
+            let mut now = 0;
+            let caught = loop {
+                let in_window = (tablet.preloader_from..tablet.preloader_until).contains(&now);
+                if in_window && tablet.seen_by_pc {
+                    break true;
+                }
+                let rebooted = pending.take_if(|(done, _)| *done <= now).is_some_and(|(_, ok)| ok);
+                match rounds.step(Duration::from_millis(now), rebooted, pending.is_some()) {
+                    PreloaderStep::Wait => {}
+                    PreloaderStep::Reboot => {
+                        let accepted = now >= tablet.adb_from;
+                        if accepted {
+                            window += 1;
+                            tablet = Tablet::rebooted_at(now, visible_window == window, &mut random);
+                        }
+                        pending = Some((now + random.between(20, 4_000), accepted));
+                    }
+                    PreloaderStep::GiveUp => break false,
+                }
+                now += PRELOADER_POLL_INTERVAL_MS;
+            };
+            assert_eq!(caught, visible_window <= 3, "run {run}: window {visible_window}, {now}ms");
+            assert!(rounds.reboots <= PRELOADER_MAX_REBOOTS && now <= 220_000, "run {run}: {now}ms");
+            if caught && visible_window > 1 {
+                assert!(now > 24_000, "run {run}: {now}ms");
+                caught_after_first_window += 1;
+            }
+        }
+        assert!(caught_after_first_window > 1_000);
+    }
+
+    #[test]
+    fn a_tablet_that_never_returns_ends_the_watch() {
+        let mut rounds = PreloaderRounds::new(Duration::from_secs(45));
+        let at = Duration::from_secs;
+        assert_eq!(rounds.step(at(4), false, false), PreloaderStep::Wait);
+        assert_eq!(rounds.step(at(5), false, false), PreloaderStep::Reboot);
+        assert_eq!(rounds.step(at(9), false, false), PreloaderStep::Wait);
+        assert_eq!(rounds.step(at(45), false, false), PreloaderStep::Reboot);
+        assert_eq!(rounds.step(at(80), false, true), PreloaderStep::Wait);
+        assert_eq!(rounds.step(at(80), false, false), PreloaderStep::GiveUp);
+        assert_eq!(rounds.step(at(95), false, true), PreloaderStep::GiveUp);
+        assert_eq!(rounds.reboots, 0);
     }
 }
 
@@ -2107,65 +2547,83 @@ fn preloader_tokens() -> Vec<String> {
         .collect()
 }
 
-const MTK_DRIVER_URL: &str = "https://mtkdriver.com/wp-content/uploads/MTK-Driver-v5.1632.zip";
+const MTK_DRIVER_URL: &str = "https://mediatekdriver.com/wp-content/uploads/MediaTek-SP-Driver-v5.2307.zip";
 const MTK_DRIVER_ZIP_SHA256: &str =
-    "9bf1a12be76d07daae42a127d171a075b3ccbf3757059f8f5f202b8f0dcfef55";
-const MTK_DRIVER_PACKAGE_DIR_NAME: &str = "MTK-Driver-v5.1632";
-const MTK_DRIVER_INSTALLER_FILE_NAME: &str = "MTK-Driver-Setup.exe";
-const MTK_DRIVER_REVISION_MARKER: &str = ".lpmbox_mtk_driver_v5.1632";
-#[cfg(windows)]
-
-const MTK_DRIVER_UNINSTALL_ROOTS: &[&str] = &[
+    "6c8c9c07dee3fd76ec22b26be924de47e2eceb4729d82d98ce5e50c13f7bf0be";
+const MTK_DRIVER_PACKAGE_DIR_NAME: &str = "MediaTek-SP-Driver-v5.2307";
+const MTK_DRIVER_INSTALLER_FILE_NAME: &str = "MediaTek SP Driver Setup.exe";
+const MTK_DRIVER_REVISION_MARKER: &str = ".lpmbox_mtk_driver_v5.2307";
+const MTK_DRIVER_VERSION: [u32; 3] = [5, 23, 7];
+const UNINSTALL_ROOTS: &[&str] = &[
     r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
     r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
 ];
-const MTK_DRIVER_DISPLAY_NAME_NEEDLE: &str = "MediaTek SP Driver";
-const MTK_DRIVER_PROGRAM_FILES_SUBPATH: &str = r"MediaTek\SP Driver";
 #[cfg(windows)]
 static MTK_DRIVER_PACKAGE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct VcRuntimeStatus {
-    pub x86_installed: bool,
-    pub x64_installed: bool,
-}
-
-impl VcRuntimeStatus {
-    pub fn all_installed(self) -> bool {
-        self.x86_installed && self.x64_installed
+pub fn missing_vc_runtimes() -> Vec<&'static str> {
+    if cfg!(not(windows)) {
+        return Vec::new();
     }
+    let programs = uninstall_values("DisplayName");
+    ["x86", "x64"]
+        .into_iter()
+        .filter(|arch| !vc_runtime_files_valid(arch) || !vc_runtime_registered(&programs, arch))
+        .collect()
 }
 
-pub fn check_vc_runtime_installed() -> Result<VcRuntimeStatus> {
-    check_vc_runtime_installed_impl()
+fn uninstall_values(name: &str) -> String {
+    UNINSTALL_ROOTS
+        .iter()
+        .filter_map(|root| hidden_command_output("reg.exe", &["query", root, "/s", "/v", name]))
+        .map(|output| String::from_utf8_lossy(&output.stdout).to_ascii_lowercase())
+        .collect()
 }
 
-#[cfg(not(windows))]
-fn check_vc_runtime_installed_impl() -> Result<VcRuntimeStatus> {
-    Ok(VcRuntimeStatus {
-        x86_installed: true,
-        x64_installed: true,
+fn vc_runtime_files_valid(arch: &str) -> bool {
+    let (system, machines): (&str, &[u16]) = match arch {
+        "x86" => ("SysWOW64", &[0x014c]),
+        _ => ("System32", &[0x8664, 0xaa64]),
+    };
+    let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or(r"C:\Windows".into()));
+    ["vcruntime140.dll", "msvcp140.dll"].iter().all(|dll| {
+        pe_machine(&windows.join(system).join(dll))
+            .is_some_and(|machine| machines.contains(&machine))
     })
 }
 
-#[cfg(windows)]
-fn check_vc_runtime_installed_impl() -> Result<VcRuntimeStatus> {
-
-    Ok(VcRuntimeStatus {
-        x86_installed: true,
-        x64_installed: true,
-    })
+fn pe_machine(path: &Path) -> Option<u16> {
+    let bytes = std::fs::read(path).ok()?;
+    let header = u32::from_le_bytes(bytes.get(60..64)?.try_into().ok()?) as usize;
+    let machine = bytes.get(header..)?.strip_prefix(b"PE\0\0")?.first_chunk()?;
+    Some(u16::from_le_bytes(*machine))
 }
 
-pub fn install_vc_runtimes<F>(mut on_log: F) -> Result<()>
+fn vc_runtime_bundles(cache_paths: &str, arch: &str) -> Vec<PathBuf> {
+    cache_paths
+        .lines()
+        .filter_map(|line| line.split_once("reg_sz"))
+        .map(|(_, path)| path.trim())
+        .filter(|path| path.ends_with(&format!(r"\vc_redist.{arch}.exe")))
+        .map(PathBuf::from)
+        .collect()
+}
+
+fn vc_runtime_registered(programs: &str, arch: &str) -> bool {
+    programs.is_empty()
+        || programs.contains(&format!("redistributable ({arch}) - 14."))
+        || programs.contains(&format!("{arch} minimum runtime - 14."))
+}
+
+pub fn install_vc_runtime<F>(arch: &str, mut on_log: F) -> Result<()>
 where
     F: FnMut(String),
 {
-    install_vc_runtimes_impl(&mut on_log)
+    install_vc_runtime_impl(arch, &mut on_log)
 }
 
 #[cfg(not(windows))]
-fn install_vc_runtimes_impl<F>(on_log: &mut F) -> Result<()>
+fn install_vc_runtime_impl<F>(_arch: &str, on_log: &mut F) -> Result<()>
 where
     F: FnMut(String),
 {
@@ -2173,18 +2631,76 @@ where
         "[Runtime] Microsoft Visual C++ 런타임 설치는 Windows에서만 지원됩니다."
             .to_string(),
     );
-    Err(LpmError::InvalidFirmwareFolder(
+    Err(LpmError::Install(
         "Microsoft Visual C++ 런타임 설치는 Windows에서만 지원됩니다.".to_string(),
     ))
 }
 
 #[cfg(windows)]
-fn install_vc_runtimes_impl<F>(_on_log: &mut F) -> Result<()>
+fn install_vc_runtime_impl<F>(arch: &str, on_log: &mut F) -> Result<()>
 where
     F: FnMut(String),
 {
+    let installer = app_paths::vc_redist_path(arch);
+    std::fs::create_dir_all(app_paths::tool_download_dir())?;
 
-    Ok(())
+    on_log(format!("[Runtime] Microsoft Visual C++ {arch} 설치 파일을 다운로드합니다."));
+    download_file(
+        "Microsoft Visual C++ 런타임",
+        &format!("https://aka.ms/vc14/vc_redist.{arch}.exe"),
+        &installer,
+    )?;
+    if !signed_by_microsoft(&installer)? {
+        let _ = std::fs::remove_file(&installer);
+        return Err(LpmError::Install(
+            "Microsoft Visual C++ 런타임 파일 서명 검증 실패: Microsoft 서명을 확인하지 못했습니다."
+                .to_string(),
+        ));
+    }
+
+    on_log(format!(
+        "[Runtime] Microsoft Visual C++ {arch} 설치 파일을 실행합니다: {}",
+        installer.display()
+    ));
+    let run = |file: &Path, action: &str| {
+        run_elevated_file(file, &format!("-ArgumentList '{action} /passive /norestart'"))
+    };
+    let registered = vc_runtime_registered(&uninstall_values("DisplayName"), arch);
+    let mut code = run(&installer, if registered { "/repair" } else { "/install" })?;
+    for bundle in vc_runtime_bundles(&uninstall_values("BundleCachePath"), arch) {
+        if code == 1638 && signed_by_microsoft(&bundle)? {
+            on_log(format!(
+                "[Runtime] 더 새로운 Microsoft Visual C++ {arch} 런타임이 이미 설치되어 있어 그 버전을 복구합니다."
+            ));
+            code = run(&bundle, "/repair")?;
+        }
+    }
+    match code {
+        0 | 1638 => {}
+        1641 | 3010 => on_log(
+            "[Runtime] Microsoft Visual C++ 런타임 설치가 완료되었습니다. Windows 재시작이 필요할 수 있습니다."
+                .to_string(),
+        ),
+        1223 => {
+            return Err(LpmError::Install(
+                "Microsoft Visual C++ 런타임 설치가 관리자 권한 확인 창에서 취소되었습니다."
+                    .to_string(),
+            ));
+        }
+        other => {
+            return Err(LpmError::Install(format!(
+                "Microsoft Visual C++ 런타임 설치 명령이 실패했습니다. exit_code={other}"
+            )));
+        }
+    }
+
+    if vc_runtime_files_valid(arch) {
+        Ok(())
+    } else {
+        Err(LpmError::Install(format!(
+            "Microsoft Visual C++ 런타임 설치 완료를 확인하지 못했습니다: {arch}. Windows를 재시작한 뒤 다시 시도해주세요. 계속 실패하면 Windows 설정의 앱 목록에서 Microsoft Visual C++ 런타임을 제거한 뒤 다시 설치해주세요."
+        )))
+    }
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -2203,38 +2719,23 @@ fn check_mtk_driver_installed_impl() -> Result<bool> {
 
 #[cfg(windows)]
 fn check_mtk_driver_installed_impl() -> Result<bool> {
+    Ok(mtk_driver_latest_version_installed())
+}
 
-    Ok(mtk_driver_install_dir_present() || mtk_driver_uninstall_key_present())
+fn mtk_driver_version_is_current(version: &str) -> bool {
+    version
+        .split('.')
+        .map(|part| part.parse::<u32>().unwrap_or(0))
+        .ge(MTK_DRIVER_VERSION)
 }
 
 #[cfg(windows)]
-fn mtk_driver_install_dir_present() -> bool {
-    for var in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
-        let Some(root) = std::env::var_os(var) else { continue };
-        if std::path::Path::new(&root)
-            .join(MTK_DRIVER_PROGRAM_FILES_SUBPATH)
-            .is_dir()
-        {
-            return true;
-        }
-    }
-    false
-}
-
-#[cfg(windows)]
-fn mtk_driver_uninstall_key_present() -> bool {
-
-    for root in MTK_DRIVER_UNINSTALL_ROOTS {
+fn mtk_driver_latest_version_installed() -> bool {
+    for root in UNINSTALL_ROOTS {
+        let subkey = format!(r"{root}\MediaTek SP Driver_is1");
         let Some(output) = hidden_command_output(
             "reg.exe",
-            &[
-                "query",
-                root,
-                "/s",
-                "/f",
-                MTK_DRIVER_DISPLAY_NAME_NEEDLE,
-                "/d",
-            ],
+            &["query", &subkey, "/v", "DisplayVersion"],
         ) else {
             continue;
         };
@@ -2242,8 +2743,16 @@ fn mtk_driver_uninstall_key_present() -> bool {
             continue;
         }
         let text = String::from_utf8_lossy(&output.stdout);
-        if text.contains(MTK_DRIVER_DISPLAY_NAME_NEEDLE) {
-            return true;
+        for line in text.lines() {
+            let trimmed = line.trim();
+            if trimmed.starts_with("DisplayVersion") {
+                if let Some(idx) = trimmed.find("REG_SZ") {
+                    let value = trimmed[idx + "REG_SZ".len()..].trim();
+                    if mtk_driver_version_is_current(value) {
+                        return true;
+                    }
+                }
+            }
         }
     }
     false
@@ -2255,7 +2764,7 @@ mod mtk_driver_detection_constants_tests {
 
     #[test]
     fn uninstall_roots_cover_both_registry_views() {
-        let roots = MTK_DRIVER_UNINSTALL_ROOTS;
+        let roots = UNINSTALL_ROOTS;
         assert_eq!(roots.len(), 2);
         assert!(roots.iter().any(|r| !r.contains("WOW6432Node")),
             "native 64-bit uninstall view must be queried");
@@ -2272,21 +2781,90 @@ mod mtk_driver_detection_constants_tests {
     }
 
     #[test]
-    fn display_name_needle_matches_official_installer_label() {
-        assert_eq!(MTK_DRIVER_DISPLAY_NAME_NEEDLE, "MediaTek SP Driver");
-        assert!(
-            "MediaTek SP Driver version 5.23.07.02".contains(MTK_DRIVER_DISPLAY_NAME_NEEDLE),
-            "needle must substring-match the real DisplayName",
-        );
-        assert!(
-            "MediaTek SP Driver version 5.16.32.04".contains(MTK_DRIVER_DISPLAY_NAME_NEEDLE),
-            "needle must still match older coexisting versions",
-        );
+    fn only_drivers_older_than_5_2307_are_replaced() {
+        for (version, current) in [
+            ("5.16.32.04", false),
+            ("5.23.06.99", false),
+            ("5.23.07.02", true),
+            ("5.23.7", true),
+            ("5.24.01.00", true),
+            ("6.0", true),
+            ("10.1.0.0", true),
+            ("", false),
+            ("unknown", false),
+        ] {
+            assert_eq!(mtk_driver_version_is_current(version), current, "{version}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod vc_runtime_tests {
+    use super::*;
+
+    #[test]
+    fn every_2015_to_2026_runtime_is_detected_per_architecture() {
+        for name in [
+            "Microsoft Visual C++ 2015 Redistributable (x86) - 14.0.24215",
+            "Microsoft Visual C++ 2017 Redistributable (x86) - 14.16.27033",
+            "Microsoft Visual C++ 2015-2019 Redistributable (x86) - 14.29.30139",
+            "Microsoft Visual C++ 2015-2022 Redistributable (x86) - 14.44.35211",
+            "Microsoft Visual C++ v14 Redistributable (x86) - 14.52.37025",
+            "Microsoft Visual C++ v14 Redistributable (x86) - 14.52.37029",
+            "Microsoft Visual C++ 2022 X86 Minimum Runtime - 14.52.37025",
+        ] {
+            let x86 = name.to_ascii_lowercase();
+            assert!(vc_runtime_registered(&x86, "x86"), "{name}");
+            assert!(!vc_runtime_registered(&x86, "x64"), "{name}");
+            let x64 = x86.replace("x86", "x64");
+            assert!(vc_runtime_registered(&x64, "x64") && !vc_runtime_registered(&x64, "x86"), "{name}");
+        }
+        for name in [
+            "Microsoft Visual C++ 2013 Redistributable (x86) - 12.0.40664",
+            "Microsoft Visual C++ 2013 x86 Minimum Runtime - 12.0.40664",
+            "Microsoft Visual C++ 2022 X86 Debug Runtime - 14.52.37029",
+            "Microsoft Visual C++ 2022 X86 Additional Runtime - 14.52.37025",
+        ] {
+            assert!(!vc_runtime_registered(&name.to_ascii_lowercase(), "x86"), "{name}");
+        }
+        assert!(vc_runtime_registered("", "x86"));
     }
 
     #[test]
-    fn program_files_subpath_matches_official_install_root() {
-        assert_eq!(MTK_DRIVER_PROGRAM_FILES_SUBPATH, r"MediaTek\SP Driver");
+    fn newer_installed_runtime_is_repaired_from_its_own_cache() {
+        let output = r"
+HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{a88f8d56-9d66-4c09-a714-3c6d83981361}
+    BundleCachePath    REG_SZ    C:\ProgramData\Package Cache\{a88f8d56-9d66-4c09-a714-3c6d83981361}\VC_redist.x86.exe
+HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{be2c4202-8de2-4274-95c7-ef71b2bfdcad}
+    BundleCachePath    REG_SZ    C:\ProgramData\Package Cache\{be2c4202-8de2-4274-95c7-ef71b2bfdcad}\VC_redist.x64.exe
+HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{9dff3540-fc85-4ed5-ac84-9e3c7fd8bece}
+    BundleCachePath    REG_SZ    C:\ProgramData\Package Cache\{9dff3540-fc85-4ed5-ac84-9e3c7fd8bece}\vcredist_x86.exe
+"
+        .to_ascii_lowercase();
+        for (arch, key) in [
+            ("x86", "a88f8d56-9d66-4c09-a714-3c6d83981361"),
+            ("x64", "be2c4202-8de2-4274-95c7-ef71b2bfdcad"),
+        ] {
+            let bundle = format!(r"c:\programdata\package cache\{{{key}}}\vc_redist.{arch}.exe");
+            assert_eq!(vc_runtime_bundles(&output, arch), [PathBuf::from(bundle)]);
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn broken_or_wrong_architecture_files_are_not_accepted() {
+        let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        assert_eq!(pe_machine(&windows.join(r"SysWOW64\reg.exe")), Some(0x014c));
+        assert_eq!(pe_machine(&std::env::current_exe().unwrap()), Some(0x8664));
+        assert_eq!(pe_machine(&windows.join("win.ini")), None);
+        assert_eq!(pe_machine(&windows.join("missing.dll")), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_microsoft_signed_files_are_accepted() {
+        assert!(signed_by_microsoft(Path::new(r"C:\Windows\System32\reg.exe")).unwrap());
+        assert!(!signed_by_microsoft(&std::env::current_exe().unwrap()).unwrap());
     }
 }
 
@@ -2303,7 +2881,7 @@ where
     F: FnMut(String),
 {
     on_log("[Driver] MTK 드라이버 파일 준비는 Windows에서만 지원됩니다.".to_string());
-    Err(LpmError::InvalidFirmwareFolder(
+    Err(LpmError::Install(
         "MTK 드라이버 파일 준비는 Windows에서만 지원됩니다.".to_string(),
     ))
 }
@@ -2315,7 +2893,7 @@ where
 {
     let lock = MTK_DRIVER_PACKAGE_LOCK.get_or_init(|| Mutex::new(()));
     let _guard = lock.lock().map_err(|_| {
-        LpmError::InvalidFirmwareFolder(
+        LpmError::Install(
             "MTK 드라이버 파일 준비 잠금을 가져오지 못했습니다.".to_string(),
         )
     })?;
@@ -2346,8 +2924,8 @@ where
         std::fs::remove_file(&zip_path)?;
     }
 
-    on_log("[Driver] MTK 드라이버 파일을 다운로드 합니다.".to_string());
-    download_mtk_driver_zip(MTK_DRIVER_URL, &zip_path)?;
+    on_log("[Driver] MTK 드라이버 파일을 다운로드합니다.".to_string());
+    download_verified("MTK 드라이버", MTK_DRIVER_URL, MTK_DRIVER_ZIP_SHA256, &zip_path)?;
 
     on_log(format!(
         "[Driver] MTK 드라이버 압축을 {} 경로에 해제합니다.",
@@ -2363,7 +2941,7 @@ where
         )));
     }
 
-    std::fs::write(&revision_marker, b"5.1632")?;
+    std::fs::write(&revision_marker, b"5.2307")?;
 
     on_log(format!(
         "[Driver] MTK 드라이버 설치 파일 준비 완료: {}",
@@ -2386,7 +2964,7 @@ where
     F: FnMut(String),
 {
     on_log("[Driver] MTK 드라이버 설치는 Windows에서만 지원됩니다.".to_string());
-    Err(LpmError::InvalidFirmwareFolder(
+    Err(LpmError::Install(
         "MTK 드라이버 설치는 Windows에서만 지원됩니다.".to_string(),
     ))
 }
@@ -2416,28 +2994,32 @@ where
         "[Driver] MTK 드라이버 설치 파일을 실행합니다: {}",
         installer.display()
     ));
-    run_elevated_file(&installer)?;
+    handle_elevated_exit(run_elevated_file(&installer, "")?)?;
 
     if check_mtk_driver_installed_impl()? {
         on_log("[Driver] MTK 드라이버 설치 감지 완료".to_string());
         Ok(())
     } else {
-        Err(LpmError::InvalidFirmwareFolder(
+        Err(LpmError::Install(
             "MTK 드라이버 설치 완료를 확인하지 못했습니다. 설치 창을 완료한 뒤 다시 시도해주세요.".to_string(),
         ))
     }
 }
 
 #[cfg(windows)]
-fn download_mtk_driver_zip(url: &str, out_path: &Path) -> Result<()> {
+fn download_file(label: &str, url: &str, out_path: &Path) -> Result<()> {
     let response = ureq::get(url)
+        .config()
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .build()
         .header("User-Agent", "Mozilla/5.0")
         .call()
-        .map_err(|err| LpmError::InvalidFirmwareFolder(format!("MTK 드라이버 다운로드 실패: {err}")))?;
+        .map_err(|err| LpmError::Install(format!("{label} 다운로드 실패: {err}")))?;
 
     if !response.status().is_success() {
-        return Err(LpmError::InvalidFirmwareFolder(format!(
-            "MTK 드라이버 다운로드 HTTP 오류: {}",
+        return Err(LpmError::Install(format!(
+            "{label} 다운로드 HTTP 오류: {}",
             response.status().as_u16()
         )));
     }
@@ -2445,22 +3027,18 @@ fn download_mtk_driver_zip(url: &str, out_path: &Path) -> Result<()> {
     let mut reader = response.into_body().into_reader();
     let mut file = std::fs::File::create(out_path)?;
     std::io::copy(&mut reader, &mut file)?;
+    Ok(())
+}
 
-    let size = std::fs::metadata(out_path)?.len();
+#[cfg(windows)]
+fn download_verified(label: &str, url: &str, sha256: &str, out_path: &Path) -> Result<()> {
+    download_file(label, url, out_path)?;
 
-    if size == 0 {
-        return Err(LpmError::InvalidFirmwareFolder(format!(
-            "MTK 드라이버 ZIP 파일 크기가 0입니다: {}",
-            out_path.display()
-        )));
-    }
-
-    let digest = sha256_hex(&std::fs::read(out_path)?);
-    if digest != MTK_DRIVER_ZIP_SHA256 {
+    if sha256_hex(&std::fs::read(out_path)?) != sha256 {
         let _ = std::fs::remove_file(out_path);
-        return Err(LpmError::InvalidFirmwareFolder(
-            "MTK 드라이버 ZIP 무결성 검증 실패: SHA-256 불일치".to_string(),
-        ));
+        return Err(LpmError::Install(format!(
+            "{label} 파일 무결성 검증 실패: SHA-256 불일치"
+        )));
     }
 
     Ok(())
@@ -2471,7 +3049,7 @@ fn extract_mtk_driver_zip_file(zip_path: &Path, target_dir: &Path) -> Result<()>
     let file = std::fs::File::open(zip_path)?;
 
     let mut archive = zip::ZipArchive::new(file).map_err(|err| {
-        LpmError::InvalidFirmwareFolder(format!(
+        LpmError::Install(format!(
             "MTK 드라이버 ZIP 열기 실패: {} / {err}",
             zip_path.display()
         ))
@@ -2479,7 +3057,7 @@ fn extract_mtk_driver_zip_file(zip_path: &Path, target_dir: &Path) -> Result<()>
 
     for index in 0..archive.len() {
         let mut file = archive.by_index(index).map_err(|err| {
-            LpmError::InvalidFirmwareFolder(format!(
+            LpmError::Install(format!(
                 "MTK 드라이버 ZIP 항목 읽기 실패: {} / {err}",
                 zip_path.display()
             ))
@@ -2611,20 +3189,30 @@ fn file_name_eq(path: &Path, expected: &str) -> bool {
 }
 
 #[cfg(windows)]
-fn run_elevated_file(path: &Path) -> Result<()> {
+fn run_elevated_file(path: &Path, arguments: &str) -> Result<i32> {
     let path_text = powershell_single_quote_escape(&path.to_string_lossy());
     let script = format!(
-        "try {{ $p = Start-Process -FilePath '{path_text}' -Verb RunAs -Wait -PassThru -ErrorAction Stop; if ($null -eq $p.ExitCode) {{ exit 1 }} else {{ exit $p.ExitCode }} }} catch {{ exit 1223 }}"
+        "try {{ $p = Start-Process -FilePath '{path_text}' {arguments} -Verb RunAs -Wait -PassThru -ErrorAction Stop; if ($null -eq $p.ExitCode) {{ exit 1 }} else {{ exit $p.ExitCode }} }} catch {{ exit 1223 }}"
     );
 
-    let output = hidden_powershell(&script)?;
-    handle_elevated_exit(output.status.code().unwrap_or(-1))
+    Ok(hidden_powershell(&script)?.status.code().unwrap_or(-1))
+}
+
+#[cfg(windows)]
+fn signed_by_microsoft(path: &Path) -> Result<bool> {
+    let path_text = powershell_single_quote_escape(&path.to_string_lossy());
+    let script = format!(
+        "$s = Get-AuthenticodeSignature -LiteralPath '{path_text}'; if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'O=Microsoft Corporation') {{ exit 0 }}; exit 1"
+    );
+
+    Ok(hidden_powershell(&script)?.status.success())
 }
 
 #[cfg(windows)]
 fn hidden_powershell(script: &str) -> Result<Output> {
     let mut command = Command::new("powershell");
     command
+        .env_remove("PSModulePath")
         .arg("-NoProfile")
         .arg("-NonInteractive")
         .arg("-Command")
@@ -2639,10 +3227,10 @@ fn hidden_powershell(script: &str) -> Result<Output> {
 fn handle_elevated_exit(code: i32) -> Result<()> {
     match code {
         0 => Ok(()),
-        1223 => Err(LpmError::InvalidFirmwareFolder(
+        1223 => Err(LpmError::Install(
             "MTK 드라이버 설치가 관리자 권한 확인 창에서 취소되었습니다.".to_string(),
         )),
-        other => Err(LpmError::InvalidFirmwareFolder(format!(
+        other => Err(LpmError::Install(format!(
             "MTK 드라이버 설치 명령이 실패했습니다. exit_code={other}"
         ))),
     }

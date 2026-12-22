@@ -10,9 +10,8 @@ GUI = (ROOT / "crates/lpmbox-gui/src/main.rs").read_text(encoding="utf-8")
 DEVICE = (ROOT / "crates/lpmbox-device/src/lib.rs").read_text(encoding="utf-8")
 PACKER = (ROOT / "packaging/package_windows.py").read_text(encoding="utf-8")
 ASSETS = {
-    "tools/TB375FC/TB375FC.TB373FU_lk_patched.img": ("f1e5b7f3a2cc9ead1c4fc2f57821e27a9ba5a49410cd7d91e1e9922087bbfa66", 3372448),
     "crates/lpmbox-firmware/assets/TB375FC.TB373FU_lk_patched.img": ("f1e5b7f3a2cc9ead1c4fc2f57821e27a9ba5a49410cd7d91e1e9922087bbfa66", 3372448),
-    "tools/TB335FC/TB335FC.TB336FU_lk_patched.img": ("61e80798dd4fe8cc490543b43ccc8dd009e4dd5e5ed677eb9cf754e801c2eae8", 2909184),
+    "crates/lpmbox-firmware/assets/TB336FU_ROW_17_5_10_321_LK_REGION_PATCH_EXPERIMENTAL_UNVERIFIED.img": ("61e80798dd4fe8cc490543b43ccc8dd009e4dd5e5ed677eb9cf754e801c2eae8", 2909184),
 }
 
 class LkReleaseFixTests(unittest.TestCase):

@@ -13,7 +13,7 @@ pub fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
     fs::create_dir_all(parent)?;
 
     let filename = path.file_name().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "settings file name is empty")
+        io::Error::new(io::ErrorKind::InvalidInput, "설정 파일 이름이 비어 있습니다.")
     })?;
     let mut candidate = None;
     for _ in 0..64 {
@@ -34,7 +34,7 @@ pub fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
         }
     }
     let (temp, mut file) = candidate.ok_or_else(|| {
-        io::Error::new(io::ErrorKind::AlreadyExists, "cannot allocate temporary settings file")
+        io::Error::new(io::ErrorKind::AlreadyExists, "임시 설정 파일을 만들지 못했습니다.")
     })?;
     let _remove_on_failure = TempCleanup(temp.clone());
     file.write_all(bytes)?;

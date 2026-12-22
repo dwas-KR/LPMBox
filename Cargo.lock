@@ -2395,7 +2395,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-core"
-version = "4.1.5"
+version = "4.2.0"
 dependencies = [
  "dirs",
  "serde",
@@ -2405,13 +2405,14 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-device"
-version = "4.1.5"
+version = "4.2.0"
 dependencies = [
  "adb_client",
  "lpmbox-core",
  "nusb",
  "pollster",
  "rsa",
+ "serde_json",
  "sha2",
  "ureq",
  "windows-sys 0.61.2",
@@ -2420,7 +2421,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-firmware"
-version = "4.1.5"
+version = "4.2.0"
 dependencies = [
  "aes",
  "cbc",
@@ -2433,7 +2434,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-gui"
-version = "4.1.5"
+version = "4.2.0"
 dependencies = [
  "chrono",
  "iced",
@@ -2454,7 +2455,7 @@ dependencies = [
 
 [[package]]
 name = "lpmbox-spft"
-version = "4.1.5"
+version = "4.2.0"
 dependencies = [
  "lpmbox-core",
  "sha2",

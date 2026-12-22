@@ -15,7 +15,7 @@ class PrcAndUsbAdbRegression(unittest.TestCase):
         self.assertIn("map(|_| Message::DashboardRefreshTick)",area.split("if matches!(self.active_nav",1)[0])
 
     def test_dashboard_tick_does_not_depend_on_selected_page(self):
-        area=GUI.split("Message::DashboardRefreshTick => {",1)[1].split("Message::DashboardLoaded(result)",1)[0]
+        area=GUI.split("Message::DashboardRefreshTick => {",1)[1].split("Message::DashboardLoaded((",1)[0]
         self.assertIn("self.busy || self.dashboard_refreshing",area)
         self.assertNotIn("matches!(self.active_nav, NavPage::Dashboard | NavPage::Rom)",area)
 

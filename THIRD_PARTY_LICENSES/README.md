@@ -18,10 +18,13 @@ owned by third parties.
 ## Flags, fonts, and icons
 - Country SVG flags: flag-icons, copyright (c) 2013 Panayiotis Lipiridis,
   MIT license; preserve crates/lpmbox-gui/assets/flags/LICENSE beside the SVGs.
-- crates/lpmbox-gui/assets/fonts/Inter.ttf: Inter Project Authors,
-  SIL Open Font License 1.1. See Inter-OFL-1.1-LICENSE.txt. The font's
-  internal name and license metadata identify it as Inter, and the copyright
-  notice is retained.
+- crates/lpmbox-gui/assets/fonts/NotoSansKR.otf: Noto Sans KR 2.004, Adobe,
+  SIL Open Font License 1.1. See NotoSansCJK-OFL-1.1-LICENSE.txt. The font's
+  internal copyright and license notices are retained. Modified by LPMBox:
+  Greek letters are unmapped, so Greek text uses the Windows system font
+  that has the accented letters missing from this font, and the CFF2
+  LanguageGroup flag is off, so hinting does not stretch Hangul, Hanja
+  and Kana vertically.
 - Navigation SVG icon shapes based on Lucide/Feather: see
   Lucide-ISC-LICENSE.txt and the upstream Lucide project. Derived icons
   retain any upstream attribution requirements.

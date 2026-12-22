@@ -22,13 +22,13 @@ fn real_directory(path: &Path) -> io::Result<bool> {
             if meta.file_type().is_symlink() || is_reparse(&meta) {
                 return Err(io::Error::new(
                     io::ErrorKind::PermissionDenied,
-                    "Refusing to follow a symbolic link or reparse point during LPMBox log cleanup",
+                    "다른 위치로 연결된 폴더가 있어 정리하지 않았습니다.",
                 ));
             }
             if !meta.is_dir() {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    "LPMBox log path is not a directory",
+                    "로그 폴더 위치에 폴더가 아닌 파일이 있습니다.",
                 ));
             }
             Ok(true)
@@ -49,7 +49,7 @@ fn delete_diagnostics_tree(path: &Path, report: &mut LogCleanupReport) -> io::Re
         if meta.file_type().is_symlink() || is_reparse(&meta) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "LPMBox diagnostic log folder contains a redirected path",
+                "다른 위치로 연결된 폴더가 있어 정리하지 않았습니다.",
             ));
         }
         if meta.is_dir() {
@@ -61,7 +61,7 @@ fn delete_diagnostics_tree(path: &Path, report: &mut LogCleanupReport) -> io::Re
         } else {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "Unknown diagnostic file type",
+                "알 수 없는 형식의 파일이 있어 정리를 멈췄습니다.",
             ));
         }
     }
@@ -84,7 +84,7 @@ pub fn remove_lpmbox_logs(log_dir: &Path, diagnostics: &Path) -> io::Result<LogC
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "Unexpected LPMBox log cleanup paths",
+            "LPMBox 폴더가 아니어서 정리하지 않았습니다.",
         ));
     }
 

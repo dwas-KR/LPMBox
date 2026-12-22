@@ -7,7 +7,7 @@ from package_windows import read_version, source_files
 class PackagePolicies(unittest.TestCase):
     def test_current_version(self):
         root = Path(__file__).resolve().parent.parent
-        self.assertEqual(read_version(root), "4.1.5")
+        self.assertEqual(read_version(root), "4.2.0")
 
     def test_v4_release_metadata_uses_workspace_version(self):
         root = Path(__file__).resolve().parent.parent
@@ -33,6 +33,10 @@ class PackagePolicies(unittest.TestCase):
             (root / "release.zip").write_bytes(b"not a source file")
             (root / "docs").mkdir()
             (root / "docs" / "internal_report.md").write_text("local analysis")
+            for folder in ("build", ".gradle"):
+                (root / "helper" / folder).mkdir(parents=True)
+                (root / "helper" / folder / "cache.bin").write_text("binary")
+            (root / "helper" / "local.properties").write_text("sdk.dir=local")
             names = [name for _, name in source_files(root)]
             self.assertEqual(names, ["crates/file.rs"])
 

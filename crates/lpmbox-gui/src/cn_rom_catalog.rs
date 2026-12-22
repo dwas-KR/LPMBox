@@ -3,6 +3,7 @@
 pub struct CnRomEntry {
     pub model: &'static str,
     pub product_name: &'static str,
+    pub mtm: &'static str,
     pub version: &'static str,
     pub download_url: &'static str,
 }
@@ -13,12 +14,14 @@ pub const CATALOG: &[CnRomEntry] = &[
     CnRomEntry {
         model: "TB375FC",
         product_name: "小新pad pro 12.7 2025",
+        mtm: "ZAE70000CN",
         version: "TB375FC_ZUX_1.5.10.103",
         download_url: "http://zsk-cdn.lenovows.com/%E7%9F%A5%E8%AF%86%E5%BA%93/Flash_tool_image/TB375FC_ZUX_1.5.10.103_Tool.7z",
     },
     CnRomEntry {
         model: "TB335FC",
         product_name: "小新平板11-WIFI版",
+        mtm: "ZAFT0002CN",
         version: "TB335FC_ZUXOS_1.5.10.321",
         download_url: "http://zsk-cdn.lenovows.com/%E7%9F%A5%E8%AF%86%E5%BA%93/Flash_tool_image/TB335FC_ZUXOS_1.5.10.321_Tool.7z",
     },
@@ -62,6 +65,16 @@ mod tests {
                 entry.version,
                 entry.model,
             );
+        }
+    }
+
+    #[test]
+    #[ignore = "Lenovo 서버에 실제로 조회"]
+    fn lenovo_server_knows_every_model() {
+        for entry in CATALOG {
+            let latest = lpmbox_device::lenovo_cn_rom::fetch_latest_cn_rom(entry.model, entry.mtm)
+                .unwrap_or_else(|err| panic!("{}: {err}", entry.model));
+            println!("{} -> {} {}", entry.model, latest.version, latest.download_url);
         }
     }
 

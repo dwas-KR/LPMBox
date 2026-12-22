@@ -177,7 +177,7 @@ fn create_target_scatter(
     rewritten.push_str(rest);
     if match_count != 1 {
         return Err(LpmError::Spft(format!(
-            "선택한 {target} 파티션을 scatter에서 단 한 번 찾지 못했습니다: {match_count}개."
+            "선택한 {target} 파티션이 scatter에 정확히 하나 있어야 합니다. 찾은 개수: {match_count}개."
         )));
     }
     Ok(rewritten)
@@ -256,10 +256,10 @@ where F: FnMut(ProinfoLiveEvent),
         .arg("-c").arg("download").current_dir(&embedded_tool_dir);
     let result=run_spflashtoolv6_streaming(command, &mut on_event, None,None,None)?;
     if !result.success {
-        return Err(LpmError::Spft(format!(
+        return Err(spft_failure(format!(
             "선택 파티션 SPFT 플래싱 실패 / exit={:?}: {}",
             result.exit_code,result.stderr_tail
-        )));
+        ),result.exit_code));
     }
     on_event(ProinfoLiveEvent::Log(format!(
         "[완료] 파티션 {partition} 플래싱 종료. 이미지 및 파티션 검증은 별도로 필요합니다."

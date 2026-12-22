@@ -12,6 +12,7 @@ pub enum RomRegion {
 pub enum InstallMode {
     ConvertWipe,
     RowUpdateKeepData,
+    RowUpdateWipe,
     ReinstallWipe,
     CountryReset,
 }

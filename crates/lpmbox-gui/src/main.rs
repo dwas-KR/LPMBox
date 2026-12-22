@@ -33,9 +33,9 @@ const WINDOW_HEIGHT: f32 = 745.0;
 const APP_DISPLAY_VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 const LOG_FONT: u32 = 12;
-const INTER_FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/Inter.ttf");
+const NOTO_SANS_KR_FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/NotoSansKR.otf");
 const APP_ICON_PNG_BYTES: &[u8] = include_bytes!("../assets/icon.png");
-const LPM_FONT_FAMILY: &str = "Malgun Gothic";
+const LPM_FONT_FAMILY: &str = "Noto Sans KR";
 const LPMBOX_RELEASES_URL: &str = "https://github.com/dwas-KR/LPMBox/releases";
 const LPMBOX_RELEASES_API_URL: &str = "https://api.github.com/repos/dwas-KR/LPMBox/releases?per_page=20";
 const MODEL_TB375FC_IMAGE_BYTES: &[u8] = include_bytes!("../assets/models/TB375FC.png");
@@ -208,309 +208,6 @@ fn initial_language_option_with_source() -> (LanguageOption, InitialLanguageSour
     resolve_initial_language_option(saved_code.as_deref(), os_locale.as_deref())
 }
 
-fn lpm_translate_en_ru_exact(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    let key = key.trim();
-    match lang {
-        LanguageOption::English => match key {
-            "대기 중" | "대기중" => Some("Idle"),
-            "작업 중" => Some("Working"),
-            "대시보드" | "대시 보드" => Some("Dashboard"),
-            "설정 언어" => Some("System language"),
-            "현재 image 폴더" => Some("Current image folder"),
-            "선택된 image 폴더 없음" => Some("No image folder selected"),
-            "폴더 선택" => Some("Select folder"),
-            "재선택" => Some("Reselect"),
-            "다시 검사" => Some("Check again"),
-            "드라이버 설치" => Some("Install driver"),
-            "펌웨어 검사 실패" => Some("Firmware check failed"),
-            "확인 필요" => Some("Needs check"),
-            "확인 불가" => Some("Cannot verify"),
-            "선택 불가" => Some("Unavailable"),
-            "검색 결과가 없습니다." => Some("No results found."),
-            "국가 코드 또는 국가명 검색" => Some("Search country code or country name"),
-            "flash.xml / scatter / DA 파일이 포함된 image 폴더를 선택해주세요." => Some("Select the image folder that contains flash.xml, scatter, and DA files."),
-            "펌웨어 버전, 플랫폼, 모델명, 필수 partition 유효성, MTK 드라이버 설치 유/무를 검사합니다." => Some("Check firmware version, platform, model, required partition validity, and MTK driver installation status."),
-            "모델명" => Some("Model"),
-            "펌웨어 버전" => Some("Firmware version"),
-            "펌웨어 유형" | "image 펌웨어 유형" => Some("Firmware type"),
-            "배터리 잔량" => Some("Battery level"),
-            "가동 시간" => Some("Uptime"),
-            "연결한 기기" => Some("Connected device"),
-            "국가 코드" => Some("Country Code"),
-            "와이드바인 레벨" => Some("Widevine level"),
-            "기기에 원본 롬" => Some("Original ROM"),
-            "기기에 설치한 롬" | "기기에 설치된 롬" => Some("Installed ROM"),
-            "설정된 슬롯 값" => Some("Active slot"),
-            "하드웨어 정보" => Some("Hardware info"),
-            "AP 칩셋" => Some("AP chipset"),
-            "플랫폼" => Some("Platform"),
-            "시스템 업데이트(OTA)" => Some("System update (OTA)"),
-            "시리얼 넘버" => Some("Serial number"),
-            "선택 안 됨" => Some("Not selected"),
-            "알 수 없음" => Some("Unknown"),
-            "차단 완료" => Some("Blocked"),
-            "감지 전" => Some("Not detected"),
-            "선택한 국가 코드" => Some("Selected country code"),
-            "감지된 국가 코드" => Some("Detected country code"),
-            "image 폴더 롬" => Some("Image folder ROM"),
-            "선택한 image 폴더 정보" => Some("Selected Image Folder"),
-            "image 폴더 정보를 확인합니다." => Some("Check the selected image folder."),
-            "폴더 재선택" => Some("Reselect folder"),
-            "다음 단계로 이동" => Some("Go to next step"),
-            "다음 단계로 진행해주세요." => Some("Proceed to the next step."),
-            "작업 선택" => Some("Select Task"),
-            "아래 작업을 선택해서 기기에 적용합니다." => Some("Select a task below and apply it to the device."),
-            "이전 메뉴로 이동" => Some("Back"),
-            "옵션 선택" => Some("Select Options"),
-            "ROM 작업을 시작하기 전에 세부 옵션을 설정합니다." => Some("Configure detailed options before starting the ROM task."),
-            "데이터 초기화" => Some("Factory reset"),
-            "활성화 할 경우 기기를 초기화 합니다." => Some("If enabled, the device will be wiped."),
-            "기기에 국가 코드를 변경합니다." | "기기에 설정된 국가 코드를 변경합니다." => Some("Change the country code on the device."),
-            "선택" => Some("Select"),
-            "계속" => Some("Continue"),
-            "시작 전 확인" => Some("Before you start"),
-            "PRC ↔ ROW 설치" => Some("PRC ↔ ROW Install"),
-            "ROW(글로벌롬) 업데이트" | "ROW 업데이트" => Some("ROW Update"),
-            "기기 복구" => Some("Device Recovery"),
-            "설치 시작" => Some("Start Install"),
-            "업데이트 시작" => Some("Start Update"),
-            "복구 시작" => Some("Start Recovery"),
-            "PRC(중국 내수롬) 또는\nROW(글로벌롬)을 설치합니다." => Some("Install PRC or ROW ROM."),
-            "ROW(글로벌롬) 버전을\n업데이트 합니다." => Some("Update the ROW ROM version."),
-            "설치 실패 / 무한 재부팅 / Red State 복구" => Some("Fix install failure, boot loop, or Red State."),
-            "기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다." => Some("Fix no-boot, boot loop, and other device errors."),
-            "기기 관리" => Some("Device Management"),
-            "기기를 추가적으로 설정합니다." => Some("Configure additional device options."),
-            "OTA(업데이트)" => Some("OTA (Update)"),
-            "업데이트 기능을 활성화 또는 비활성화로 설정합니다." => Some("Enable or disable the update feature."),
-            "국가 코드 재설정" => Some("Country Code Reset"),
-            "재설정" => Some("Reset"),
-            "활성화" => Some("Enable"),
-            "비활성화" => Some("Disable"),
-            _ => None,
-        },
-        LanguageOption::Russian => match key {
-            "대기 중" | "대기중" => Some("Ожидание"),
-            "작업 중" => Some("Выполняется"),
-            "대시보드" | "대시 보드" => Some("Панель управления"),
-            "설정 언어" => Some("Язык системы"),
-            "현재 image 폴더" => Some("Текущая папка image"),
-            "선택된 image 폴더 없음" => Some("Папка image не выбрана"),
-            "폴더 선택" => Some("Выбрать папку"),
-            "재선택" => Some("Выбрать снова"),
-            "다시 검사" => Some("Проверить снова"),
-            "드라이버 설치" => Some("Установить драйвер"),
-            "펌웨어 검사 실패" => Some("Ошибка проверки прошивки"),
-            "확인 필요" => Some("Требуется проверка"),
-            "확인 불가" => Some("Невозможно проверить"),
-            "선택 불가" => Some("Недоступно"),
-            "검색 결과가 없습니다." => Some("Результаты не найдены."),
-            "국가 코드 또는 국가명 검색" => Some("Поиск кода или названия страны"),
-            "flash.xml / scatter / DA 파일이 포함된 image 폴더를 선택해주세요." => Some("Выберите папку image, содержащую flash.xml, scatter и DA-файлы."),
-            "펌웨어 버전, 플랫폼, 모델명, 필수 partition 유효성, MTK 드라이버 설치 유/무를 검사합니다." => Some("Проверка версии прошивки, платформы, модели, обязательных partition и установки MTK-драйвера."),
-            "모델명" => Some("Модель"),
-            "펌웨어 버전" => Some("Версия прошивки"),
-            "펌웨어 유형" | "image 펌웨어 유형" => Some("Тип прошивки"),
-            "배터리 잔량" => Some("Заряд батареи"),
-            "가동 시간" => Some("Время работы"),
-            "연결한 기기" => Some("Подключённое устройство"),
-            "국가 코드" => Some("Код страны"),
-            "와이드바인 레벨" => Some("Уровень Widevine"),
-            "기기에 원본 롬" => Some("Исходная ROM"),
-            "기기에 설치한 롬" | "기기에 설치된 롬" => Some("Установленная ROM"),
-            "설정된 슬롯 값" => Some("Активный slot"),
-            "하드웨어 정보" => Some("Информация об оборудовании"),
-            "AP 칩셋" => Some("AP чипсет"),
-            "플랫폼" => Some("Платформа"),
-            "시스템 업데이트(OTA)" => Some("Системное обновление (OTA)"),
-            "시리얼 넘버" => Some("Серийный номер"),
-            "선택 안 됨" => Some("Не выбрано"),
-            "알 수 없음" => Some("Неизвестно"),
-            "차단 완료" => Some("Заблокировано"),
-            "감지 전" => Some("Не обнаружено"),
-            "선택한 국가 코드" => Some("Выбранный код страны"),
-            "감지된 국가 코드" => Some("Обнаруженный код страны"),
-            "image 폴더 롬" => Some("ROM папки image"),
-            "선택한 image 폴더 정보" => Some("Выбранная папка image"),
-            "image 폴더 정보를 확인합니다." => Some("Проверьте выбранную папку image."),
-            "폴더 재선택" => Some("Выбрать снова"),
-            "다음 단계로 이동" => Some("Перейти к следующему шагу"),
-            "다음 단계로 진행해주세요." => Some("Перейдите к следующему шагу."),
-            "작업 선택" => Some("Выбор задачи"),
-            "아래 작업을 선택해서 기기에 적용합니다." => Some("Выберите задачу ниже и примените её к устройству."),
-            "이전 메뉴로 이동" => Some("Назад"),
-            "옵션 선택" => Some("Выбор параметров"),
-            "ROM 작업을 시작하기 전에 세부 옵션을 설정합니다." => Some("Настройте параметры перед запуском операции ROM."),
-            "데이터 초기화" => Some("Сброс данных"),
-            "활성화 할 경우 기기를 초기화 합니다." => Some("Если включено, устройство будет сброшено."),
-            "기기에 국가 코드를 변경합니다." | "기기에 설정된 국가 코드를 변경합니다." => Some("Изменить код страны на устройстве."),
-            "선택" => Some("Выбрать"),
-            "계속" => Some("Продолжить"),
-            "시작 전 확인" => Some("Перед началом"),
-            "PRC ↔ ROW 설치" => Some("Установка PRC ↔ ROW"),
-            "ROW(글로벌롬) 업데이트" | "ROW 업데이트" => Some("Обновление ROW"),
-            "기기 복구" => Some("Восстановление устройства"),
-            "설치 시작" => Some("Начать установку"),
-            "업데이트 시작" => Some("Начать обновление"),
-            "복구 시작" => Some("Начать восстановление"),
-            "PRC(중국 내수롬) 또는\nROW(글로벌롬)을 설치합니다." => Some("Установить PRC или ROW ROM."),
-            "ROW(글로벌롬) 버전을\n업데이트 합니다." => Some("Обновить версию ROW ROM."),
-            "설치 실패 / 무한 재부팅 / Red State 복구" => Some("Исправление сбоя установки, циклической перезагрузки или Red State."),
-            "기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다." => Some("Исправляет отсутствие запуска, циклическую перезагрузку и другие ошибки."),
-            "기기 관리" => Some("Управление устройством"),
-            "기기를 추가적으로 설정합니다." => Some("Настройте дополнительные параметры устройства."),
-            "OTA(업데이트)" => Some("OTA (обновление)"),
-            "업데이트 기능을 활성화 또는 비활성화로 설정합니다." => Some("Включить или отключить функцию обновления."),
-            "국가 코드 재설정" => Some("Сброс кода страны"),
-            "재설정" => Some("Сбросить"),
-            "활성화" => Some("Включить"),
-            "비활성화" => Some("Отключить"),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-fn lpm_translate_en_ru_dynamic(lang: LanguageOption, content: &str) -> Option<String> {
-    if !matches!(lang, LanguageOption::English | LanguageOption::Russian) {
-        return None;
-    }
-    let raw = content.trim();
-    if let Some(rest) = raw.strip_prefix("선택한 국가 코드: ") {
-        let value = if rest.trim() == "선택 안 됨" || rest.trim() == "Not selected" || rest.trim() == "Не выбрано" {
-            lpm_translate_en_ru_exact(lang, "선택 안 됨").unwrap_or(rest).to_string()
-        } else { rest.trim().to_string() };
-        return Some(match lang {
-            LanguageOption::English => format!("Selected country code: {value}"),
-            LanguageOption::Russian => format!("Выбранный код страны: {value}"),
-            _ => unreachable!(),
-        });
-    }
-    if let Some(rest) = raw.strip_prefix("감지된 국가 코드: ") {
-        return Some(match lang {
-            LanguageOption::English => format!("Detected country code: {}", rest.trim()),
-            LanguageOption::Russian => format!("Обнаруженный код страны: {}", rest.trim()),
-            _ => unreachable!(),
-        });
-    }
-    if let Some(rest) = raw.strip_prefix("image 폴더 롬: ").or_else(|| raw.strip_prefix("image 폴더 롬：")) {
-        return Some(match lang {
-            LanguageOption::English => format!("Image folder ROM: {}", lpm_normalize_en_ru_rom(lang, rest.trim())),
-            LanguageOption::Russian => format!("ROM папки image: {}", lpm_normalize_en_ru_rom(lang, rest.trim())),
-            _ => unreachable!(),
-        });
-    }
-    if let Some(rest) = raw.strip_prefix("기기에 설치된 롬: ").or_else(|| raw.strip_prefix("기기에 설치한 롬: ")) {
-        return Some(match lang {
-            LanguageOption::English => format!("Installed ROM: {}", lpm_normalize_en_ru_rom(lang, rest.trim())),
-            LanguageOption::Russian => format!("Установленная ROM: {}", lpm_normalize_en_ru_rom(lang, rest.trim())),
-            _ => unreachable!(),
-        });
-    }
-    if raw.contains("실제 값과 다를 수") {
-        let value = raw.split('(').next().unwrap_or(raw).trim();
-        return Some(match lang {
-            LanguageOption::English => format!("{value} (may differ from the actual value)"),
-            LanguageOption::Russian => format!("{value} (может отличаться от фактического значения)"),
-            _ => unreachable!(),
-        });
-    }
-    None
-}
-
-fn lpm_normalize_en_ru_rom(lang: LanguageOption, value: &str) -> String {
-    let v = value.trim();
-    if v.is_empty() {
-        return lpm_translate_en_ru_exact(lang, "알 수 없음").unwrap_or("Unknown").to_string();
-    }
-    let upper = v.to_ascii_uppercase();
-    if upper.contains("ROW") {
-        return match lang {
-            LanguageOption::English => "ROW (Global ROM)".to_string(),
-            LanguageOption::Russian => "ROW (глобальная ROM)".to_string(),
-            _ => v.to_string(),
-        };
-    }
-    if upper.contains("PRC") {
-        return match lang {
-            LanguageOption::English => "PRC (China ROM)".to_string(),
-            LanguageOption::Russian => "PRC (китайская ROM)".to_string(),
-            _ => v.to_string(),
-        };
-    }
-    v.to_string()
-}
-
-fn lpm_translate_en_ru_cleanup(lang: LanguageOption, content: String) -> String {
-    let mut out = content;
-    match lang {
-        LanguageOption::English => {
-            let pairs = [
-                ("대기중", "Idle"), ("대기 중", "Idle"), ("작업 중", "Working"), ("실제 값과 다를 수 있음", "may differ from the actual value"),
-                ("대시 보드", "Dashboard"), ("대시보드", "Dashboard"), ("설정 언어", "System language"),
-                ("현재 image 폴더", "Current image folder"), ("선택된 image 폴더 없음", "No image folder selected"), ("폴더 선택", "Select folder"),
-                ("재선택", "Reselect"), ("다시 검사", "Check again"), ("드라이버 설치", "Install driver"), ("펌웨어 검사 실패", "Firmware check failed"),
-                ("확인 필요", "Needs check"), ("확인 불가", "Cannot verify"), ("선택 불가", "Unavailable"),
-                ("모델명", "Model"), ("펌웨어 유형", "Firmware type"), ("배터리 잔량", "Battery level"), ("가동 시간", "Uptime"), ("연결한 기기", "Connected device"),
-                ("기기에 설치된 롬", "Installed ROM"), ("기기에 설치한 롬", "Installed ROM"), ("image 폴더 롬", "Image folder ROM"),
-                ("선택 안 됨", "Not selected"), ("선택한 국가 코드", "Selected country code"), ("감지된 국가 코드", "Detected country code"),
-                ("Change the country code on the devCe.", "Change the country code on the device."),
-                ("Country Code를", "Country Code"), ("device에", "device"), ("설치된 롬", "Installed ROM"),
-                ("ROW (Global ROM) 버전 업데이트.", "Update the ROW ROM version."), ("ROW(Global ROM) 버전 업데이트.", "Update the ROW ROM version."),
-                ("ROW (Global ROM) 버전", "ROW ROM version"), ("버전 업데이트", "version update"),
-                ("설치합니다", "Install"), ("업데이트 합니다", "Update"), ("합니다", ""), ("를 ", " "), ("을 ", " "),
-            ];
-            for (from, to) in pairs { out = out.replace(from, to); }
-        }
-        LanguageOption::Russian => {
-            let pairs = [
-                ("대기중", "Ожидание"), ("대기 중", "Ожидание"), ("작업 중", "Выполняется"), ("실제 값과 다를 수 있음", "может отличаться от фактического значения"),
-                ("Dashboard", "Панель управления"), ("ROM Tasks", "Операции ROM"), ("Additional Options", "Дополнительные параметры"), ("Settings", "Настройки"),
-                ("Device Management", "Управление устройством"), ("Log Management", "Управление журналами"), ("Firmware Download", "Загрузка прошивки"),
-                ("대시 보드", "Панель управления"), ("대시보드", "Панель управления"), ("설정 언어", "Язык системы"),
-                ("현재 image 폴더", "Текущая папка image"), ("선택된 image 폴더 없음", "Папка image не выбрана"), ("폴더 선택", "Выбрать папку"),
-                ("재선택", "Выбрать снова"), ("다시 검사", "Проверить снова"), ("드라이버 설치", "Установить драйвер"), ("펌웨어 검사 실패", "Ошибка проверки прошивки"),
-                ("확인 필요", "Требуется проверка"), ("확인 불가", "Невозможно проверить"), ("선택 불가", "Недоступно"),
-                ("검색 결과가 없습니다.", "Результаты не найдены."), ("국가 코드 또는 국가명 검색", "Поиск кода или названия страны"),
-                ("Country Code Reset", "Сброс кода страны"), ("ROM Options", "Параметры ROM"), ("OTA update", "OTA-обновление"),
-                ("detection failed", "ошибка обнаружения"), ("open failed", "не удалось открыть"), ("driver installation", "установка драйвера"),
-                ("port detection", "обнаружение порта"), ("task log", "журнал задачи"), ("select again", "выбрать снова"),
-                ("connected device", "подключённое устройство"), ("China ROM", "китайская ROM"), ("Global ROM", "глобальная ROM"),
-                ("success", "успешно"), ("failed", "ошибка"), ("completed", "завершено"), ("passed", "пройдено"), ("all", "все"),
-                ("warnings", "предупреждения"), ("errors", "ошибки"), ("current", "текущий"), ("latest", "последний"), ("source", "источник"),
-                ("firmware", "прошивка"), ("update", "обновление"), ("routine", "процедура"), ("version", "версия"), ("model name", "модель"),
-                ("required", "обязательно"), ("validity", "валидность"), ("status", "статус"), ("check", "проверка"), ("selected", "выбрано"),
-                ("select", "выбор"), ("folder", "папка"), ("file", "файл"), ("task", "задача"), ("driver", "драйвер"),
-                ("detecting", "обнаружение"), ("detected", "обнаружено"), ("try again", "повторите попытку"),
-                ("saving", "сохранение"), ("save", "сохранить"), ("path", "путь"), ("previous logs", "предыдущие журналы"),
-                ("backup", "резервная копия"), ("valid", "корректно"), ("retry", "повторить"),
-                ("charge", "зарядить"), ("or more", "или больше"),
-                ("모델명", "Модель"), ("펌웨어 유형", "Тип прошивки"), ("배터리 잔량", "Заряд батареи"), ("가동 시간", "Время работы"), ("연결한 기기", "Подключённое устройство"),
-                ("기기에 설치된 롬", "Установленная ROM"), ("기기에 설치한 롬", "Установленная ROM"), ("image 폴더 롬", "ROM папки image"),
-                ("선택 안 됨", "Не выбрано"), ("선택한 국가 코드", "Выбранный код страны"), ("감지된 국가 코드", "Обнаруженный код страны"),
-                ("ROW (глобальная ROM) 버전 업데이트.", "Обновить версию ROW ROM."), ("ROW (Global ROM) 버전 업데이트.", "Обновить версию ROW ROM."),
-                ("ROW (Global ROM)", "ROW (глобальная ROM)"), ("PRC (China ROM)", "PRC (китайская ROM)"),
-                ("Country Code", "Код страны"), ("Firmware version", "Версия прошивки"), ("Firmware type", "Тип прошивки"),
-                ("Installed ROM", "Установленная ROM"), ("Original ROM", "Исходная ROM"), ("Active slot", "Активный slot"),
-                ("Hardware info", "Информация об оборудовании"), ("System update (OTA)", "Системное обновление (OTA)"),
-                ("Serial number", "Серийный номер"), ("Unknown", "Неизвестно"), ("Blocked", "Заблокировано"),
-                ("버전 업데이트", "обновить версию"), ("설치합니다", "установить"), ("업데이트 합니다", "обновить"),
-                ("합니다", ""), ("를 ", " "), ("을 ", " "),
-            ];
-            for (from, to) in pairs { out = out.replace(from, to); }
-        }
-        _ => {}
-    }
-    normalize_localized_whitespace_preserving_lines(out)
-}
-
-fn normalize_localized_whitespace_preserving_lines(text: String) -> String {
-    text.lines()
-        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
 fn detach_spinner_frame_owned(content: String) -> (String, Option<&'static str>) {
     let trimmed = content.trim_end();
     for frame in UI_SPINNER_FRAMES {
@@ -518,181 +215,7 @@ fn detach_spinner_frame_owned(content: String) -> (String, Option<&'static str>)
             return (base.trim_end().to_string(), Some(frame));
         }
     }
-    for frame in ["|", "/", "-", "\\"] {
-        if let Some(base) = trimmed.strip_suffix(frame) {
-            return (base.trim_end().to_string(), Some(frame));
-        }
-    }
     (content, None)
-}
-
-fn lpm_translate_exact_stage13(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    if lang.is_korean() {
-        return None;
-    }
-
-    let key = key.trim();
-    Some(match key {
-        "모델명" => lpm_lang_text(lang, "Model", "Модель", "モデル名", "型號", "Tên mẫu", "Μοντέλο", "मॉडल", "მოდელი", "Model", "الطراز", "Modelo"),
-        "펌웨어 버전" => lpm_lang_text(lang, "Firmware version", "Версия прошивки", "ファームウェアバージョン", "韌體版本", "Phiên bản firmware", "Έκδοση firmware", "फर्मवेयर संस्करण", "Firmware ვერსია", "Firmwareversie", "إصدار firmware", "Versión de firmware"),
-        "펌웨어 유형" | "image 펌웨어 유형" => lpm_lang_text(lang, "Firmware type", "Тип прошивки", "ファームウェア種類", "韌體類型", "Loại firmware", "Τύπος firmware", "फर्मवेयर प्रकार", "Firmware ტიპი", "Firmwaretype", "نوع firmware", "Tipo de firmware"),
-        "ROM 타입" | "ROM 유형" => lpm_lang_text(lang, "ROM type", "Тип ROM", "ROMタイプ", "ROM 類型", "Loại ROM", "Τύπος ROM", "ROM प्रकार", "ROM ტიპი", "ROM-type", "نوع ROM", "Tipo de ROM"),
-        "연결한 기기" => lpm_lang_text(lang, "Connected device", "Подключённое устройство", "接続した端末", "已連接裝置", "Thiết bị đã kết nối", "Συνδεδεμένη συσκευή", "कनेक्टेड डिवाइस", "დაკავშირებული მოწყობილობა", "Verbonden apparaat", "الجهاز المتصل", "Dispositivo conectado"),
-        "배터리 잔량" => lpm_lang_text(lang, "Battery level", "Заряд батареи", "バッテリー残量", "電池電量", "Pin còn lại", "Υπόλοιπο μπαταρίας", "बैटरी स्तर", "ბატარეის დონე", "Batterijniveau", "مستوى البطارية", "Nivel de batería"),
-        "가동 시간" => lpm_lang_text(lang, "Uptime", "Время работы", "稼働時間", "運作時間", "Thời gian hoạt động", "Χρόνος λειτουργίας", "अपटाइम", "მუშაობის დრო", "Uptime", "مدة التشغيل", "Tiempo activo"),
-        "와이드바인 레벨" => lpm_lang_text(lang, "Widevine level", "Уровень Widevine", "Widevineレベル", "Widevine 等級", "Cấp Widevine", "Επίπεδο Widevine", "Widevine स्तर", "Widevine დონე", "Widevine-niveau", "مستوى Widevine", "Nivel Widevine"),
-        "실제 값과 다를 수 있음" => lpm_lang_text(lang, "may differ from the actual value", "может отличаться от фактического значения", "実際の値と異なる場合があります", "可能與實際值不同", "có thể khác giá trị thực tế", "μπορεί να διαφέρει από την πραγματική τιμή", "वास्तविक मान से भिन्न हो सकता है", "შეიძლება განსხვავდებოდეს რეალური მნიშვნელობისგან", "kan afwijken van de werkelijke waarde", "قد يختلف عن القيمة الفعلية", "puede diferir del valor real"),
-        "선택 안 됨" | "선택 안함" | "select 안 됨" | "Not selected" => lpm_lang_text(lang, "Not selected", "Не выбрано", "未選択", "未選擇", "Chưa chọn", "Δεν επιλέχθηκε", "चयनित नहीं", "არ არის არჩეული", "Niet geselecteerd", "غير محدد", "No seleccionado"),
-        "기기에 설치한 롬" | "기기에 설치된 롬" => lpm_lang_text(lang, "Installed ROM", "Установленная ROM", "インストール済みROM", "已安裝 ROM", "ROM đã cài", "Εγκατεστημένη ROM", "इंस्टॉल ROM", "დაყენებული ROM", "Geïnstalleerde ROM", "الروم المثبت", "ROM instalada"),
-        "image 폴더 롬" => lpm_lang_text(lang, "Image folder ROM", "ROM папки image", "imageフォルダーROM", "image 資料夾 ROM", "ROM thư mục image", "ROM φακέλου image", "image फ़ोल्डर ROM", "image საქაღალდის ROM", "ROM van image-map", "ROM مجلد image", "ROM de carpeta image"),
-        "기기에 원본 롬" => lpm_lang_text(lang, "Original ROM", "Исходная ROM", "元のROM", "原始 ROM", "ROM gốc", "Αρχική ROM", "मूल ROM", "საწყისი ROM", "Originele ROM", "الروم الأصلي", "ROM original"),
-        "설정된 슬롯 값" => lpm_lang_text(lang, "Active slot", "Активный slot", "設定スロット値", "已設定 Slot 值", "Slot đã đặt", "Ενεργό slot", "सक्रिय slot", "აქტიური slot", "Actieve slot", "الفتحة النشطة", "Slot activo"),
-        "시스템 업데이트(OTA)" => lpm_lang_text(lang, "System update (OTA)", "Системное обновление (OTA)", "システム更新（OTA）", "系統更新（OTA）", "Cập nhật hệ thống (OTA)", "Ενημέρωση συστήματος (OTA)", "सिस्टम अपडेट (OTA)", "სისტემის განახლება (OTA)", "Systeemupdate (OTA)", "تحديث النظام (OTA)", "Actualización del sistema (OTA)"),
-        "하드웨어 정보" => lpm_lang_text(lang, "Hardware info", "Информация об оборудовании", "ハードウェア情報", "硬體資訊", "Thông tin phần cứng", "Πληροφορίες υλικού", "हार्डवेयर जानकारी", "აპარატურის ინფორმაცია", "Hardware-info", "معلومات العتاد", "Información de hardware"),
-        "시리얼 넘버" => lpm_lang_text(lang, "Serial number", "Серийный номер", "シリアル番号", "序號", "Số sê-ri", "Σειριακός αριθμός", "सीरियल नंबर", "სერიული ნომერი", "Serienummer", "الرقم التسلسلي", "Número de serie"),
-        "국가 코드" => lpm_lang_text(lang, "Country Code", "Код страны", "国コード", "國家代碼", "Mã quốc gia", "Κωδικός χώρας", "देश कोड", "ქვეყნის კოდი", "Landcode", "رمز البلد", "Código de país"),
-        "경로" => lpm_lang_text(lang, "Path", "Путь", "パス", "路徑", "Đường dẫn", "Διαδρομή", "पथ", "ბილიკი", "Pad", "المسار", "Ruta"),
-        "선택한 국가 코드" => lpm_lang_text(lang, "Selected country code", "Выбранный код страны", "選択した国コード", "已選擇的國家代碼", "Mã quốc gia đã chọn", "Επιλεγμένος κωδικός χώρας", "चयनित देश कोड", "არჩეული ქვეყნის კოდი", "Geselecteerde landcode", "رمز البلد المحدد", "Código de país seleccionado"),
-        "감지된 국가 코드" => lpm_lang_text(lang, "Detected country code", "Обнаруженный код страны", "検出された国コード", "偵測到的國家代碼", "Mã quốc gia đã phát hiện", "Εντοπισμένος κωδικός χώρας", "पहचाना गया देश कोड", "აღმოჩენილი ქვეყნის კოდი", "Gedetecteerde landcode", "رمز البلد المكتشف", "Código de país detectado"),
-        "ROW(글로벌롬) 버전 업데이트." | "ROW(글로벌 ROM) 버전 업데이트." | "ROW (Global ROM) 버전 업데이트." | "ROW (글로벌 ROM) 버전 업데이트." => lpm_lang_text(lang, "Update the ROW ROM version.", "Обновить версию ROW ROM.", "ROW ROMを更新します。", "更新 ROW ROM 版本。", "Cập nhật phiên bản ROW ROM.", "Ενημέρωση έκδοσης ROW ROM.", "ROW ROM संस्करण अपडेट करें।", "განაახლეთ ROW ROM ვერსია.", "Werk de ROW-ROM bij.", "تحديث إصدار ROW ROM.", "Actualiza la ROM ROW."),
-        "활성화 할 경우 기기를 초기화 합니다." => lpm_lang_text(lang, "If enabled, the device will be wiped.", "Если включено, устройство будет сброшено.", "有効にすると端末を初期化します。", "啟用時會清除裝置資料。", "Nếu bật, thiết bị sẽ bị xóa dữ liệu.", "Αν ενεργοποιηθεί, η συσκευή θα διαγραφεί.", "चालू करने पर डिवाइस मिटा दिया जाएगा।", "ჩართვისას მოწყობილობა წაიშლება.", "Als dit is ingeschakeld, wordt het apparaat gewist.", "عند التفعيل، سيتم مسح الجهاز.", "Si se activa, se borrará el dispositivo."),
-        "기기에 국가 코드를 변경합니다." | "기기에 설정된 국가 코드를 변경합니다." => lpm_lang_text(lang, "Change the country code on the device.", "Изменить код страны на устройстве.", "端末の国コードを変更します。", "變更裝置上的國家代碼。", "Đổi mã quốc gia trên thiết bị.", "Αλλαγή του κωδικού χώρας στη συσκευή.", "डिवाइस पर देश कोड बदलें।", "შეცვალეთ ქვეყნის კოდი მოწყობილობაზე.", "Wijzig de landcode op het apparaat.", "تغيير رمز البلد على الجهاز.", "Cambiar el código de país del dispositivo."),
-        "PRC(중국 내수롬) 또는 ROW(글로벌롬)을 설치합니다." | "PRC 또는 ROW ROM을 설치합니다." => lpm_lang_text(lang, "Install PRC or ROW ROM.", "Установить PRC или ROW ROM.", "PRCまたはROW ROMを導入します。", "安裝 PRC 或 ROW ROM。", "Cài PRC hoặc ROW ROM.", "Εγκατάσταση PRC ή ROW ROM.", "PRC या ROW ROM इंस्टॉल करें।", "დააყენეთ PRC ან ROW ROM.", "Installeer PRC- of ROW-ROM.", "تثبيت PRC أو ROW ROM.", "Instalar PRC o ROW ROM."),
-        "기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다." => lpm_lang_text(lang, "Fixes no boot, boot loop, and other errors.", "Исправляет отсутствие запуска, циклическую перезагрузку и другие ошибки.", "起動不可や再起動ループなどを修復します。", "修復無法開機、循環重啟和其他錯誤。", "Sửa lỗi không khởi động, lặp khởi động và lỗi khác.", "Διορθώνει μη εκκίνηση, boot loop και άλλα σφάλματα.", "नो बूट, boot loop और अन्य त्रुटियाँ ठीक करता है।", "ასწორებს არ ჩართვას, boot loop-ს და სხვა შეცდომებს.", "Herstelt niet opstarten, bootloop en andere fouten.", "إصلاح عدم الإقلاع وboot loop وأخطاء أخرى.", "Corrige no arranque, boot loop y otros errores."),
-        "재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다." => lpm_lang_text(lang, "Reinstall mode proceeds directly to PreLoader/SPFlashToolV6 without the current slot stage.", "Режим переустановки сразу переходит к PreLoader/SPFlashToolV6 без этапа current slot.", "再インストールモードはcurrent slot段階なしでPreLoader/SPFlashToolV6段階へ進みます。", "重新安裝模式不經 current slot 階段，直接進入 PreLoader/SPFlashToolV6 階段。", "Chế độ cài lại sẽ chuyển thẳng đến bước PreLoader/SPFlashToolV6 mà không qua bước current slot.", "Η λειτουργία επανεγκατάστασης προχωρά απευθείας στο PreLoader/SPFlashToolV6 χωρίς το στάδιο current slot.", "रीइंस्टॉल मोड current slot चरण के बिना सीधे PreLoader/SPFlashToolV6 चरण पर जाता है।", "ხელახლა ინსტალაციის რეჟიმი current slot ეტაპის გარეშე პირდაპირ PreLoader/SPFlashToolV6 ეტაპზე გადადის.", "Herinstallatiemodus gaat direct naar PreLoader/SPFlashToolV6 zonder current slot-stap.", "ينتقل وضع إعادة التثبيت مباشرة إلى PreLoader/SPFlashToolV6 بدون مرحلة current slot.", "El modo de reinstalación pasa directamente a PreLoader/SPFlashToolV6 sin la etapa current slot."),
-        _ => return None,
-    })
-}
-
-fn lpm_translate_dynamic_stage13(lang: LanguageOption, content: &str) -> Option<String> {
-    if lang.is_korean() {
-        return None;
-    }
-
-    let text = content.trim();
-
-    for prefix in ["기기에 설치된 롬: ", "On the device, 설치된 롬: ", "On the device, installed 롬: ", "Installed ROM on device: ", "Device installed ROM: "] {
-        if let Some(rest) = text.strip_prefix(prefix) {
-            return Some(format!("{}: {}", lpm_translate_owned("기기에 설치된 롬".to_string()), lpm_normalize_rom_label_for_lang(lang, rest)));
-        }
-    }
-
-    for prefix in ["image 폴더 롬: ", "image folder ROM: ", "Image folder ROM: "] {
-        if let Some(rest) = text.strip_prefix(prefix) {
-            return Some(format!("{}: {}", lpm_translate_owned("image 폴더 롬".to_string()), lpm_normalize_rom_label_for_lang(lang, rest)));
-        }
-    }
-
-    for prefix in ["선택한 국가 코드: ", "Selected country code: ", "선택된 국가 코드: "] {
-        if let Some(rest) = text.strip_prefix(prefix) {
-            return Some(format!("{}: {}", lpm_translate_owned("선택한 국가 코드".to_string()), lpm_translate_owned(rest.to_string())));
-        }
-    }
-
-    for prefix in ["감지된 국가 코드: ", "Detected country code: "] {
-        if let Some(rest) = text.strip_prefix(prefix) {
-            return Some(format!("{}: {rest}", lpm_translate_owned("감지된 국가 코드".to_string())));
-        }
-    }
-
-    if text.contains("실제 값과 다를 수")
-        || text.contains("実際 値")
-        || text.contains("實際 值")
-        || text.contains("実際の値と異なる")
-        || text.contains("可能與實際值不同")
-    {
-        return Some(lpm_format_widevine_value(lang, text));
-    }
-
-    if let Some(rest) = text.strip_prefix("validation warning / ") {
-        let rest = lpm_translate_stage13_cleanup(lang, rest.to_string());
-        return Some(format!("{} / {rest}", lpm_stage13_term(lang, "validation_warning")));
-    }
-
-    if text.contains("재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다") {
-        return Some(lpm_translate_exact_stage13(lang, "재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.").unwrap_or(text).to_string());
-    }
-
-    None
-}
-
-fn lpm_normalize_rom_label_for_lang(lang: LanguageOption, value: &str) -> String {
-    let mut out = value.trim().to_string();
-    let pairs = [
-        ("ROW(글로벌롬)", "ROW (Global ROM)"),
-        ("ROW(글로벌 ROM)", "ROW (Global ROM)"),
-        ("ROW (글로벌 ROM)", "ROW (Global ROM)"),
-        ("ROW(全球版 ROM)", "ROW (Global ROM)"),
-        ("ROW(глобальная ROM)", "ROW (Global ROM)"),
-        ("ROW(グローバルROM)", "ROW (Global ROM)"),
-        ("ROW (グローバルROM)", "ROW (Global ROM)"),
-        ("ROW (全球版 ROM)", "ROW (Global ROM)"),
-        ("ROW（グローバルROM）", "ROW (Global ROM)"),
-        ("ROW（全球版 ROM）", "ROW (Global ROM)"),
-        ("PRC(중국 내수롬)", "PRC (China ROM)"),
-        ("PRC(중국 ROM)", "PRC (China ROM)"),
-        ("PRC (중국 ROM)", "PRC (China ROM)"),
-        ("PRC(中国版ROM)", "PRC (China ROM)"),
-        ("PRC(中國版 ROM)", "PRC (China ROM)"),
-        ("PRC (中国版ROM)", "PRC (China ROM)"),
-        ("PRC (中國版 ROM)", "PRC (China ROM)"),
-        ("PRC（中国版ROM）", "PRC (China ROM)"),
-        ("PRC（中國版 ROM）", "PRC (China ROM)"),
-    ];
-    for (from, to) in pairs {
-        out = out.replace(from, to);
-    }
-
-    match lang {
-        LanguageOption::Japanese => out.replace("Global ROM", "グローバルROM").replace("China ROM", "中国版ROM"),
-        LanguageOption::TraditionalChinese => out.replace("Global ROM", "全球版 ROM").replace("China ROM", "中國版 ROM"),
-        LanguageOption::Vietnamese => out.replace("Global ROM", "ROM toàn cầu").replace("China ROM", "ROM Trung Quốc"),
-        LanguageOption::Greek => out.replace("Global ROM", "παγκόσμια ROM").replace("China ROM", "κινεζική ROM"),
-        LanguageOption::Hindi => out.replace("Global ROM", "ग्लोबल ROM").replace("China ROM", "चीन ROM"),
-        LanguageOption::Russian => out.replace("Global ROM", "глобальная ROM").replace("China ROM", "китайская ROM"),
-        LanguageOption::Spanish => out.replace("Global ROM", "ROM global").replace("China ROM", "ROM china"),
-        _ => out,
-    }
-}
-
-fn lpm_widevine_note(lang: LanguageOption) -> &'static str {
-    match lang {
-        LanguageOption::English => "may differ from the actual value",
-        LanguageOption::Russian => "может отличаться от фактического значения",
-        LanguageOption::Japanese => "実際の値と異なる場合があります",
-        LanguageOption::TraditionalChinese => "可能與實際值不同",
-        LanguageOption::Vietnamese => "có thể khác giá trị thực tế",
-        LanguageOption::Greek => "μπορεί να διαφέρει από την πραγματική τιμή",
-        LanguageOption::Hindi => "वास्तविक मान से भिन्न हो सकता है",
-        LanguageOption::Georgian => "შეიძლება განსხვავდებოდეს რეალური მნიშვნელობისგან",
-        LanguageOption::Dutch => "kan afwijken van de werkelijke waarde",
-        LanguageOption::Arabic => "قد يختلف عن القيمة الفعلية",
-        LanguageOption::Spanish => "puede diferir del valor real",
-        LanguageOption::Korean => "실제 값과 다를 수 있음",
-    }
-}
-
-fn lpm_format_widevine_value(lang: LanguageOption, value: &str) -> String {
-    let trimmed = value.trim();
-    if trimmed.is_empty() || trimmed == "알 수 없음" || trimmed == "감지 전" {
-        return trimmed.to_string();
-    }
-
-    let base = trimmed
-        .split('(')
-        .next()
-        .unwrap_or(trimmed)
-        .split('（')
-        .next()
-        .unwrap_or(trimmed)
-        .trim();
-
-    match lang {
-        LanguageOption::Japanese | LanguageOption::TraditionalChinese => {
-            format!("{}（{}）", base, lpm_widevine_note(lang))
-        }
-        _ => format!("{} ({})", base, lpm_widevine_note(lang)),
-    }
 }
 
 fn lpm_option_rom_line(lang: LanguageOption, image_folder: bool, value: &str) -> String {
@@ -726,7 +249,7 @@ fn lpm_option_rom_line(lang: LanguageOption, image_folder: bool, value: &str) ->
     let rom = if value.trim().is_empty() || value.trim() == "감지 전" || value.trim() == "알 수 없음" {
         lpm_translate_owned("알 수 없음".to_string())
     } else {
-        lpm_normalize_rom_label_for_lang(lang, value)
+        lpm_translate_for(lang, value.to_string())
     };
 
     format!("{label}: {rom}")
@@ -739,23 +262,23 @@ fn lpm_rom_option_text(lang: LanguageOption, key: &str) -> &'static str {
             LanguageOption::Korean => "데이터 초기화",
             LanguageOption::Russian => "Сброс данных",
             LanguageOption::Japanese => "データ初期化",
-            LanguageOption::TraditionalChinese => "恢復原廠設定",
+            LanguageOption::TraditionalChinese => "清除資料",
             LanguageOption::Vietnamese => "Xóa dữ liệu",
-            LanguageOption::Greek => "Επαναφορά δεδομένων",
+            LanguageOption::Greek => "Διαγραφή δεδομένων",
             LanguageOption::Hindi => "डेटा रीसेट",
             LanguageOption::Georgian => "მონაცემების წაშლა",
             LanguageOption::Dutch => "Fabrieksreset",
-            LanguageOption::Arabic => "إعادة ضبط البيانات",
+            LanguageOption::Arabic => "مسح البيانات",
             LanguageOption::Spanish => "Restablecer datos",
         },
         "wipe_required" => match lang {
             LanguageOption::English => "A factory reset is required for stability.",
-            LanguageOption::Korean => "안정성을 위해 데이터 초기화를 필수적으로 해야합니다.",
+            LanguageOption::Korean => "안정성을 위해 데이터 초기화를 필수적으로 해야 합니다.",
             LanguageOption::Russian => "Для стабильности требуется сброс данных.",
             LanguageOption::Japanese => "安定性のため、データ初期化が必要です。",
             LanguageOption::TraditionalChinese => "為了穩定性，必須清除資料。",
             LanguageOption::Vietnamese => "Cần xóa dữ liệu để đảm bảo ổn định.",
-            LanguageOption::Greek => "Για σταθερότητα απαιτείται επαναφορά δεδομένων.",
+            LanguageOption::Greek => "Για σταθερότητα απαιτείται διαγραφή δεδομένων.",
             LanguageOption::Hindi => "स्थिरता के लिए डेटा रीसेट आवश्यक है।",
             LanguageOption::Georgian => "სტაბილურობისთვის საჭიროა მონაცემების წაშლა.",
             LanguageOption::Dutch => "Voor stabiliteit is een fabrieksreset vereist.",
@@ -764,30 +287,30 @@ fn lpm_rom_option_text(lang: LanguageOption, key: &str) -> &'static str {
         },
         "wipe_if_enabled" => match lang {
             LanguageOption::English => "If enabled, the device will be wiped.",
-            LanguageOption::Korean => "활성화 할 경우 기기를 초기화 합니다.",
+            LanguageOption::Korean => "활성화할 경우 기기를 초기화합니다.",
             LanguageOption::Russian => "Если включено, устройство будет сброшено.",
             LanguageOption::Japanese => "有効にすると端末を初期化します。",
             LanguageOption::TraditionalChinese => "啟用時會清除裝置資料。",
             LanguageOption::Vietnamese => "Nếu bật, thiết bị sẽ bị xóa dữ liệu.",
-            LanguageOption::Greek => "Αν ενεργοποιηθεί, η συσκευή θα διαγραφεί.",
-            LanguageOption::Hindi => "चालू करने पर डिवाइस मिटा दिया जाएगा।",
-            LanguageOption::Georgian => "ჩართვისას მოწყობილობა წაიშლება.",
+            LanguageOption::Greek => "Αν ενεργοποιηθεί, τα δεδομένα της συσκευής θα διαγραφούν.",
+            LanguageOption::Hindi => "चालू करने पर डिवाइस का सारा डेटा मिट जाएगा।",
+            LanguageOption::Georgian => "ჩართვის შემთხვევაში მოწყობილობის მონაცემები წაიშლება.",
             LanguageOption::Dutch => "Als dit is ingeschakeld, wordt het apparaat gewist.",
             LanguageOption::Arabic => "عند التفعيل، سيتم مسح الجهاز.",
-            LanguageOption::Spanish => "Si se activa, se borrará el dispositivo.",
+            LanguageOption::Spanish => "Si se activa, se restablecerá el dispositivo.",
         },
         "prc_install_wipe_required" => match lang {
             LanguageOption::English => "Installing PRC (China ROM) requires a factory reset.",
             LanguageOption::Korean => "PRC(중국 내수롬) 설치는 데이터 초기화가 필수입니다.",
-            LanguageOption::Russian => "Установка PRC (китайская ROM) требует сброса данных.",
+            LanguageOption::Russian => "Установка PRC (китайской ROM) требует сброса данных.",
             LanguageOption::Japanese => "PRC（中国版ROM）のインストールにはデータ初期化が必要です。",
             LanguageOption::TraditionalChinese => "安裝 PRC（中國版 ROM）時必須清除資料。",
             LanguageOption::Vietnamese => "Cài PRC (ROM Trung Quốc) bắt buộc phải xóa dữ liệu.",
-            LanguageOption::Greek => "Η εγκατάσταση PRC (κινεζική ROM) απαιτεί επαναφορά δεδομένων.",
-            LanguageOption::Hindi => "PRC (चीन ROM) इंस्टॉल करने के लिए डेटा रीसेट आवश्यक है।",
-            LanguageOption::Georgian => "PRC (ჩინური ROM)-ის ინსტალაციისთვის საჭიროა მონაცემების წაშლა.",
+            LanguageOption::Greek => "Η εγκατάσταση PRC (κινεζική ROM) απαιτεί διαγραφή δεδομένων.",
+            LanguageOption::Hindi => "PRC (चाइना ROM) इंस्टॉल करने के लिए डेटा रीसेट ज़रूरी है।",
+            LanguageOption::Georgian => "PRC-ის (ჩინური ROM) დასაყენებლად საჭიროა მონაცემების წაშლა.",
             LanguageOption::Dutch => "Voor installatie van PRC (China-ROM) is een fabrieksreset vereist.",
-            LanguageOption::Arabic => "يتطلب تثبيت PRC (روم الصين) مسح البيانات.",
+            LanguageOption::Arabic => "يتطلب تثبيت PRC (ROM الصين) مسح البيانات.",
             LanguageOption::Spanish => "Instalar PRC (ROM china) requiere restablecer los datos.",
         },
         "country_title" => match lang {
@@ -805,22 +328,22 @@ fn lpm_rom_option_text(lang: LanguageOption, key: &str) -> &'static str {
             LanguageOption::Spanish => "Código de país",
         },
         "country_locked" => match lang {
-            LanguageOption::English => "Country code cannot be changed for PRC (China ROM).",
+            LanguageOption::English => "The country code cannot be changed for PRC (China ROM).",
             LanguageOption::Korean => "PRC(중국 내수롬)은 국가 코드를 변경할 수 없습니다.",
-            LanguageOption::Russian => "Для PRC (китайская ROM) код страны изменить нельзя.",
+            LanguageOption::Russian => "Для PRC (китайской ROM) код страны изменить нельзя.",
             LanguageOption::Japanese => "PRC（中国版ROM）では国コードを変更できません。",
             LanguageOption::TraditionalChinese => "PRC（中國版 ROM）無法變更國家代碼。",
             LanguageOption::Vietnamese => "Không thể đổi mã quốc gia cho PRC (ROM Trung Quốc).",
             LanguageOption::Greek => "Για PRC (κινεζική ROM) δεν μπορεί να αλλάξει ο κωδικός χώρας.",
-            LanguageOption::Hindi => "PRC (चीन ROM) में देश कोड बदला नहीं जा सकता।",
-            LanguageOption::Georgian => "PRC (ჩინური ROM)-ზე ქვეყნის კოდის შეცვლა შეუძლებელია.",
+            LanguageOption::Hindi => "PRC (चाइना ROM) पर देश कोड नहीं बदला जा सकता।",
+            LanguageOption::Georgian => "PRC-ზე (ჩინური ROM) ქვეყნის კოდის შეცვლა შეუძლებელია.",
             LanguageOption::Dutch => "De landcode kan niet worden gewijzigd voor PRC (China-ROM).",
-            LanguageOption::Arabic => "لا يمكن تغيير رمز البلد في PRC (روم الصين).",
+            LanguageOption::Arabic => "لا يمكن تغيير رمز البلد في PRC (ROM الصين).",
             LanguageOption::Spanish => "No se puede cambiar el código de país en PRC (ROM china).",
         },
         "country_change" => match lang {
             LanguageOption::English => "Change the country code on the device.",
-            LanguageOption::Korean => "기기에 국가 코드를 변경합니다.",
+            LanguageOption::Korean => "기기의 국가 코드를 변경합니다.",
             LanguageOption::Russian => "Изменить код страны на устройстве.",
             LanguageOption::Japanese => "端末の国コードを変更します。",
             LanguageOption::TraditionalChinese => "變更裝置上的國家代碼。",
@@ -830,7 +353,7 @@ fn lpm_rom_option_text(lang: LanguageOption, key: &str) -> &'static str {
             LanguageOption::Georgian => "შეცვალეთ ქვეყნის კოდი მოწყობილობაზე.",
             LanguageOption::Dutch => "Wijzig de landcode op het apparaat.",
             LanguageOption::Arabic => "تغيير رمز البلد على الجهاز.",
-            LanguageOption::Spanish => "Cambiar el código de país del dispositivo.",
+            LanguageOption::Spanish => "Cambia el código de país del dispositivo.",
         },
         "detected_country" => match lang {
             LanguageOption::English => "Detected country code",
@@ -954,1003 +477,12 @@ fn lpm_rom_option_text(lang: LanguageOption, key: &str) -> &'static str {
             LanguageOption::Greek => "Πριν ξεκινήσετε",
             LanguageOption::Hindi => "शुरू करने से पहले",
             LanguageOption::Georgian => "დაწყებამდე",
-            LanguageOption::Dutch => "Vóór starten",
+            LanguageOption::Dutch => "Voordat u begint",
             LanguageOption::Arabic => "قبل البدء",
             LanguageOption::Spanish => "Antes de empezar",
         },
         _ => "",
     }
-}
-
-fn lpm_stage13_term(lang: LanguageOption, key: &str) -> &'static str {
-    match key {
-        "validation_warning" => lpm_lang_text(lang, "validation warning", "предупреждение проверки", "検証警告", "驗證警告", "cảnh báo xác thực", "προειδοποίηση ελέγχου", "मान्यकरण चेतावनी", "ვალიდაციის გაფრთხილება", "validatiewaarschuwing", "تحذير التحقق", "advertencia de validación"),
-        _ => "",
-    }
-}
-
-fn lpm_translate_stage13_cleanup(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() {
-        return content;
-    }
-
-    let mut out = content;
-    let universal = [
-        ("재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.", lpm_translate_exact_stage13(lang, "재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.").unwrap_or("")),
-        ("재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다", lpm_translate_exact_stage13(lang, "재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.").unwrap_or("")),
-        ("모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.", lpm_translate_exact_stage13(lang, "재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.").unwrap_or("")),
-        ("current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.", lpm_translate_exact_stage13(lang, "재설치 모드는 current slot stage 없이 PreLoader/SPFlashToolV6 단계로 진행합니다.").unwrap_or("")),
-        ("ROW(글로벌롬)", "ROW (Global ROM)"),
-        ("ROW(글로벌 ROM)", "ROW (Global ROM)"),
-        ("PRC(중국 내수롬)", "PRC (China ROM)"),
-    ];
-    for (from, to) in universal {
-        if !to.is_empty() {
-            out = out.replace(from, to);
-        }
-    }
-
-    for (from, to) in lpm_stage13_cleanup_pairs(lang) {
-        out = out.replace(from, to);
-    }
-
-    out
-}
-
-fn lpm_stage13_cleanup_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("모델명", "Model"), ("펌웨어 유형", "Firmware type"), ("배터리 잔량", "Battery level"), ("가동 시간", "Uptime"), ("연결한 기기", "Connected device"),
-            ("ROW (Global ROM) 버전 업데이트.", "Update the ROW ROM version."), ("ROW (Global ROM) 버전 업데이트", "Update the ROW ROM version"),
-            ("Country Code를 changes.", "Change the country code on the device."), ("Country Code를", "Country Code"), ("installed 롬", "installed ROM"), ("설치된 롬", "installed ROM"),
-            ("select 안 됨", "Not selected"), ("선택 안 됨", "Not selected"), ("데이터 초기화", "Factory reset"),
-        ],
-        Russian => &[
-            ("모델명", "Модель"), ("펌웨어 유형", "Тип прошивки"), ("배터리 잔량", "Заряд батареи"), ("가동 시간", "Время работы"), ("연결한", "Подключённое"),
-            ("버전 업데이트.", "обновление версии."), ("설치된 롬", "установленная ROM"), ("선택 안 됨", "Не выбрано"), ("데이터 초기화", "Сброс данных"),
-        ],
-        Japanese => &[
-            ("모델명", "モデル名"), ("펌웨어 유형", "ファームウェア種類"), ("배터리 잔량", "バッテリー残量"), ("가동 시간", "稼働時間"), ("연결한", "接続した"),
-            ("버전 업데이트.", "バージョンを更新します。"), ("설치된 롬", "インストール済みROM"), ("선택 안 됨", "未選択"), ("데이터 초기화", "データ初期化"),
-            ("를", "を"), ("을", "を"), ("에", "に"),
-        ],
-        TraditionalChinese => &[
-            ("모델명", "型號"), ("펌웨어 유형", "韌體類型"), ("배터리 잔량", "電池電量"), ("가동 시간", "運作時間"), ("연결한", "已連接"),
-            ("버전 업데이트.", "版本更新。"), ("설치된 롬", "已安裝 ROM"), ("선택 안 됨", "未選擇"), ("데이터 초기화", "清除資料"),
-            ("사용 가능", "可使用"), ("적용됨", "已套用"), ("성공", "成功"), ("통과", "通過"), ("경고", "警告"), ("개", "個"),
-        ],
-        Vietnamese => &[
-            ("모델명", "Tên mẫu"), ("펌웨어 유형", "Loại firmware"), ("배터리 잔량", "Pin còn lại"), ("가동 시간", "Thời gian hoạt động"), ("연결한", "Đã kết nối"),
-            ("버전 업데이트.", "cập nhật phiên bản."), ("설치된 롬", "ROM đã cài"), ("선택 안 됨", "Chưa chọn"), ("데이터 초기화", "Xóa dữ liệu"),
-        ],
-        Greek => &[
-            ("모델명", "Μοντέλο"), ("펌웨어 유형", "Τύπος firmware"), ("배터리 잔량", "Υπόλοιπο μπαταρίας"), ("가동 시간", "Χρόνος λειτουργίας"), ("연결한", "Συνδεδεμένη"),
-            ("버전 업데이트.", "ενημέρωση έκδοσης."), ("설치된 롬", "εγκατεστημένη ROM"), ("선택 안 됨", "Δεν επιλέχθηκε"), ("데이터 초기화", "Επαναφορά δεδομένων"),
-        ],
-        Hindi => &[
-            ("모델명", "मॉडल"), ("펌웨어 유형", "फर्मवेयर प्रकार"), ("배터리 잔량", "बैटरी स्तर"), ("가동 시간", "अपटाइम"), ("연결한", "कनेक्टेड"),
-            ("버전 업데이트.", "संस्करण अपडेट।"), ("설치된 롬", "इंस्टॉल ROM"), ("선택 안 됨", "चयनित नहीं"), ("데이터 초기화", "डेटा रीसेट"),
-            ("성공", "सफल"), ("통과", "उत्तीर्ण"), ("경고", "चेतावनी"), ("개", " आइटम"), ("있음", "मौजूद"), ("사용 가능", "उपलब्ध"), ("적용됨", "लागू"),
-        ],
-        Georgian => &[("모델명", "მოდელი"), ("펌웨어 유형", "Firmware ტიპი"), ("배터리 잔량", "ბატარეის დონე"), ("가동 시간", "მუშაობის დრო"), ("선택 안 됨", "არ არის არჩეული")],
-        Dutch => &[("모델명", "Model"), ("펌웨어 유형", "Firmwaretype"), ("배터리 잔량", "Batterijniveau"), ("가동 시간", "Uptime"), ("선택 안 됨", "Niet geselecteerd")],
-        Arabic => &[("모델명", "الطراز"), ("펌웨어 유형", "نوع firmware"), ("배터리 잔량", "مستوى البطارية"), ("가동 시간", "مدة التشغيل"), ("선택 안 됨", "غير محدد")],
-        Spanish => &[("모델명", "Modelo"), ("펌웨어 유형", "Tipo de firmware"), ("배터리 잔량", "Nivel de batería"), ("가동 시간", "Tiempo activo"), ("선택 안 됨", "No seleccionado")],
-        Korean => &[],
-    }
-}
-
-fn lpm_translate_duration_text(lang: LanguageOption, content: &str) -> Option<String> {
-    if lang.is_korean() {
-        return None;
-    }
-
-    let trimmed = content.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-
-    if !trimmed.chars().any(|c| matches!(c, '일' | '시' | '간' | '분' | '초')) {
-        return None;
-    }
-
-    if !trimmed.chars().all(|c| c.is_ascii_digit() || c.is_ascii_whitespace() || matches!(c, '일' | '시' | '간' | '분' | '초')) {
-        return None;
-    }
-
-    let mut out = trimmed.to_string();
-    match lang {
-        LanguageOption::English => {
-            out = out.replace("시간", "h").replace("일", "d").replace("분", "m").replace("초", "s");
-        }
-        LanguageOption::Russian => {
-            out = out.replace("시간", " ч").replace("일", " дн.").replace("분", " мин").replace("초", " с");
-        }
-        LanguageOption::Japanese => {
-            out = out.replace("시간", "時間").replace("일", "日").replace("분", "分").replace("초", "秒");
-        }
-        LanguageOption::TraditionalChinese => {
-            out = out.replace("시간", "小時").replace("일", "天").replace("분", "分鐘").replace("초", "秒");
-        }
-        LanguageOption::Vietnamese => {
-            out = out.replace("시간", " giờ").replace("일", " ngày").replace("분", " phút").replace("초", " giây");
-        }
-        LanguageOption::Greek => {
-            out = out.replace("시간", " ώρες").replace("일", " ημ.").replace("분", " λεπτά").replace("초", " δευτ.");
-        }
-        LanguageOption::Hindi => {
-            out = out.replace("시간", " घंटे").replace("일", " दिन").replace("분", " मिनट").replace("초", " सेकंड");
-        }
-        LanguageOption::Georgian => {
-            out = out.replace("시간", " სთ").replace("일", " დღე").replace("분", " წთ").replace("초", " წმ");
-        }
-        LanguageOption::Dutch => {
-            out = out.replace("시간", " u").replace("일", " d").replace("분", " min").replace("초", " sec");
-        }
-        LanguageOption::Arabic => {
-            out = out.replace("시간", " ساعة").replace("일", " يوم").replace("분", " دقيقة").replace("초", " ثانية");
-        }
-        LanguageOption::Spanish => {
-            out = out.replace("시간", " h").replace("일", " d").replace("분", " min").replace("초", " s");
-        }
-        LanguageOption::Korean => {}
-    }
-
-    Some(out)
-}
-
-fn lpm_stage11_label(lang: LanguageOption, key: &str) -> &'static str {
-    match key {
-        "selected_image_folder" => lpm_lang_text(lang, "Selected image folder", "Выбранная папка image", "選択したimageフォルダー", "已選擇的 image 資料夾", "Thư mục image đã chọn", "Επιλεγμένος φάκελος image", "चयनित image फ़ोल्डर", "არჩეული image საქაღალდე", "Geselecteerde image-map", "مجلد image المحدد", "Carpeta image seleccionada"),
-        "firmware_check_start" => lpm_lang_text(lang, "Starting firmware information and installation environment check.", "Запуск проверки информации о прошивке и среды установки.", "ファームウェア情報とインストール環境の確認を開始します。", "開始檢查韌體資訊與安裝環境。", "Bắt đầu kiểm tra thông tin firmware và môi trường cài đặt.", "Έναρξη ελέγχου πληροφοριών firmware και περιβάλλοντος εγκατάστασης.", "फर्मवेयर जानकारी और इंस्टॉलेशन वातावरण की जाँच शुरू।", "Firmware-ის ინფორმაციისა და ინსტალაციის გარემოს შემოწმება იწყება.", "Controle van firmware-informatie en installatieomgeving wordt gestart.", "بدء فحص معلومات firmware وبيئة التثبيت.", "Iniciando comprobación de información del firmware y entorno de instalación."),
-        "firmware_check_complete" => lpm_lang_text(lang, "Firmware check completed", "Проверка прошивки завершена", "ファームウェア確認完了", "韌體檢查完成", "Kiểm tra firmware hoàn tất", "Ο έλεγχος firmware ολοκληρώθηκε", "फर्मवेयर जाँच पूर्ण", "Firmware-ის შემოწმება დასრულდა", "Firmwarecontrole voltooid", "اكتمل فحص firmware", "Comprobación de firmware completada"),
-        "model" => lpm_lang_text(lang, "Model", "Модель", "モデル", "型號", "Model", "Μοντέλο", "मॉडल", "მოდელი", "Model", "الطراز", "Modelo"),
-        "version" => lpm_lang_text(lang, "Version", "Версия", "バージョン", "版本", "Phiên bản", "Έκδοση", "संस्करण", "ვერსია", "Versie", "الإصدار", "Versión"),
-        "rom_type" => lpm_lang_text(lang, "ROM type", "Тип ROM", "ROM種類", "ROM 類型", "Loại ROM", "Τύπος ROM", "ROM प्रकार", "ROM ტიპი", "ROM-type", "نوع ROM", "Tipo de ROM"),
-        "platform" => lpm_lang_text(lang, "Platform", "Платформа", "プラットフォーム", "平台", "Nền tảng", "Πλατφόρμα", "प्लेटफ़ॉर्म", "პლატფორმა", "Platform", "المنصة", "Plataforma"),
-        "success" => lpm_lang_text(lang, "success", "успешно", "成功", "成功", "thành công", "επιτυχία", "सफल", "წარმატება", "succes", "نجاح", "correcto"),
-        "failed" => lpm_lang_text(lang, "failed", "ошибка", "失敗", "失敗", "thất bại", "αποτυχία", "विफल", "ვერ შესრულდა", "mislukt", "فشل", "fallido"),
-        "available" => lpm_lang_text(lang, "available", "доступно", "使用可能", "可使用", "khả dụng", "διαθέσιμο", "उपलब्ध", "ხელმისაწვდომია", "beschikbaar", "متاح", "disponible"),
-        "applied" => lpm_lang_text(lang, "applied", "применено", "適用済み", "已套用", "đã áp dụng", "εφαρμόστηκε", "लागू", "გამოყენებულია", "toegepast", "تم التطبيق", "aplicado"),
-        "passed" => lpm_lang_text(lang, "passed", "пройдено", "合格", "通過", "đạt", "πέρασε", "उत्तीर्ण", "გაიარა", "geslaagd", "تم الاجتياز", "superado"),
-        "warning" => lpm_lang_text(lang, "warning", "предупреждение", "警告", "警告", "cảnh báo", "προειδοποίηση", "चेतावनी", "გაფრთხილება", "waarschuwing", "تحذير", "advertencia"),
-        "text_file_saved" => lpm_lang_text(lang, "Saved text file", "Текстовый файл сохранён", "テキストファイルを保存しました", "已儲存文字檔", "Đã lưu tệp văn bản", "Το αρχείο κειμένου αποθηκεύτηκε", "टेक्स्ट फ़ाइल सहेजी गई", "ტექსტური ფაილი შენახულია", "Tekstbestand opgeslagen", "تم حفظ الملف النصي", "Archivo de texto guardado"),
-        "selected_program_language" => lpm_lang_text(lang, "Selected program language", "Выбран язык программы", "プログラム言語を選択しました", "已選擇程式語言", "Đã chọn ngôn ngữ chương trình", "Επιλέχθηκε γλώσσα προγράμματος", "प्रोग्राम भाषा चुनी गई", "პროგრამის ენა არჩეულია", "Programmataal geselecteerd", "تم اختيار لغة البرنامج", "Idioma del programa seleccionado"),
-        "language_file_saved" => lpm_lang_text(lang, "Saved to language setting file", "Сохранено в файл настройки языка", "言語設定ファイルに保存しました", "已儲存到語言設定檔", "Đã lưu vào tệp cài đặt ngôn ngữ", "Αποθηκεύτηκε στο αρχείο ρύθμισης γλώσσας", "भाषा सेटिंग फ़ाइल में सहेजा गया", "შენახულია ენის პარამეტრის ფაილში", "Opgeslagen in taalinstellingenbestand", "تم الحفظ في ملف إعداد اللغة", "Guardado en el archivo de idioma"),
-        "not_selected" => lpm_lang_text(lang, "Not selected", "Не выбрано", "未選択", "未選擇", "Chưa chọn", "Δεν επιλέχθηκε", "चयनित नहीं", "არ არის არჩეული", "Niet geselecteerd", "غير محدد", "No seleccionado"),
-        "scatter_xml" => lpm_lang_text(lang, "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML", "Scatter XML"),
-        "partition_list" => lpm_lang_text(lang, "Partition list", "Список разделов", "パーティション一覧", "分割區清單", "Danh sách phân vùng", "Λίστα διαμερισμάτων", "पार्टिशन सूची", "დანაყოფების სია", "Partitielijst", "قائمة الأقسام", "Lista de particiones"),
-        "partition_details" => lpm_lang_text(lang, "Partition details", "Сведения о разделах", "パーティション詳細", "分割區詳細資訊", "Chi tiết phân vùng", "Λεπτομέρειες διαμερισμάτων", "पार्टिशन विवरण", "დანაყოფების დეტალები", "Partitiedetails", "تفاصيل الأقسام", "Detalles de particiones"),
-        "required_partition_check" => lpm_lang_text(lang, "Required partition check", "Проверка обязательных разделов", "必須パーティション確認", "必要分割區檢查", "Kiểm tra phân vùng bắt buộc", "Έλεγχος απαιτούμενων διαμερισμάτων", "आवश्यक पार्टिशन जाँच", "აუცილებელი დანაყოფების შემოწმება", "Controle van vereiste partities", "فحص الأقسام المطلوبة", "Comprobación de particiones obligatorias"),
-        "required_partition_details" => lpm_lang_text(lang, "Required partition details", "Сведения об обязательных разделах", "必須パーティション詳細", "必要分割區詳細資訊", "Chi tiết phân vùng bắt buộc", "Λεπτομέρειες απαιτούμενων διαμερισμάτων", "आवश्यक पार्टिशन विवरण", "აუცილებელი დანაყოფების დეტალები", "Details van vereiste partities", "تفاصيل الأقسام المطلوبة", "Detalles de particiones obligatorias"),
-        "patch_plan_creation" => lpm_lang_text(lang, "Patch plan creation", "Создание плана исправлений", "パッチプラン作成", "建立修補計畫", "Tạo kế hoạch vá", "Δημιουργία σχεδίου ενημέρωσης", "पैच योजना बनाना", "ცვლილებების გეგმის შექმნა", "Patchplan maken", "إنشاء خطة التعديل", "Creación del plan de parches"),
-        "patch_plan_preview" => lpm_lang_text(lang, "Patch plan preview", "Предварительный просмотр плана исправлений", "パッチプランのプレビュー", "修補計畫預覽", "Xem trước kế hoạch vá", "Προεπισκόπηση σχεδίου ενημέρωσης", "पैच योजना पूर्वावलोकन", "ცვლილებების გეგმის წინასწარი ნახვა", "Voorbeeld van patchplan", "معاينة خطة التعديل", "Vista previa del plan de parches"),
-        "patch_plan_application" => lpm_lang_text(lang, "Patch plan application", "Применение плана исправлений", "パッチプラン適用", "套用修補計畫", "Áp dụng kế hoạch vá", "Εφαρμογή σχεδίου ενημέρωσης", "पैच योजना लागू करना", "ცვლილებების გეგმის გამოყენება", "Patchplan toepassen", "تطبيق خطة التعديل", "Aplicación del plan de parches"),
-        "patch_application_preview" => lpm_lang_text(lang, "Patch application preview", "Предварительный просмотр применения исправлений", "パッチ適用プレビュー", "修補套用預覽", "Xem trước việc áp dụng bản vá", "Προεπισκόπηση εφαρμογής ενημέρωσης", "पैच लागू करने का पूर्वावलोकन", "ცვლილებების გამოყენების წინასწარი ნახვა", "Voorbeeld van patchtoepassing", "معاينة تطبيق التعديل", "Vista previa de aplicación del parche"),
-        "patch_result_recheck" => lpm_lang_text(lang, "Patch result verification", "Повторная проверка результатов исправлений", "パッチ結果の再確認", "重新檢查修補結果", "Kiểm tra lại kết quả vá", "Επανέλεγχος αποτελεσμάτων ενημέρωσης", "पैच परिणाम की दोबारा जाँच", "ცვლილებების შედეგის ხელახალი შემოწმება", "Patchresultaat opnieuw controleren", "إعادة التحقق من نتيجة التعديل", "Nueva comprobación del resultado del parche"),
-        "patch_result_preview" => lpm_lang_text(lang, "Patch verification preview", "Сводка повторной проверки исправлений", "パッチ再確認の概要", "修補重新檢查摘要", "Tóm tắt kiểm tra lại bản vá", "Σύνοψη επανελέγχου ενημέρωσης", "पैच पुनः जाँच सारांश", "ცვლილებების ხელახალი შემოწმების შეჯამება", "Overzicht van patchcontrole", "ملخص إعادة التحقق من التعديل", "Resumen de la nueva comprobación del parche"),
-        "validation_warning" => lpm_lang_text(lang, "Validation warning", "Предупреждение проверки", "検証警告", "驗證警告", "Cảnh báo xác thực", "Προειδοποίηση επικύρωσης", "सत्यापन चेतावनी", "ვალიდაციის გაფრთხილება", "Validatiewaarschuwing", "تحذير التحقق", "Advertencia de validación"),
-        "settings_tag" => lpm_lang_text(lang, "Settings", "Настройки", "設定", "設定", "Cài đặt", "Ρυθμίσεις", "सेटिंग्स", "პარამეტრები", "Instellingen", "الإعدادات", "Configuración"),
-        "initial_language" => lpm_lang_text(lang, "Initial language", "Начальный язык", "初期言語", "初始語言", "Ngôn ngữ ban đầu", "Αρχική γλώσσα", "प्रारंभिक भाषा", "საწყისი ენა", "Begintaal", "اللغة الأولية", "Idioma inicial"),
-        "source" => lpm_lang_text(lang, "Source", "Источник", "基準", "依據", "Nguồn", "Πηγή", "स्रोत", "წყარო", "Bron", "المصدر", "Origen"),
-        "language_file_path" => lpm_lang_text(lang, "Language setting file path", "Путь к файлу настройки языка", "言語設定ファイルのパス", "語言設定檔路徑", "Đường dẫn tệp cài đặt ngôn ngữ", "Διαδρομή αρχείου ρύθμισης γλώσσας", "भाषा सेटिंग फ़ाइल पथ", "ენის პარამეტრის ფაილის ბილიკი", "Pad van taalinstellingenbestand", "مسار ملف إعداد اللغة", "Ruta del archivo de idioma"),
-        _ => "",
-    }
-}
-
-fn lpm_localized_language_display_name(lang: LanguageOption, value: &str) -> String {
-    match value.trim() {
-        "한국어 (ko)" => lpm_lang_text(
-            lang,
-            "Korean (ko)",
-            "Корейский (ko)",
-            "韓国語 (ko)",
-            "韓文 (ko)",
-            "Tiếng Hàn (ko)",
-            "Κορεατικά (ko)",
-            "कोरियाई (ko)",
-            "კორეული (ko)",
-            "Koreaans (ko)",
-            "الكورية (ko)",
-            "Coreano (ko)",
-        )
-        .to_string(),
-        other => other.to_string(),
-    }
-}
-
-fn lpm_translate_dynamic_stage11(lang: LanguageOption, content: &str) -> Option<String> {
-    if lang.is_korean() {
-        return None;
-    }
-
-    let text = content.trim();
-
-    if let Some(rest) = text.strip_prefix("image 폴더 선택됨: ") {
-        return Some(format!("{}: {rest}", lpm_stage11_label(lang, "selected_image_folder")));
-    }
-    if text == "펌웨어 정보 및 설치 환경 검사를 시작합니다." {
-        return Some(lpm_stage11_label(lang, "firmware_check_start").to_string());
-    }
-    if text == "펌웨어 검사 완료" {
-        return Some(lpm_stage11_label(lang, "firmware_check_complete").to_string());
-    }
-    if let Some(rest) = text.strip_prefix("[Image] 모델명: ") {
-        return Some(format!("[Image] {}: {rest}", lpm_stage11_label(lang, "model")));
-    }
-    if let Some(rest) = text.strip_prefix("[Image] 버전: ") {
-        return Some(format!("[Image] {}: {rest}", lpm_stage11_label(lang, "version")));
-    }
-    if let Some(rest) = text.strip_prefix("[Image] ROM 타입: ") {
-        return Some(format!("[Image] {}: {}", lpm_stage11_label(lang, "rom_type"), lpm_translate_owned(rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("[Image] 플랫폼: ") {
-        return Some(format!("[Image] {}: {rest}", lpm_stage11_label(lang, "platform")));
-    }
-    if let Some(rest) = text.strip_prefix("온라인 차단 펌웨어 규칙 검사: ") {
-        let converted = lpm_translate_stage11_final_cleanup(lang, rest.to_string());
-        let label = lpm_lang_text(
-            lang,
-            "Online blocked-firmware rules",
-            "Онлайн-правила блокировки прошивок",
-            "オンラインのファームウェア遮断ルール",
-            "線上韌體封鎖規則",
-            "Quy tắc chặn firmware trực tuyến",
-            "Διαδικτυακοί κανόνες αποκλεισμού firmware",
-            "ऑनलाइन फर्मवेयर अवरोध नियम",
-            "Firmware-ის ონლაინ დაბლოკვის წესები",
-            "Online regels voor geblokkeerde firmware",
-            "قواعد حظر البرامج الثابتة عبر الإنترنت",
-            "Reglas en línea de bloqueo de firmware",
-        );
-        return Some(format!("{label}: {converted}"));
-    }
-    if let Some(rest) = text.strip_prefix("scatter XML 파싱: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "scatter_xml"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("partition 목록 읽기: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "partition_list"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("partition 상세 정보 읽기: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "partition_details"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("필수 partition 검사: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "required_partition_check"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("필수 partition 상세: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "required_partition_details"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("patch plan 생성: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "patch_plan_creation"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("patch plan 미리보기: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "patch_plan_preview"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("patch plan 적용: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "patch_plan_application"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("patch 적용 미리보기: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "patch_application_preview"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("patch 결과 재검증: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "patch_result_recheck"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("patch 결과 재검증 미리보기: ") {
-        return Some(format!("{}: {}", lpm_stage11_label(lang, "patch_result_preview"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("검증 경고 / ") {
-        return Some(format!("{} / {}", lpm_stage11_label(lang, "validation_warning"), lpm_translate_stage11_final_cleanup(lang, rest.to_string())));
-    }
-    if let Some(rest) = text.strip_prefix("[Log] 텍스트 파일을 ")
-        && let Some(path) = rest.strip_suffix("에 저장합니다.") {
-            return Some(format!("[Log] {}: {path}", lpm_stage11_label(lang, "text_file_saved")));
-        }
-    if let Some(rest) = text.strip_prefix("[설정] 초기 언어 설정: ")
-        && let Some((language, source)) = rest.split_once(" / 기준: ") {
-            let language = lpm_localized_language_display_name(lang, language);
-            let source = lpm_translate_exact_stage8(lang, source).unwrap_or(source);
-            return Some(format!(
-                "[{}] {}: {} / {}: {}",
-                lpm_stage11_label(lang, "settings_tag"),
-                lpm_stage11_label(lang, "initial_language"),
-                language,
-                lpm_stage11_label(lang, "source"),
-                source
-            ));
-        }
-    if let Some(rest) = text.strip_prefix("[설정] 언어 설정 파일 경로: ") {
-        return Some(format!(
-            "[{}] {}: {rest}",
-            lpm_stage11_label(lang, "settings_tag"),
-            lpm_stage11_label(lang, "language_file_path")
-        ));
-    }
-    if let Some(rest) = text.strip_prefix("[설정] 프로그램 언어를 선택했습니다: ") {
-        let language = lpm_localized_language_display_name(lang, rest);
-        return Some(format!(
-            "[{}] {}: {}",
-            lpm_stage11_label(lang, "settings_tag"),
-            lpm_stage11_label(lang, "selected_program_language"),
-            language
-        ));
-    }
-    if let Some(rest) = text.strip_prefix("[설정] 언어 설정 파일에 저장했습니다: ") {
-        return Some(format!(
-            "[{}] {}: {rest}",
-            lpm_stage11_label(lang, "settings_tag"),
-            lpm_stage11_label(lang, "language_file_saved")
-        ));
-    }
-    if let Some(rest) = text.strip_prefix("선택한 국가 코드: ") {
-        return Some(format!("{}: {}", lpm_translate_owned("선택한 국가 코드".to_string()), lpm_translate_owned(rest.to_string())));
-    }
-
-    None
-}
-
-fn lpm_translate_stage11_final_cleanup(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage11_cleanup_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage11_cleanup_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("선택 안 됨", "Not selected"), ("select 안 됨", "Not selected"), ("실제 값과 다를 수 있음", "may differ from the actual value"),
-            ("image 펌웨어 유형", "image firmware type"), ("펌웨어 유형", "Firmware type"), ("배터리 잔량", "Battery level"), ("가동 시간", "Uptime"), ("연결한 기기", "Connected device"),
-            ("ROM 타입", "ROM type"), ("모델의 설치 금지 버전이 등록되어 있지 않습니다", "model has no blocked firmware versions registered"),
-            ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("통과", "passed"), ("모두", "all"), ("경고", "warning"), ("개", " items"),
-            ("일반 설치", "normal install"), ("재설치", "reinstall"), ("데이터 초기화", "factory reset"), ("데이터 유지", "keep data"), ("사용 가능", "available"), ("적용됨", "applied"), ("변경", "changes"),
-            ("검증", "validation"), ("모드는", "mode"), ("없이", "without"), ("단계로 진행합니다", "stage is used"), ("정보", "information"), ("목록", "list"), ("읽기", "read"), ("상세", "details"), ("필수", "required"), ("검사", "check"),
-        ],
-        Russian => &[
-            ("선택 안 됨", "Не выбрано"), ("select 안 됨", "Не выбрано"), ("실제 값과 다를 수 있음", "может отличаться от фактического значения"),
-            ("연결한 Устройство", "Подключённое устройство"), ("배터리 잔량", "Заряд батареи"), ("가동 시간", "Время работы"), ("펌웨어 유형", "Тип прошивки"), ("прошивка 유형", "Тип прошивки"),
-            ("Устройство에", "На устройстве"), ("국가 코드를", "код страны"), ("변경합니다", "изменяется"), ("활성화 할 경우", "Если включено"), ("сброс 합니다", "будет сброшено"),
-            ("설치된 롬", "установленная ROM"), ("image 폴더 롬", "ROM папки image"), ("선택한 국가 코드", "Выбранный код страны"),
-            ("ROM 타입", "Тип ROM"), ("모델의 설치 금지 버전이 등록되어 있지 않습니다", "для модели нет зарегистрированных запрещённых версий"),
-            ("성공", "успешно"), ("실패", "ошибка"), ("완료", "завершено"), ("통과", "пройдено"), ("모두", "все"), ("경고", "предупреждение"), ("개", " шт."),
-            ("일반 설치", "обычная установка"), ("재설치", "переустановка"), ("데이터 초기화", "сброс данных"), ("데이터 유지", "сохранить данные"), ("사용 가능", "доступно"), ("적용됨", "применено"), ("변경", "изменения"),
-        ],
-        Japanese => &[
-            ("선택 안 됨", "未選択"), ("select 안 됨", "未選択"), ("실제 값과 다를 수 있음", "実際の値と異なる場合があります"),
-            ("연결한 端末", "接続した端末"), ("端末에", "端末の"), ("배터리 잔량", "バッテリー残量"), ("가동 시간", "稼働時間"), ("펌웨어 유형", "ファームウェア種類"),
-            ("image 폴더 롬", "imageフォルダーROM"), ("기기에 설치된 롬", "端末にインストール済みのROM"), ("선택한 국가 코드", "選択した国コード"),
-            ("ROM 타입", "ROM種類"), ("모델의 설치 금지 버전이 등록되어 있지 않습니다", "モデルにはインストール禁止バージョンが登録されていません"),
-            ("성공", "成功"), ("실패", "失敗"), ("완료", "完了"), ("통과", "合格"), ("모두", "すべて"), ("경고", "警告"), ("개", "件"),
-            ("일반 설치", "通常インストール"), ("재설치", "再インストール"), ("데이터 초기화", "データ初期化"), ("데이터 유지", "データ保持"), ("사용 가능", "使用可能"), ("적용됨", "適用済み"), ("변경", "変更"),
-            ("활성화 할 경우", "有効にすると"), ("합니다", "します"), ("입니다", "です"),
-        ],
-        TraditionalChinese => &[
-            ("선택 안 됨", "未選擇"), ("select 안 됨", "未選擇"), ("실제 값과 다를 수 있음", "可能與實際值不同"),
-            ("image 資料夾 選擇됨", "已選擇 image 資料夾"), ("韌體 資訊 및 安裝 환경 檢查를 開始", "開始檢查韌體資訊與安裝環境"), ("韌體 檢查 完成", "韌體檢查完成"),
-            ("ROM 타입", "ROM 類型"), ("모델의 安裝 금지 版本이 등록되어 있지 않습니다", "型號沒有登錄禁止安裝版本"),
-            ("scatter XML 파싱", "scatter XML 解析"), ("partition 목록 읽기", "讀取 partition 清單"), ("partition 상세 資訊 읽기", "讀取 partition 詳細資訊"),
-            ("必要 partition 상세", "必要 partition 詳細"), ("patch plan 생성", "建立 patch plan"), ("patch plan 미리보기", "patch plan 預覽"), ("patch plan 적용", "套用 patch plan"),
-            ("patch 적용 미리보기", "patch 套用預覽"), ("patch 결과 재검증", "重新驗證 patch 結果"), ("검증 警告", "驗證警告"),
-            ("일반 安裝", "一般安裝"), ("재安裝", "重新安裝"), ("데이터 초기화", "清除資料"), ("데이터 유지", "保留資料"), ("사용 가능", "可使用"), ("적용됨", "已套用"), ("변경", "變更"),
-            ("모두 通過", "全部通過"), ("通過", "通過"), ("成功", "成功"), ("警告", "警告"), ("개", "個"), ("個", "個"),
-            ("文字 檔案을", "文字檔"), ("에 儲存합니다", "已儲存"), ("프日誌램 언어를 選擇했습니다", "已選擇程式語言"), ("언어를 選擇했습니다", "已選擇語言"),
-            ("연결한 裝置", "已連接裝置"), ("배터리 잔량", "電池電量"), ("가동 시간", "運作時間"), ("펌웨어 유형", "韌體類型"), ("선택한 국가 코드", "已選擇的國家代碼"),
-            ("활성화 할 경우", "啟用時"), ("변경합니다", "變更"),
-        ],
-        Spanish => &[
-            ("선택 안 됨", "No seleccionado"), ("select 안 됨", "No seleccionado"), ("실제 값과 다를 수 있음", "puede diferir del valor real"),
-            ("연결한 기기", "Dispositivo conectado"), ("배터리 잔량", "Batería restante"), ("가동 시간", "Tiempo activo"), ("펌웨어 유형", "Tipo de firmware"), ("선택한 국가 코드", "Código de país seleccionado"),
-            ("ROM 타입", "Tipo de ROM"), ("성공", "correcto"), ("실패", "fallido"), ("완료", "completado"), ("통과", "superado"), ("경고", "advertencia"), ("개", " elementos"),
-            ("일반 설치", "instalación normal"), ("재설치", "reinstalación"), ("데이터 초기화", "restablecer datos"), ("데이터 유지", "conservar datos"), ("사용 가능", "disponible"), ("적용됨", "aplicado"),
-        ],
-        Vietnamese => &[("선택 안 됨", "Chưa chọn"), ("실제 값과 다를 수 있음", "có thể khác giá trị thực tế"), ("연결한 기기", "Thiết bị đã kết nối"), ("배터리 잔량", "Pin còn lại"), ("가동 시간", "Thời gian hoạt động"), ("펌웨어 유형", "Loại firmware")],
-        Greek => &[("선택 안 됨", "Δεν επιλέχθηκε"), ("실제 값과 다를 수 있음", "μπορεί να διαφέρει από την πραγματική τιμή"), ("연결한 기기", "Συνδεδεμένη συσκευή"), ("배터리 잔량", "Υπόλοιπο μπαταρίας"), ("가동 시간", "Χρόνος λειτουργίας"), ("펌웨어 유형", "Τύπος firmware")],
-        Hindi => &[("선택 안 됨", "चयनित नहीं"), ("실제 값과 다를 수 있음", "वास्तविक मान से भिन्न हो सकता है"), ("연결한 기기", "कनेक्टेड डिवाइस"), ("배터리 잔량", "बैटरी स्तर"), ("가동 시간", "अपटाइम"), ("펌웨어 유형", "फर्मवेयर प्रकार")],
-        Georgian => &[("선택 안 됨", "არ არის არჩეული"), ("실제 값과 다를 수 있음", "შეიძლება განსხვავდებოდეს რეალური მნიშვნელობისგან"), ("연결한 기기", "დაკავშირებული მოწყობილობა"), ("배터리 잔량", "ბატარეის დონე"), ("가동 시간", "მუშაობის დრო"), ("펌웨어 유형", "Firmware ტიპი")],
-        Dutch => &[("선택 안 됨", "Niet geselecteerd"), ("실제 값과 다를 수 있음", "kan afwijken van de werkelijke waarde"), ("연결한 기기", "Verbonden apparaat"), ("배터리 잔량", "Batterijniveau"), ("가동 시간", "Uptime"), ("펌웨어 유형", "Firmwaretype")],
-        Arabic => &[("선택 안 됨", "غير محدد"), ("실제 값과 다를 수 있음", "قد يختلف عن القيمة الفعلية"), ("연결한 기기", "الجهاز المتصل"), ("배터리 잔량", "مستوى البطارية"), ("가동 시간", "مدة التشغيل"), ("펌웨어 유형", "نوع firmware")],
-        Korean => &[],
-    }
-}
-
-fn lpm_translate_v312_runtime_message(lang: LanguageOption, text: &str) -> Option<String> {
-    if let Some(rest) = text.strip_prefix("[Image] 온라인 차단 펌웨어 규칙을 확인합니다: ") {
-        return Some(format!(
-            "[Image] {}: {rest}",
-            lpm_lang_text(
-                lang,
-                "Checking online blocked-firmware rules",
-                "Проверка онлайн-правил блокировки прошивок",
-                "オンラインのファームウェア遮断ルールを確認しています",
-                "正在檢查線上韌體封鎖規則",
-                "Đang kiểm tra quy tắc chặn firmware trực tuyến",
-                "Έλεγχος διαδικτυακών κανόνων αποκλεισμού firmware",
-                "ऑनलाइन फर्मवेयर अवरोध नियमों की जाँच",
-                "Firmware-ის ონლაინ დაბლოკვის წესების შემოწმება",
-                "Online regels voor geblokkeerde firmware controleren",
-                "جارٍ التحقق من قواعد حظر البرامج الثابتة عبر الإنترنت",
-                "Comprobando las reglas en línea de bloqueo de firmware",
-            )
-        ));
-    }
-
-    if let Some(rest) = text.strip_prefix("[Image] 온라인 차단 펌웨어 규칙 확인 완료: ") {
-        return Some(format!(
-            "[Image] {}: {rest}",
-            lpm_lang_text(
-                lang,
-                "Online blocked-firmware rules checked",
-                "Онлайн-правила блокировки прошивок проверены",
-                "オンラインのファームウェア遮断ルールを確認しました",
-                "線上韌體封鎖規則檢查完成",
-                "Đã kiểm tra quy tắc chặn firmware trực tuyến",
-                "Ο έλεγχος των διαδικτυακών κανόνων αποκλεισμού firmware ολοκληρώθηκε",
-                "ऑनलाइन फर्मवेयर अवरोध नियमों की जाँच पूरी हुई",
-                "Firmware-ის ონლაინ დაბლოკვის წესები შემოწმებულია",
-                "Online regels voor geblokkeerde firmware gecontroleerd",
-                "اكتمل التحقق من قواعد حظر البرامج الثابتة عبر الإنترنت",
-                "Reglas en línea de bloqueo de firmware comprobadas",
-            )
-        ));
-    }
-
-    if let Some(rest) = text.strip_prefix("온라인 차단 펌웨어 규칙 확인 실패: ") {
-        return Some(format!(
-            "{}: {}",
-            lpm_lang_text(
-                lang,
-                "Failed to check online blocked-firmware rules",
-                "Не удалось проверить онлайн-правила блокировки прошивок",
-                "オンラインのファームウェア遮断ルールを確認できませんでした",
-                "線上韌體封鎖規則檢查失敗",
-                "Không thể kiểm tra quy tắc chặn firmware trực tuyến",
-                "Αποτυχία ελέγχου των διαδικτυακών κανόνων αποκλεισμού firmware",
-                "ऑनलाइन फर्मवेयर अवरोध नियमों की जाँच विफल रही",
-                "Firmware-ის ონლაინ დაბლოკვის წესების შემოწმება ვერ მოხერხდა",
-                "Controleren van online regels voor geblokkeerde firmware mislukt",
-                "فشل التحقق من قواعد حظر البرامج الثابتة عبر الإنترنت",
-                "No se pudieron comprobar las reglas en línea de bloqueo de firmware",
-            ),
-            lpm_translate_v312_rule_error_detail(lang, rest)
-        ));
-    }
-
-    let translated = match text {
-        "[ADB] adb reboot 1회 실행 중..." => lpm_lang_text(
-            lang,
-            "[ADB] Running adb reboot once...",
-            "[ADB] Однократный запуск adb reboot...",
-            "[ADB] adb reboot を1回実行しています...",
-            "[ADB] 正在執行一次 adb reboot...",
-            "[ADB] Đang chạy adb reboot một lần...",
-            "[ADB] Εκτέλεση adb reboot μία φορά...",
-            "[ADB] adb reboot एक बार चलाया जा रहा है...",
-            "[ADB] adb reboot ერთხელ სრულდება...",
-            "[ADB] adb reboot één keer uitvoeren...",
-            "[ADB] جارٍ تنفيذ adb reboot مرة واحدة...",
-            "[ADB] Ejecutando adb reboot una vez...",
-        ),
-        "[ADB] adb reboot 1회 실행 완료" => lpm_lang_text(
-            lang,
-            "[ADB] adb reboot completed once",
-            "[ADB] adb reboot выполнен один раз",
-            "[ADB] adb reboot を1回実行しました",
-            "[ADB] adb reboot 已執行一次",
-            "[ADB] Đã chạy adb reboot một lần",
-            "[ADB] Το adb reboot εκτελέστηκε μία φορά",
-            "[ADB] adb reboot एक बार पूरा हुआ",
-            "[ADB] adb reboot ერთხელ დასრულდა",
-            "[ADB] adb reboot één keer voltooid",
-            "[ADB] اكتمل تنفيذ adb reboot مرة واحدة",
-            "[ADB] adb reboot se ejecutó una vez",
-        ),
-        "[ADB] adb reboot 1회 실행 실패, Fastboot 명령을 계속 시도합니다." => lpm_lang_text(
-            lang,
-            "[ADB] adb reboot failed; continuing with the Fastboot command.",
-            "[ADB] adb reboot не выполнен; продолжается попытка команды Fastboot.",
-            "[ADB] adb reboot に失敗したため、Fastboot コマンドを続けて試します。",
-            "[ADB] adb reboot 執行失敗，繼續嘗試 Fastboot 指令。",
-            "[ADB] adb reboot thất bại; tiếp tục thử lệnh Fastboot.",
-            "[ADB] Το adb reboot απέτυχε· συνεχίζεται η προσπάθεια με την εντολή Fastboot.",
-            "[ADB] adb reboot विफल रहा; Fastboot कमांड का प्रयास जारी है।",
-            "[ADB] adb reboot ვერ შესრულდა; Fastboot ბრძანების მცდელობა გრძელდება.",
-            "[ADB] adb reboot mislukt; de Fastboot-opdracht wordt verder geprobeerd.",
-            "[ADB] فشل adb reboot؛ ستستمر محاولة أمر Fastboot.",
-            "[ADB] adb reboot falló; se continuará con el comando Fastboot.",
-        ),
-        "[Fastboot] fastboot reboot 1회 실행 중..." => lpm_lang_text(
-            lang,
-            "[Fastboot] Running fastboot reboot once...",
-            "[Fastboot] Однократный запуск fastboot reboot...",
-            "[Fastboot] fastboot reboot を1回実行しています...",
-            "[Fastboot] 正在執行一次 fastboot reboot...",
-            "[Fastboot] Đang chạy fastboot reboot một lần...",
-            "[Fastboot] Εκτέλεση fastboot reboot μία φορά...",
-            "[Fastboot] fastboot reboot एक बार चलाया जा रहा है...",
-            "[Fastboot] fastboot reboot ერთხელ სრულდება...",
-            "[Fastboot] fastboot reboot één keer uitvoeren...",
-            "[Fastboot] جارٍ تنفيذ fastboot reboot مرة واحدة...",
-            "[Fastboot] Ejecutando fastboot reboot una vez...",
-        ),
-        "[Fastboot] fastboot reboot 1회 실행 완료" => lpm_lang_text(
-            lang,
-            "[Fastboot] fastboot reboot completed once",
-            "[Fastboot] fastboot reboot выполнен один раз",
-            "[Fastboot] fastboot reboot を1回実行しました",
-            "[Fastboot] fastboot reboot 已執行一次",
-            "[Fastboot] Đã chạy fastboot reboot một lần",
-            "[Fastboot] Το fastboot reboot εκτελέστηκε μία φορά",
-            "[Fastboot] fastboot reboot एक बार पूरा हुआ",
-            "[Fastboot] fastboot reboot ერთხელ დასრულდა",
-            "[Fastboot] fastboot reboot één keer voltooid",
-            "[Fastboot] اكتمل تنفيذ fastboot reboot مرة واحدة",
-            "[Fastboot] fastboot reboot se ejecutó una vez",
-        ),
-        "[Fastboot] fastboot reboot 1회 실행 실패, PreLoader 감지를 계속합니다." => lpm_lang_text(
-            lang,
-            "[Fastboot] fastboot reboot failed; continuing with PreLoader detection.",
-            "[Fastboot] fastboot reboot не выполнен; продолжается обнаружение PreLoader.",
-            "[Fastboot] fastboot reboot に失敗しました。PreLoader の検出を続行します。",
-            "[Fastboot] fastboot reboot 執行失敗，繼續偵測 PreLoader。",
-            "[Fastboot] fastboot reboot thất bại; tiếp tục phát hiện PreLoader.",
-            "[Fastboot] Το fastboot reboot απέτυχε· συνεχίζεται ο εντοπισμός PreLoader.",
-            "[Fastboot] fastboot reboot विफल रहा; PreLoader पहचान जारी है।",
-            "[Fastboot] fastboot reboot ვერ შესრულდა; PreLoader-ის აღმოჩენა გრძელდება.",
-            "[Fastboot] fastboot reboot mislukt; PreLoader-detectie gaat door.",
-            "[Fastboot] فشل fastboot reboot؛ سيستمر اكتشاف PreLoader.",
-            "[Fastboot] fastboot reboot falló; continuará la detección de PreLoader.",
-        ),
-        _ => return None,
-    };
-
-    Some(translated.to_string())
-}
-
-fn lpm_translate_v312_rule_error_detail(lang: LanguageOption, detail: &str) -> String {
-    let detail = detail
-        .strip_prefix("파일을 찾을 수 없습니다: ")
-        .unwrap_or(detail);
-
-    let mappings = [
-        (
-            "차단 펌웨어 규칙 확인 실패: ",
-            lpm_lang_text(lang, "Request failed", "Ошибка запроса", "要求に失敗しました", "要求失敗", "Yêu cầu thất bại", "Αποτυχία αιτήματος", "अनुरोध विफल", "მოთხოვნა ვერ შესრულდა", "Verzoek mislukt", "فشل الطلب", "La solicitud falló"),
-        ),
-        (
-            "차단 펌웨어 규칙 HTTP 상태 코드 오류: ",
-            lpm_lang_text(lang, "HTTP status error", "Ошибка статуса HTTP", "HTTP ステータスエラー", "HTTP 狀態錯誤", "Lỗi trạng thái HTTP", "Σφάλμα κατάστασης HTTP", "HTTP स्थिति त्रुटि", "HTTP სტატუსის შეცდომა", "HTTP-statusfout", "خطأ حالة HTTP", "Error de estado HTTP"),
-        ),
-        (
-            "차단 펌웨어 규칙 응답 읽기 실패: ",
-            lpm_lang_text(lang, "Failed to read the response", "Не удалось прочитать ответ", "応答を読み取れませんでした", "無法讀取回應", "Không thể đọc phản hồi", "Αποτυχία ανάγνωσης της απόκρισης", "प्रतिक्रिया पढ़ने में विफल", "პასუხის წაკითხვა ვერ მოხერხდა", "Lezen van antwoord mislukt", "فشل قراءة الاستجابة", "No se pudo leer la respuesta"),
-        ),
-    ];
-
-    for (prefix, label) in mappings {
-        if let Some(rest) = detail.strip_prefix(prefix) {
-            return format!("{label}: {rest}");
-        }
-    }
-
-    match detail {
-        "차단 펌웨어 규칙 응답이 비어 있습니다." => lpm_lang_text(lang, "The response is empty.", "Ответ пуст.", "応答が空です。", "回應內容為空。", "Phản hồi trống.", "Η απόκριση είναι κενή.", "प्रतिक्रिया खाली है।", "პასუხი ცარიელია.", "Het antwoord is leeg.", "الاستجابة فارغة.", "La respuesta está vacía.").to_string(),
-        "차단 펌웨어 규칙 대신 HTML 응답을 받았습니다." => lpm_lang_text(lang, "An HTML response was received instead of the rules.", "Вместо правил получен HTML-ответ.", "ルールの代わりに HTML 応答を受信しました。", "收到 HTML 回應，而非規則內容。", "Đã nhận phản hồi HTML thay vì nội dung quy tắc.", "Λήφθηκε απόκριση HTML αντί για τους κανόνες.", "नियमों के बजाय HTML प्रतिक्रिया मिली।", "წესების ნაცვლად მიღებულია HTML პასუხი.", "Er is een HTML-antwoord ontvangen in plaats van de regels.", "تم تلقي استجابة HTML بدلاً من القواعد.", "Se recibió una respuesta HTML en lugar de las reglas.").to_string(),
-        "차단 펌웨어 규칙에서 지원 모델 항목을 찾지 못했습니다." => lpm_lang_text(lang, "No supported-model entry was found in the rules.", "В правилах не найдена запись поддерживаемой модели.", "ルール内に対応モデルの項目が見つかりません。", "規則中找不到支援型號項目。", "Không tìm thấy mục model được hỗ trợ trong quy tắc.", "Δεν βρέθηκε καταχώριση υποστηριζόμενου μοντέλου στους κανόνες.", "नियमों में समर्थित मॉडल प्रविष्टि नहीं मिली।", "წესებში მხარდაჭერილი მოდელის ჩანაწერი ვერ მოიძებნა.", "Er is geen vermelding voor een ondersteund model gevonden.", "لم يتم العثور على إدخال لطراز مدعوم في القواعد.", "No se encontró una entrada de modelo compatible en las reglas.").to_string(),
-        "차단 펌웨어 규칙 메모리 잠금 실패" => lpm_lang_text(lang, "Failed to lock the in-memory rules.", "Не удалось заблокировать правила в памяти.", "メモリ内ルールのロックに失敗しました。", "無法鎖定記憶體中的規則。", "Không thể khóa quy tắc trong bộ nhớ.", "Αποτυχία κλειδώματος των κανόνων στη μνήμη.", "मेमोरी में नियम लॉक करने में विफल।", "მეხსიერებაში წესების დაბლოკვა ვერ მოხერხდა.", "Vergrendelen van de regels in het geheugen mislukt.", "فشل قفل القواعد في الذاكرة.", "No se pudieron bloquear las reglas en memoria.").to_string(),
-        _ => enforce_selected_language_output(lang, detail, detail.to_string()),
-    }
-}
-
-fn lpm_translate_known_runtime_log(lang: LanguageOption, text: &str) -> Option<String> {
-    if lang.is_korean() {
-        return None;
-    }
-
-    let exact = match text {
-        "선택한 image 폴더 정보 및 설치 환경 검사를 시작합니다." => Some(lpm_lang_text(lang, "Starting the selected image folder and installation environment check.", "Запуск проверки выбранной папки image и среды установки.", "選択したimageフォルダーとインストール環境の確認を開始します。", "開始檢查已選擇的 image 資料夾與安裝環境。", "Bắt đầu kiểm tra thư mục image đã chọn và môi trường cài đặt.", "Έναρξη ελέγχου του επιλεγμένου φακέλου image και του περιβάλλοντος εγκατάστασης.", "चयनित image फ़ोल्डर और इंस्टॉलेशन वातावरण की जाँच शुरू की जा रही है।", "არჩეული image საქაღალდისა და ინსტალაციის გარემოს შემოწმება იწყება.", "De controle van de geselecteerde image-map en installatieomgeving wordt gestart.", "بدء فحص مجلد image المحدد وبيئة التثبيت.", "Iniciando la comprobación de la carpeta image seleccionada y del entorno de instalación.")),
-        "펌웨어 검사 완료" => Some(lpm_lang_text(lang, "Firmware check completed", "Проверка прошивки завершена", "ファームウェアの確認が完了しました", "韌體檢查完成", "Đã kiểm tra firmware", "Ο έλεγχος firmware ολοκληρώθηκε", "फर्मवेयर जाँच पूरी हुई", "Firmware-ის შემოწმება დასრულდა", "Firmwarecontrole voltooid", "اكتمل فحص البرنامج الثابت", "Comprobación de firmware completada")),
-        "image 폴더 선택을 취소했습니다." => Some(lpm_lang_text(lang, "Image folder selection was cancelled.", "Выбор папки image отменён.", "imageフォルダーの選択をキャンセルしました。", "已取消選擇 image 資料夾。", "Đã hủy chọn thư mục image.", "Η επιλογή φακέλου image ακυρώθηκε.", "image फ़ोल्डर चयन रद्द कर दिया गया।", "image საქაღალდის არჩევა გაუქმდა.", "Selectie van de image-map is geannuleerd.", "تم إلغاء اختيار مجلد image.", "Se canceló la selección de la carpeta image.")),
-        "1번 옵션을 시작합니다: PRC/ROW 펌웨어 설치 [데이터 초기화]" => Some(lpm_lang_text(lang, "Starting option 1: PRC/ROW firmware installation [factory reset]", "Запуск варианта 1: установка прошивки PRC/ROW [сброс данных]", "オプション1を開始します：PRC/ROWファームウェアのインストール［データ初期化］", "開始選項 1：安裝 PRC/ROW 韌體［清除資料］", "Bắt đầu tùy chọn 1: cài firmware PRC/ROW [xóa dữ liệu]", "Έναρξη επιλογής 1: εγκατάσταση firmware PRC/ROW [επαναφορά δεδομένων]", "विकल्प 1 शुरू: PRC/ROW फर्मवेयर इंस्टॉल [डेटा रीसेट]", "იწყება ვარიანტი 1: PRC/ROW firmware-ის დაყენება [მონაცემების წაშლა]", "Optie 1 starten: PRC/ROW-firmware installeren [fabrieksreset]", "بدء الخيار 1: تثبيت برنامج PRC/ROW الثابت [إعادة ضبط البيانات]", "Iniciando la opción 1: instalación de firmware PRC/ROW [restablecer datos]")),
-        "2번 옵션을 시작합니다: ROW(글로벌) 펌웨어 업데이트 [데이터 유지]" => Some(lpm_lang_text(lang, "Starting option 2: ROW (Global ROM) firmware update [keep data]", "Запуск варианта 2: обновление прошивки ROW (глобальная ROM) [сохранение данных]", "オプション2を開始します：ROW（グローバルROM）ファームウェア更新［データ保持］", "開始選項 2：更新 ROW（全球版 ROM）韌體［保留資料］", "Bắt đầu tùy chọn 2: cập nhật firmware ROW (ROM toàn cầu) [giữ dữ liệu]", "Έναρξη επιλογής 2: ενημέρωση firmware ROW (Global ROM) [διατήρηση δεδομένων]", "विकल्प 2 शुरू: ROW (ग्लोबल ROM) फर्मवेयर अपडेट [डेटा रखें]", "იწყება ვარიანტი 2: ROW (გლობალური ROM) firmware-ის განახლება [მონაცემების შენარჩუნება]", "Optie 2 starten: ROW-firmware (Global ROM) bijwerken [gegevens behouden]", "بدء الخيار 2: تحديث برنامج ROW الثابت (الروم العالمي) [الاحتفاظ بالبيانات]", "Iniciando la opción 2: actualización de firmware ROW (ROM global) [conservar datos]")),
-        "3번 옵션을 시작합니다: 기기 복구 [데이터 초기화]" => Some(lpm_lang_text(lang, "Starting option 3: device recovery [factory reset]", "Запуск варианта 3: восстановление устройства [сброс данных]", "オプション3を開始します：デバイス復旧［データ初期化］", "開始選項 3：裝置修復［清除資料］", "Bắt đầu tùy chọn 3: khôi phục thiết bị [xóa dữ liệu]", "Έναρξη επιλογής 3: ανάκτηση συσκευής [επαναφορά δεδομένων]", "विकल्प 3 शुरू: डिवाइस रिकवरी [डेटा रीसेट]", "იწყება ვარიანტი 3: მოწყობილობის აღდგენა [მონაცემების წაშლა]", "Optie 3 starten: apparaatherstel [fabrieksreset]", "بدء الخيار 3: استرداد الجهاز [إعادة ضبط البيانات]", "Iniciando la opción 3: recuperación del dispositivo [restablecer datos]")),
-        "[1단계] ADB 기기 감지 및 기기 정보 확인" => Some(lpm_lang_text(lang, "[Step 1] Detecting the ADB device and checking device information", "[Шаг 1] Обнаружение устройства ADB и проверка сведений об устройстве", "[ステップ1] ADBデバイスを検出し、デバイス情報を確認", "[步驟 1] 偵測 ADB 裝置並檢查裝置資訊", "[Bước 1] Phát hiện thiết bị ADB và kiểm tra thông tin thiết bị", "[Βήμα 1] Εντοπισμός συσκευής ADB και έλεγχος πληροφοριών συσκευής", "[चरण 1] ADB डिवाइस पहचान और डिवाइस जानकारी की जाँच", "[ნაბიჯი 1] ADB მოწყობილობის აღმოჩენა და ინფორმაციის შემოწმება", "[Stap 1] ADB-apparaat detecteren en apparaatgegevens controleren", "[الخطوة 1] اكتشاف جهاز ADB والتحقق من معلومات الجهاز", "[Paso 1] Detectar el dispositivo ADB y comprobar la información del dispositivo")),
-        "[2단계] image 폴더 검사 및 플래싱 준비" => Some(lpm_lang_text(lang, "[Step 2] Checking the image folder and preparing to flash", "[Шаг 2] Проверка папки image и подготовка к прошивке", "[ステップ2] imageフォルダーを確認し、フラッシュの準備", "[步驟 2] 檢查 image 資料夾並準備刷寫", "[Bước 2] Kiểm tra thư mục image và chuẩn bị flash", "[Βήμα 2] Έλεγχος φακέλου image και προετοιμασία flash", "[चरण 2] image फ़ोल्डर जाँच और फ्लैश की तैयारी", "[ნაბიჯი 2] image საქაღალდის შემოწმება და ჩაწერის მომზადება", "[Stap 2] Image-map controleren en flash voorbereiden", "[الخطوة 2] فحص مجلد image والتحضير للتفليش", "[Paso 2] Comprobar la carpeta image y preparar el flasheo")),
-        "[2단계] image 폴더 기본 검사" => Some(lpm_lang_text(lang, "[Step 2] Basic image folder check", "[Шаг 2] Базовая проверка папки image", "[ステップ2] imageフォルダーの基本確認", "[步驟 2] image 資料夾基本檢查", "[Bước 2] Kiểm tra cơ bản thư mục image", "[Βήμα 2] Βασικός έλεγχος φακέλου image", "[चरण 2] image फ़ोल्डर की मूल जाँच", "[ნაბიჯი 2] image საქაღალდის ძირითადი შემოწმება", "[Stap 2] Basiscontrole van de image-map", "[الخطوة 2] الفحص الأساسي لمجلد image", "[Paso 2] Comprobación básica de la carpeta image")),
-        "[3단계] Flash Plan 준비 및 작업용 scatter/xml 생성" => Some(lpm_lang_text(lang, "[Step 3] Preparing the Flash Plan and generating the working scatter/XML files", "[Шаг 3] Подготовка Flash Plan и создание рабочих файлов scatter/XML", "[ステップ3] Flash Planを準備し、作業用scatter/XMLを生成", "[步驟 3] 準備 Flash Plan 並產生工作用 scatter/XML", "[Bước 3] Chuẩn bị Flash Plan và tạo scatter/XML làm việc", "[Βήμα 3] Προετοιμασία Flash Plan και δημιουργία αρχείων scatter/XML εργασίας", "[चरण 3] Flash Plan तैयार करना और कार्य scatter/XML बनाना", "[ნაბიჯი 3] Flash Plan-ის მომზადება და სამუშაო scatter/XML-ის შექმნა", "[Stap 3] Flash Plan voorbereiden en werk-scatter/XML genereren", "[الخطوة 3] إعداد Flash Plan وإنشاء ملفات scatter/XML للعمل", "[Paso 3] Preparar el Flash Plan y generar scatter/XML de trabajo")),
-        "[4단계] current slot A 설정" => Some(lpm_lang_text(lang, "[Step 4] Setting current slot A", "[Шаг 4] Настройка текущего слота A", "[ステップ4] current slotをAに設定", "[步驟 4] 將目前 slot 設為 A", "[Bước 4] Đặt current slot thành A", "[Βήμα 4] Ρύθμιση του current slot σε A", "[चरण 4] current slot को A पर सेट करना", "[ნაბიჯი 4] current slot-ის A-ზე დაყენება", "[Stap 4] Current slot instellen op A", "[الخطوة 4] تعيين current slot إلى A", "[Paso 4] Establecer current slot en A")),
-        "[5단계] ROM 설치" => Some(lpm_lang_text(lang, "[Step 5] Installing the ROM", "[Шаг 5] Установка ROM", "[ステップ5] ROMをインストール", "[步驟 5] 安裝 ROM", "[Bước 5] Cài đặt ROM", "[Βήμα 5] Εγκατάσταση ROM", "[चरण 5] ROM इंस्टॉल", "[ნაბიჯი 5] ROM-ის დაყენება", "[Stap 5] ROM installeren", "[الخطوة 5] تثبيت ROM", "[Paso 5] Instalar la ROM")),
-        "[6단계] MediaTek PreLoader 포트 감지" => Some(lpm_lang_text(lang, "[Step 6] Detecting the MediaTek PreLoader port", "[Шаг 6] Обнаружение порта MediaTek PreLoader", "[ステップ6] MediaTek PreLoaderポートを検出", "[步驟 6] 偵測 MediaTek PreLoader 連接埠", "[Bước 6] Phát hiện cổng MediaTek PreLoader", "[Βήμα 6] Εντοπισμός θύρας MediaTek PreLoader", "[चरण 6] MediaTek PreLoader पोर्ट पहचान", "[ნაბიჯი 6] MediaTek PreLoader პორტის აღმოჩენა", "[Stap 6] MediaTek PreLoader-poort detecteren", "[الخطوة 6] اكتشاف منفذ MediaTek PreLoader", "[Paso 6] Detectar el puerto MediaTek PreLoader")),
-        "[7단계] SPFlashToolV6 ROM 설치" => Some(lpm_lang_text(lang, "[Step 7] Installing the ROM with SPFlashToolV6", "[Шаг 7] Установка ROM с помощью SPFlashToolV6", "[ステップ7] SPFlashToolV6でROMをインストール", "[步驟 7] 使用 SPFlashToolV6 安裝 ROM", "[Bước 7] Cài ROM bằng SPFlashToolV6", "[Βήμα 7] Εγκατάσταση ROM με το SPFlashToolV6", "[चरण 7] SPFlashToolV6 से ROM इंस्टॉल", "[ნაბიჯი 7] ROM-ის დაყენება SPFlashToolV6-ით", "[Stap 7] ROM installeren met SPFlashToolV6", "[الخطوة 7] تثبيت ROM باستخدام SPFlashToolV6", "[Paso 7] Instalar la ROM con SPFlashToolV6")),
-        "[완료] 1번 옵션 PRC/ROW 펌웨어 설치 작업이 완료되었습니다." => Some(lpm_lang_text(lang, "[Completed] Option 1 PRC/ROW firmware installation is complete.", "[Завершено] Установка прошивки PRC/ROW по варианту 1 завершена.", "[完了] オプション1のPRC/ROWファームウェアインストールが完了しました。", "[完成] 選項 1 的 PRC/ROW 韌體安裝已完成。", "[Hoàn tất] Đã hoàn tất cài firmware PRC/ROW theo tùy chọn 1.", "[Ολοκληρώθηκε] Η εγκατάσταση firmware PRC/ROW της επιλογής 1 ολοκληρώθηκε.", "[पूर्ण] विकल्प 1 का PRC/ROW फर्मवेयर इंस्टॉल पूरा हुआ।", "[დასრულდა] ვარიანტი 1-ის PRC/ROW firmware-ის დაყენება დასრულდა.", "[Voltooid] Optie 1 PRC/ROW-firmware-installatie is voltooid.", "[اكتمل] اكتمل تثبيت برنامج PRC/ROW الثابت للخيار 1.", "[Completado] Finalizó la instalación de firmware PRC/ROW de la opción 1.")),
-        "[완료] 2번 옵션 ROW(글로벌) 펌웨어 업데이트 [데이터 유지] 작업이 완료되었습니다." => Some(lpm_lang_text(lang, "[Completed] Option 2 ROW firmware update [keep data] is complete.", "[Завершено] Обновление прошивки ROW по варианту 2 [сохранение данных] завершено.", "[完了] オプション2のROWファームウェア更新［データ保持］が完了しました。", "[完成] 選項 2 的 ROW 韌體更新［保留資料］已完成。", "[Hoàn tất] Đã hoàn tất cập nhật firmware ROW theo tùy chọn 2 [giữ dữ liệu].", "[Ολοκληρώθηκε] Η ενημέρωση firmware ROW της επιλογής 2 [διατήρηση δεδομένων] ολοκληρώθηκε.", "[पूर्ण] विकल्प 2 का ROW फर्मवेयर अपडेट [डेटा रखें] पूरा हुआ।", "[დასრულდა] ვარიანტი 2-ის ROW firmware-ის განახლება [მონაცემების შენარჩუნება] დასრულდა.", "[Voltooid] Optie 2 ROW-firmware-update [gegevens behouden] is voltooid.", "[اكتمل] اكتمل تحديث برنامج ROW الثابت للخيار 2 [الاحتفاظ بالبيانات].", "[Completado] Finalizó la actualización de firmware ROW de la opción 2 [conservar datos].")),
-        "[완료] 기기 복구 [데이터 초기화] 작업이 완료되었습니다." => Some(lpm_lang_text(lang, "[Completed] Device recovery [factory reset] is complete.", "[Завершено] Восстановление устройства [сброс данных] завершено.", "[完了] デバイス復旧［データ初期化］が完了しました。", "[完成] 裝置修復［清除資料］已完成。", "[Hoàn tất] Đã hoàn tất khôi phục thiết bị [xóa dữ liệu].", "[Ολοκληρώθηκε] Η ανάκτηση συσκευής [επαναφορά δεδομένων] ολοκληρώθηκε.", "[पूर्ण] डिवाइस रिकवरी [डेटा रीसेट] पूरी हुई।", "[დასრულდა] მოწყობილობის აღდგენა [მონაცემების წაშლა] დასრულდა.", "[Voltooid] Apparaatherstel [fabrieksreset] is voltooid.", "[اكتمل] اكتمل استرداد الجهاز [إعادة ضبط البيانات].", "[Completado] Finalizó la recuperación del dispositivo [restablecer datos].")),
-        "재설치 모드는 current slot 단계 없이 PreLoader/SPFlashToolV6 단계로 바로 진행합니다." => Some(lpm_lang_text(lang, "Recovery mode proceeds directly to PreLoader/SPFlashToolV6 without the current-slot stage.", "Режим восстановления сразу переходит к PreLoader/SPFlashToolV6 без этапа current slot.", "復旧モードではcurrent slotの手順を省略し、PreLoader/SPFlashToolV6へ直接進みます。", "修復模式會略過 current slot 步驟，直接進入 PreLoader/SPFlashToolV6。", "Chế độ khôi phục chuyển thẳng đến PreLoader/SPFlashToolV6 mà không qua bước current slot.", "Η λειτουργία ανάκτησης προχωρά απευθείας στο PreLoader/SPFlashToolV6 χωρίς το στάδιο current slot.", "रिकवरी मोड current slot चरण के बिना सीधे PreLoader/SPFlashToolV6 पर जाता है।", "აღდგენის რეჟიმი current slot ეტაპის გარეშე პირდაპირ PreLoader/SPFlashToolV6-ზე გადადის.", "De herstelmodus gaat zonder current-slotstap rechtstreeks naar PreLoader/SPFlashToolV6.", "ينتقل وضع الاسترداد مباشرةً إلى PreLoader/SPFlashToolV6 دون مرحلة current slot.", "El modo de recuperación pasa directamente a PreLoader/SPFlashToolV6 sin la etapa current slot.")),
-        "[ADB] 기기 감지" | "[ADB] 기기를 감지하고 있습니다..." => Some(lpm_lang_text(lang, "[ADB] Detecting the device...", "[ADB] Обнаружение устройства...", "[ADB] デバイスを検出しています...", "[ADB] 正在偵測裝置...", "[ADB] Đang phát hiện thiết bị...", "[ADB] Εντοπισμός συσκευής...", "[ADB] डिवाइस पहचाना जा रहा है...", "[ADB] მოწყობილობის აღმოჩენა...", "[ADB] Apparaat detecteren...", "[ADB] جارٍ اكتشاف الجهاز...", "[ADB] Detectando el dispositivo...")),
-        "[ADB] 기기 감지 완료" => Some(lpm_lang_text(lang, "[ADB] Device detected", "[ADB] Устройство обнаружено", "[ADB] デバイスを検出しました", "[ADB] 已偵測到裝置", "[ADB] Đã phát hiện thiết bị", "[ADB] Η συσκευή εντοπίστηκε", "[ADB] डिवाइस मिल गया", "[ADB] მოწყობილობა აღმოჩენილია", "[ADB] Apparaat gedetecteerd", "[ADB] تم اكتشاف الجهاز", "[ADB] Dispositivo detectado")),
-        "[ADB] ADB 명령어로 Slot 설정 중..." => Some(lpm_lang_text(lang, "[ADB] Setting the slot with an ADB command...", "[ADB] Настройка slot командой ADB...", "[ADB] ADBコマンドでslotを設定しています...", "[ADB] 正在使用 ADB 指令設定 slot...", "[ADB] Đang đặt slot bằng lệnh ADB...", "[ADB] Ρύθμιση slot με εντολή ADB...", "[ADB] ADB कमांड से slot सेट किया जा रहा है...", "[ADB] slot-ის დაყენება ADB ბრძანებით...", "[ADB] Slot instellen met een ADB-opdracht...", "[ADB] جارٍ تعيين slot باستخدام أمر ADB...", "[ADB] Configurando el slot con un comando ADB...")),
-        "[ADB] ADB 명령어로 Slot 설정 완료" => Some(lpm_lang_text(lang, "[ADB] Slot setting with ADB completed", "[ADB] Настройка slot через ADB завершена", "[ADB] ADBによるslot設定が完了しました", "[ADB] 已完成使用 ADB 設定 slot", "[ADB] Đã đặt slot bằng ADB", "[ADB] Η ρύθμιση slot μέσω ADB ολοκληρώθηκε", "[ADB] ADB से slot सेट हो गया", "[ADB] slot-ის ADB-ით დაყენება დასრულდა", "[ADB] Slot instellen via ADB voltooid", "[ADB] اكتمل تعيين slot عبر ADB", "[ADB] Configuración del slot mediante ADB completada")),
-        "[ADB] bootloader 모드 설정" => Some(lpm_lang_text(lang, "[ADB] Switching to bootloader mode", "[ADB] Переход в режим bootloader", "[ADB] bootloaderモードへ切り替え", "[ADB] 切換至 bootloader 模式", "[ADB] Chuyển sang chế độ bootloader", "[ADB] Μετάβαση σε λειτουργία bootloader", "[ADB] bootloader मोड पर स्विच", "[ADB] bootloader რეჟიმზე გადასვლა", "[ADB] Overschakelen naar bootloader-modus", "[ADB] التبديل إلى وضع bootloader", "[ADB] Cambiando al modo bootloader")),
-        "[Fastboot] 기기 감지중..." => Some(lpm_lang_text(lang, "[Fastboot] Detecting the device...", "[Fastboot] Обнаружение устройства...", "[Fastboot] デバイスを検出しています...", "[Fastboot] 正在偵測裝置...", "[Fastboot] Đang phát hiện thiết bị...", "[Fastboot] Εντοπισμός συσκευής...", "[Fastboot] डिवाइस पहचाना जा रहा है...", "[Fastboot] მოწყობილობის აღმოჩენა...", "[Fastboot] Apparaat detecteren...", "[Fastboot] جارٍ اكتشاف الجهاز...", "[Fastboot] Detectando el dispositivo...")),
-        "[Fastboot] 기기 감지 완료" => Some(lpm_lang_text(lang, "[Fastboot] Device detected", "[Fastboot] Устройство обнаружено", "[Fastboot] デバイスを検出しました", "[Fastboot] 已偵測到裝置", "[Fastboot] Đã phát hiện thiết bị", "[Fastboot] Η συσκευή εντοπίστηκε", "[Fastboot] डिवाइस मिल गया", "[Fastboot] მოწყობილობა აღმოჩენილია", "[Fastboot] Apparaat gedetecteerd", "[Fastboot] تم اكتشاف الجهاز", "[Fastboot] Dispositivo detectado")),
-        "[Fastboot] bootloader 재진입 후 Fastboot 재감지 중..." => Some(lpm_lang_text(lang, "[Fastboot] Re-entering bootloader and detecting Fastboot again...", "[Fastboot] Повторный вход в bootloader и обнаружение Fastboot...", "[Fastboot] bootloaderへ再移行し、Fastbootを再検出しています...", "[Fastboot] 重新進入 bootloader 並再次偵測 Fastboot...", "[Fastboot] Vào lại bootloader và phát hiện lại Fastboot...", "[Fastboot] Επανείσοδος στο bootloader και νέος εντοπισμός Fastboot...", "[Fastboot] bootloader में फिर प्रवेश करके Fastboot दोबारा पहचाना जा रहा है...", "[Fastboot] bootloader-ში ხელახლა შესვლა და Fastboot-ის ხელახალი აღმოჩენა...", "[Fastboot] Bootloader opnieuw openen en Fastboot opnieuw detecteren...", "[Fastboot] إعادة الدخول إلى bootloader واكتشاف Fastboot مجددًا...", "[Fastboot] Volviendo a entrar en bootloader y detectando Fastboot de nuevo...")),
-        "[Fastboot] bootloader 재진입 후 Fastboot 재감지 완료" => Some(lpm_lang_text(lang, "[Fastboot] Fastboot detected after re-entering bootloader", "[Fastboot] Fastboot обнаружен после повторного входа в bootloader", "[Fastboot] bootloader再移行後のFastboot検出が完了しました", "[Fastboot] 重新進入 bootloader 後已偵測到 Fastboot", "[Fastboot] Đã phát hiện Fastboot sau khi vào lại bootloader", "[Fastboot] Το Fastboot εντοπίστηκε μετά την επανείσοδο στο bootloader", "[Fastboot] bootloader में फिर प्रवेश के बाद Fastboot मिल गया", "[Fastboot] bootloader-ში ხელახლა შესვლის შემდეგ Fastboot აღმოჩენილია", "[Fastboot] Fastboot gedetecteerd na opnieuw openen van bootloader", "[Fastboot] تم اكتشاف Fastboot بعد إعادة الدخول إلى bootloader", "[Fastboot] Fastboot detectado tras volver a entrar en bootloader")),
-        "[Fastboot] 확인 완료" => Some(lpm_lang_text(lang, "[Fastboot] Verification completed", "[Fastboot] Проверка завершена", "[Fastboot] 確認が完了しました", "[Fastboot] 驗證完成", "[Fastboot] Đã xác minh", "[Fastboot] Η επαλήθευση ολοκληρώθηκε", "[Fastboot] सत्यापन पूरा हुआ", "[Fastboot] შემოწმება დასრულდა", "[Fastboot] Verificatie voltooid", "[Fastboot] اكتمل التحقق", "[Fastboot] Verificación completada")),
-        "[Fastboot] 안정화를 위해 5초 대기합니다..." => Some(lpm_lang_text(lang, "[Fastboot] Waiting 5 seconds for stabilization...", "[Fastboot] Ожидание 5 секунд для стабилизации...", "[Fastboot] 安定化のため5秒待機しています...", "[Fastboot] 等待 5 秒以穩定連線...", "[Fastboot] Chờ 5 giây để ổn định...", "[Fastboot] Αναμονή 5 δευτερολέπτων για σταθεροποίηση...", "[Fastboot] स्थिरता के लिए 5 सेकंड प्रतीक्षा...", "[Fastboot] სტაბილიზაციისთვის 5 წამით მოცდა...", "[Fastboot] 5 seconden wachten op stabilisatie...", "[Fastboot] الانتظار 5 ثوانٍ للاستقرار...", "[Fastboot] Esperando 5 segundos para estabilizar...")),
-        "[Fastboot] 안정화 대기 완료" => Some(lpm_lang_text(lang, "[Fastboot] Stabilization wait completed", "[Fastboot] Ожидание стабилизации завершено", "[Fastboot] 安定化待機が完了しました", "[Fastboot] 穩定等待完成", "[Fastboot] Đã chờ ổn định", "[Fastboot] Η αναμονή σταθεροποίησης ολοκληρώθηκε", "[Fastboot] स्थिरता प्रतीक्षा पूरी हुई", "[Fastboot] სტაბილიზაციის მოლოდინი დასრულდა", "[Fastboot] Wachten op stabilisatie voltooid", "[Fastboot] اكتمل انتظار الاستقرار", "[Fastboot] Espera de estabilización completada")),
-        "[Fastboot] slot A 설정 중..." => Some(lpm_lang_text(lang, "[Fastboot] Setting slot A...", "[Fastboot] Настройка slot A...", "[Fastboot] slot Aを設定しています...", "[Fastboot] 正在設定 slot A...", "[Fastboot] Đang đặt slot A...", "[Fastboot] Ρύθμιση slot A...", "[Fastboot] slot A सेट किया जा रहा है...", "[Fastboot] slot A-ის დაყენება...", "[Fastboot] Slot A instellen...", "[Fastboot] جارٍ تعيين slot A...", "[Fastboot] Configurando slot A...")),
-        "[Fastboot] slot A 설정 완료" => Some(lpm_lang_text(lang, "[Fastboot] Slot A setting completed", "[Fastboot] Настройка slot A завершена", "[Fastboot] slot Aの設定が完了しました", "[Fastboot] slot A 設定完成", "[Fastboot] Đã đặt slot A", "[Fastboot] Η ρύθμιση slot A ολοκληρώθηκε", "[Fastboot] slot A सेट हो गया", "[Fastboot] slot A-ის დაყენება დასრულდა", "[Fastboot] Slot A instellen voltooid", "[Fastboot] اكتمل تعيين slot A", "[Fastboot] Configuración de slot A completada")),
-        "[Port] PreLoader 포트 감지 중..." => Some(lpm_lang_text(lang, "[Port] Detecting the PreLoader port...", "[Порт] Обнаружение порта PreLoader...", "[ポート] PreLoaderポートを検出しています...", "[連接埠] 正在偵測 PreLoader 連接埠...", "[Cổng] Đang phát hiện cổng PreLoader...", "[Θύρα] Εντοπισμός θύρας PreLoader...", "[पोर्ट] PreLoader पोर्ट पहचाना जा रहा है...", "[პორტი] PreLoader პორტის აღმოჩენა...", "[Poort] PreLoader-poort detecteren...", "[المنفذ] جارٍ اكتشاف منفذ PreLoader...", "[Puerto] Detectando el puerto PreLoader...")),
-        "[Port] PreLoader 포트 감지 완료" => Some(lpm_lang_text(lang, "[Port] PreLoader port detected", "[Порт] Порт PreLoader обнаружен", "[ポート] PreLoaderポートを検出しました", "[連接埠] 已偵測到 PreLoader 連接埠", "[Cổng] Đã phát hiện cổng PreLoader", "[Θύρα] Η θύρα PreLoader εντοπίστηκε", "[पोर्ट] PreLoader पोर्ट मिल गया", "[პორტი] PreLoader პორტი აღმოჩენილია", "[Poort] PreLoader-poort gedetecteerd", "[المنفذ] تم اكتشاف منفذ PreLoader", "[Puerto] Puerto PreLoader detectado")),
-        "[안내] PC(노트북)와 연결한 태블릿에 잠금 해제 → 메세지 창 왼쪽 중간 체크 박스 체크 → 오른쪽 하단 Allow(허용)를 터치해주세요." => Some(lpm_lang_text(lang, "[Guide] Unlock the tablet connected to the PC, select the checkbox in the authorization dialog, and tap Allow.", "[Инструкция] Разблокируйте планшет, подключённый к ПК, установите флажок в окне авторизации и нажмите Allow.", "[案内] PCに接続したタブレットのロックを解除し、認証画面のチェックボックスを選択して［Allow］をタップしてください。", "[說明] 解鎖已連接電腦的平板，在授權視窗勾選核取方塊，然後點選 Allow。", "[Hướng dẫn] Mở khóa máy tính bảng đã kết nối với PC, chọn ô trong hộp thoại cấp quyền rồi nhấn Allow.", "[Οδηγίες] Ξεκλειδώστε το tablet που είναι συνδεδεμένο στον υπολογιστή, επιλέξτε το πλαίσιο στο παράθυρο εξουσιοδότησης και πατήστε Allow.", "[निर्देश] PC से जुड़े टैबलेट को अनलॉक करें, अनुमति संवाद में चेकबॉक्स चुनें और Allow दबाएँ।", "[მითითება] განბლოკეთ PC-სთან დაკავშირებული ტაბლეტი, ავტორიზაციის ფანჯარაში მონიშნეთ ველი და დააჭირეთ Allow-ს.", "[Instructie] Ontgrendel de tablet die met de pc is verbonden, vink het selectievakje in het toestemmingsvenster aan en tik op Allow.", "[إرشاد] افتح قفل الجهاز اللوحي المتصل بالكمبيوتر، وحدد مربع الاختيار في نافذة التفويض، ثم اضغط على Allow.", "[Guía] Desbloquee la tablet conectada al PC, marque la casilla del cuadro de autorización y pulse Allow.")),
-        _ => None,
-    };
-
-    if let Some(value) = exact {
-        return Some(value.to_string());
-    }
-
-    if text == "!" {
-        return Some("!".to_string());
-    }
-
-    if let Some(rest) = text.strip_prefix("차단 버전 목록 / ") {
-        return Some(format!(
-            "{}{rest}",
-            lpm_lang_text(
-                lang,
-                "Blocked firmware versions / ",
-                "Заблокированные версии прошивки / ",
-                "インストール禁止ファームウェア一覧 / ",
-                "封鎖韌體版本 / ",
-                "Các phiên bản firmware bị chặn / ",
-                "Αποκλεισμένες εκδόσεις firmware / ",
-                "ब्लॉक किए गए फर्मवेयर संस्करण / ",
-                "დაბლოკილი firmware ვერსიები / ",
-                "Geblokkeerde firmwareversies / ",
-                "إصدارات البرامج الثابتة المحظورة / ",
-                "Versiones de firmware bloqueadas / ",
-            )
-        ));
-    }
-
-    let blocked_suffixes = [
-        (
-            " 버전은 설치 금지 목록에 포함되어 있습니다.",
-            lpm_lang_text(
-                lang,
-                " is included in the blocked firmware list.",
-                " входит в список запрещённых версий прошивки.",
-                " はインストール禁止リストに含まれています。",
-                " 已列入封鎖韌體清單。",
-                " nằm trong danh sách firmware bị chặn.",
-                " περιλαμβάνεται στη λίστα αποκλεισμένων firmware.",
-                " ब्लॉक की गई फर्मवेयर सूची में शामिल है।",
-                " შეტანილია დაბლოკილი firmware-ის სიაში.",
-                " staat in de lijst met geblokkeerde firmware.",
-                " موجود في قائمة البرامج الثابتة المحظورة.",
-                " está incluida en la lista de firmware bloqueado.",
-            ),
-        ),
-        (
-            " 버전은 설치 금지 목록에 포함되어 있지 않습니다.",
-            lpm_lang_text(
-                lang,
-                " is not included in the blocked firmware list.",
-                " не входит в список запрещённых версий прошивки.",
-                " はインストール禁止リストに含まれていません。",
-                " 未列入封鎖韌體清單。",
-                " không nằm trong danh sách firmware bị chặn.",
-                " δεν περιλαμβάνεται στη λίστα αποκλεισμένων firmware.",
-                " ब्लॉक की गई फर्मवेयर सूची में शामिल नहीं है।",
-                " არ არის შეტანილი დაბლოკილი firmware-ის სიაში.",
-                " staat niet in de lijst met geblokkeerde firmware.",
-                " غير موجود في قائمة البرامج الثابتة المحظورة.",
-                " no está incluida en la lista de firmware bloqueado.",
-            ),
-        ),
-        (
-            " 모델의 설치 금지 버전이 등록되어 있지 않습니다.",
-            lpm_lang_text(
-                lang,
-                " has no registered blocked firmware versions.",
-                " не имеет зарегистрированных запрещённых версий прошивки.",
-                " には登録済みのインストール禁止バージョンがありません。",
-                " 尚未登錄任何封鎖韌體版本。",
-                " không có phiên bản firmware bị chặn nào được đăng ký.",
-                " δεν έχει καταχωρισμένες αποκλεισμένες εκδόσεις firmware.",
-                " के लिए कोई ब्लॉक किया गया फर्मवेयर संस्करण पंजीकृत नहीं है।",
-                " მოდელისთვის დაბლოკილი firmware ვერსიები რეგისტრირებული არ არის.",
-                " heeft geen geregistreerde geblokkeerde firmwareversies.",
-                " لا توجد له إصدارات برامج ثابتة محظورة مسجلة.",
-                " no tiene versiones de firmware bloqueadas registradas.",
-            ),
-        ),
-        (
-            " 차단 펌웨어 규칙을 온라인에서 확인하지 못했습니다.",
-            lpm_lang_text(
-                lang,
-                " firmware blocking rules could not be checked online.",
-                " — не удалось проверить правила блокировки прошивки в сети.",
-                " のファームウェア遮断ルールをオンラインで確認できませんでした。",
-                " 的韌體封鎖規則無法在線上確認。",
-                " không thể kiểm tra quy tắc chặn firmware trực tuyến.",
-                " — δεν ήταν δυνατός ο διαδικτυακός έλεγχος των κανόνων αποκλεισμού firmware.",
-                " के फर्मवेयर ब्लॉक नियम ऑनलाइन जाँचे नहीं जा सके।",
-                " firmware-ის დაბლოკვის წესები ონლაინ ვერ შემოწმდა.",
-                " — de firmwareblokkeringsregels konden niet online worden gecontroleerd.",
-                " تعذّر التحقق من قواعد حظر البرامج الثابتة عبر الإنترنت.",
-                " no pudo comprobar en línea las reglas de bloqueo de firmware.",
-            ),
-        ),
-    ];
-
-    for (suffix, translated_suffix) in blocked_suffixes {
-        if let Some(value) = text.strip_suffix(suffix) {
-            return Some(format!("{value}{translated_suffix}"));
-        }
-    }
-
-    if let Some(rest) = text.strip_prefix("[Image] image 폴더에 ")
-        && let Some(files) = rest.strip_suffix(" 파일을 복사합니다.") {
-            return Some(format!(
-                "{}{files}",
-                lpm_lang_text(
-                    lang,
-                    "[Image] Copying files to the image folder: ",
-                    "[Image] Копирование файлов в папку image: ",
-                    "[Image] imageフォルダーへファイルをコピー：",
-                    "[Image] 複製檔案至 image 資料夾：",
-                    "[Image] Sao chép tệp vào thư mục image: ",
-                    "[Image] Αντιγραφή αρχείων στον φάκελο image: ",
-                    "[Image] image फ़ोल्डर में फ़ाइलें कॉपी की जा रही हैं: ",
-                    "[Image] ფაილების image საქაღალდეში კოპირება: ",
-                    "[Image] Bestanden kopiëren naar de image-map: ",
-                    "[Image] نسخ الملفات إلى مجلد image: ",
-                    "[Image] Copiando archivos a la carpeta image: ",
-                )
-            ));
-        }
-
-    if let Some(rest) = text.strip_prefix("[Image] ")
-        && let Some(package) = rest.strip_suffix(" lk, dtbo 파일을 다운로드 합니다.") {
-            return Some(format!(
-                "{}{package} lk/dtbo",
-                lpm_lang_text(
-                    lang,
-                    "[Image] Downloading model-specific files: ",
-                    "[Image] Загрузка файлов для модели: ",
-                    "[Image] モデル専用ファイルをダウンロード：",
-                    "[Image] 下載型號專用檔案：",
-                    "[Image] Đang tải tệp dành cho model: ",
-                    "[Image] Λήψη αρχείων για το μοντέλο: ",
-                    "[Image] मॉडल-विशिष्ट फ़ाइलें डाउनलोड हो रही हैं: ",
-                    "[Image] მოდელის ფაილების ჩამოტვირთვა: ",
-                    "[Image] Modelspecifieke bestanden downloaden: ",
-                    "[Image] تنزيل ملفات خاصة بالطراز: ",
-                    "[Image] Descargando archivos específicos del modelo: ",
-                )
-            ));
-        }
-
-    if let Some(rest) = text.strip_prefix("[Plan] 작업 scatter XML 재파싱: 성공 / root: ") {
-        let rest = rest.replace(
-            "개",
-            lpm_lang_text(
-                lang,
-                " items",
-                " шт.",
-                " 件",
-                " 個",
-                " mục",
-                " στοιχεία",
-                " आइटम",
-                " ერთეული",
-                " items",
-                " عناصر",
-                " elementos",
-            ),
-        );
-        return Some(format!(
-            "{}{rest}",
-            lpm_lang_text(
-                lang,
-                "[Plan] Working scatter XML parsed again successfully / root: ",
-                "[Plan] Рабочий scatter XML успешно повторно разобран / root: ",
-                "[Plan] 作業用scatter XMLの再解析に成功 / root：",
-                "[Plan] 工作用 scatter XML 重新解析成功 / root：",
-                "[Plan] Đã phân tích lại scatter XML làm việc thành công / root: ",
-                "[Plan] Επιτυχής επανεπεξεργασία του scatter XML εργασίας / root: ",
-                "[Plan] कार्य scatter XML दोबारा सफलतापूर्वक पार्स हुआ / root: ",
-                "[Plan] სამუშაო scatter XML წარმატებით ხელახლა დამუშავდა / root: ",
-                "[Plan] Werk-scatter XML opnieuw geparseerd / root: ",
-                "[Plan] تمت إعادة تحليل scatter XML للعمل بنجاح / root: ",
-                "[Plan] Scatter XML de trabajo analizado de nuevo correctamente / root: ",
-            )
-        ));
-    }
-
-    if let Some(rest) = text.strip_prefix("[Log] ")
-        && let Some((flow, remainder)) = rest.split_once(" 작업 로그를 ")
-            && let Some(path) = remainder.strip_suffix("에 저장합니다.") {
-                let flow = lpm_translate_exact(lang, flow)
-                    .or_else(|| lpm_translate_exact_stage5(lang, flow))
-                    .unwrap_or(flow);
-                return Some(format!(
-                    "{}{flow}: {path}",
-                    lpm_lang_text(
-                        lang,
-                        "[Log] Saving task log for ",
-                        "[Log] Сохранение журнала задачи ",
-                        "[Log] 作業ログを保存：",
-                        "[Log] 儲存工作日誌：",
-                        "[Log] Lưu nhật ký tác vụ ",
-                        "[Log] Αποθήκευση αρχείου καταγραφής εργασίας ",
-                        "[Log] कार्य लॉग सहेजा जा रहा है ",
-                        "[Log] სამუშაო ჟურნალის შენახვა ",
-                        "[Log] Taaklog opslaan voor ",
-                        "[Log] حفظ سجل المهمة ",
-                        "[Log] Guardando el registro de la tarea ",
-                    )
-                ));
-            }
-
-    if let Some(rest) = text.strip_prefix("[Log] 텍스트 파일 저장 완료: ") {
-        return Some(format!(
-            "{}{rest}",
-            lpm_lang_text(
-                lang,
-                "[Log] Text file saved: ",
-                "[Log] Текстовый файл сохранён: ",
-                "[Log] テキストファイルを保存しました：",
-                "[Log] 文字檔已儲存：",
-                "[Log] Đã lưu tệp văn bản: ",
-                "[Log] Το αρχείο κειμένου αποθηκεύτηκε: ",
-                "[Log] टेक्स्ट फ़ाइल सहेजी गई: ",
-                "[Log] ტექსტური ფაილი შენახულია: ",
-                "[Log] Tekstbestand opgeslagen: ",
-                "[Log] تم حفظ الملف النصي: ",
-                "[Log] Archivo de texto guardado: ",
-            )
-        ));
-    }
-
-    if let Some(rest) = text.strip_prefix("[Image] 기기에 ")
-        && let Some(region) = rest.strip_suffix("을 설치합니다.") {
-            return Some(format!(
-                "{}{region}",
-                lpm_lang_text(
-                    lang,
-                    "[Image] ROM to install on the device: ",
-                    "[Image] ROM для установки на устройство: ",
-                    "[Image] デバイスにインストールするROM：",
-                    "[Image] 將安裝至裝置的 ROM：",
-                    "[Image] ROM sẽ cài trên thiết bị: ",
-                    "[Image] ROM που θα εγκατασταθεί στη συσκευή: ",
-                    "[Image] डिवाइस पर इंस्टॉल होने वाला ROM: ",
-                    "[Image] მოწყობილობაზე დასაყენებელი ROM: ",
-                    "[Image] ROM die op het apparaat wordt geïnstalleerd: ",
-                    "[Image] الروم الذي سيتم تثبيته على الجهاز: ",
-                    "[Image] ROM que se instalará en el dispositivo: ",
-                )
-            ));
-        }
-
-    let prefixes = [
-        ("[설정] 초기 언어 설정: ", lpm_lang_text(lang, "[Settings] Initial language: ", "[Настройки] Начальный язык: ", "[設定] 初期言語：", "[設定] 初始語言：", "[Cài đặt] Ngôn ngữ ban đầu: ", "[Ρυθμίσεις] Αρχική γλώσσα: ", "[सेटिंग्स] प्रारंभिक भाषा: ", "[პარამეტრები] საწყისი ენა: ", "[Instellingen] Begintaal: ", "[الإعدادات] اللغة الأولية: ", "[Ajustes] Idioma inicial: ")),
-        ("[설정] 언어 설정 파일 경로: ", lpm_lang_text(lang, "[Settings] Language settings file: ", "[Настройки] Файл настроек языка: ", "[設定] 言語設定ファイル：", "[設定] 語言設定檔：", "[Cài đặt] Tệp cài đặt ngôn ngữ: ", "[Ρυθμίσεις] Αρχείο ρυθμίσεων γλώσσας: ", "[सेटिंग्स] भाषा सेटिंग फ़ाइल: ", "[პარამეტრები] ენის პარამეტრების ფაილი: ", "[Instellingen] Taalinstellingenbestand: ", "[الإعدادات] ملف إعدادات اللغة: ", "[Ajustes] Archivo de configuración de idioma: ")),
-        ("[설정] 프로그램 언어를 선택했습니다: ", lpm_lang_text(lang, "[Settings] Program language selected: ", "[Настройки] Выбран язык программы: ", "[設定] プログラム言語を選択しました：", "[設定] 已選擇程式語言：", "[Cài đặt] Đã chọn ngôn ngữ chương trình: ", "[Ρυθμίσεις] Επιλέχθηκε γλώσσα προγράμματος: ", "[सेटिंग्स] प्रोग्राम भाषा चुनी गई: ", "[პარამეტრები] არჩეული პროგრამის ენა: ", "[Instellingen] Programmataal geselecteerd: ", "[الإعدادات] تم اختيار لغة البرنامج: ", "[Ajustes] Idioma del programa seleccionado: ")),
-        ("[설정] 언어 설정 파일에 저장했습니다: ", lpm_lang_text(lang, "[Settings] Saved to the language settings file: ", "[Настройки] Сохранено в файл настроек языка: ", "[設定] 言語設定ファイルに保存しました：", "[設定] 已儲存至語言設定檔：", "[Cài đặt] Đã lưu vào tệp cài đặt ngôn ngữ: ", "[Ρυθμίσεις] Αποθηκεύτηκε στο αρχείο ρυθμίσεων γλώσσας: ", "[सेटिंग्स] भाषा सेटिंग फ़ाइल में सहेजा गया: ", "[პარამეტრები] შენახულია ენის პარამეტრების ფაილში: ", "[Instellingen] Opgeslagen in het taalinstellingenbestand: ", "[الإعدادات] تم الحفظ في ملف إعدادات اللغة: ", "[Ajustes] Guardado en el archivo de configuración de idioma: ")),
-        ("선택한 image 폴더: ", lpm_lang_text(lang, "Selected image folder: ", "Выбранная папка image: ", "選択したimageフォルダー：", "已選擇的 image 資料夾：", "Thư mục image đã chọn: ", "Επιλεγμένος φάκελος image: ", "चयनित image फ़ोल्डर: ", "არჩეული image საქაღალდე: ", "Geselecteerde image-map: ", "مجلد image المحدد: ", "Carpeta image seleccionada: ")),
-        ("[Image] 모델명: ", lpm_lang_text(lang, "[Image] Model: ", "[Image] Модель: ", "[Image] モデル：", "[Image] 型號：", "[Image] Model: ", "[Image] Μοντέλο: ", "[Image] मॉडल: ", "[Image] მოდელი: ", "[Image] Model: ", "[Image] الطراز: ", "[Image] Modelo: ")),
-        ("[Image] 버전: ", lpm_lang_text(lang, "[Image] Version: ", "[Image] Версия: ", "[Image] バージョン：", "[Image] 版本：", "[Image] Phiên bản: ", "[Image] Έκδοση: ", "[Image] संस्करण: ", "[Image] ვერსია: ", "[Image] Versie: ", "[Image] الإصدار: ", "[Image] Versión: ")),
-        ("[Image] ROM 타입: ", lpm_lang_text(lang, "[Image] ROM type: ", "[Image] Тип ROM: ", "[Image] ROMタイプ：", "[Image] ROM 類型：", "[Image] Loại ROM: ", "[Image] Τύπος ROM: ", "[Image] ROM प्रकार: ", "[Image] ROM ტიპი: ", "[Image] ROM-type: ", "[Image] نوع ROM: ", "[Image] Tipo de ROM: ")),
-        ("[Image] 플랫폼: ", lpm_lang_text(lang, "[Image] Platform: ", "[Image] Платформа: ", "[Image] プラットフォーム：", "[Image] 平台：", "[Image] Nền tảng: ", "[Image] Πλατφόρμα: ", "[Image] प्लेटफ़ॉर्म: ", "[Image] პლატფორმა: ", "[Image] Platform: ", "[Image] المنصة: ", "[Image] Plataforma: ")),
-        ("[ADB] Android 버전: ", lpm_lang_text(lang, "[ADB] Android version: ", "[ADB] Версия Android: ", "[ADB] Androidバージョン：", "[ADB] Android 版本：", "[ADB] Phiên bản Android: ", "[ADB] Έκδοση Android: ", "[ADB] Android संस्करण: ", "[ADB] Android ვერსია: ", "[ADB] Android-versie: ", "[ADB] إصدار Android: ", "[ADB] Versión de Android: ")),
-        ("[ADB] 플랫폼: ", lpm_lang_text(lang, "[ADB] Platform: ", "[ADB] Платформа: ", "[ADB] プラットフォーム：", "[ADB] 平台：", "[ADB] Nền tảng: ", "[ADB] Πλατφόρμα: ", "[ADB] प्लेटफ़ॉर्म: ", "[ADB] პლატფორმა: ", "[ADB] Platform: ", "[ADB] المنصة: ", "[ADB] Plataforma: ")),
-        ("[ADB] 모델: ", lpm_lang_text(lang, "[ADB] Model: ", "[ADB] Модель: ", "[ADB] モデル：", "[ADB] 型號：", "[ADB] Model: ", "[ADB] Μοντέλο: ", "[ADB] मॉडल: ", "[ADB] მოდელი: ", "[ADB] Model: ", "[ADB] الطراز: ", "[ADB] Modelo: ")),
-        ("[ADB] 지역: ", lpm_lang_text(lang, "[ADB] Region: ", "[ADB] Регион: ", "[ADB] リージョン：", "[ADB] 區域：", "[ADB] Khu vực: ", "[ADB] Περιοχή: ", "[ADB] क्षेत्र: ", "[ADB] რეგიონი: ", "[ADB] Regio: ", "[ADB] المنطقة: ", "[ADB] Región: ")),
-        ("[Fastboot] current-slot: ", "[Fastboot] current-slot: "),
-        ("[Fastboot] current-slot 재확인: ", lpm_lang_text(lang, "[Fastboot] current-slot recheck: ", "[Fastboot] Повторная проверка current-slot: ", "[Fastboot] current-slot再確認：", "[Fastboot] 再次檢查 current-slot：", "[Fastboot] Kiểm tra lại current-slot: ", "[Fastboot] Επανέλεγχος current-slot: ", "[Fastboot] current-slot पुनः जाँच: ", "[Fastboot] current-slot-ის ხელახალი შემოწმება: ", "[Fastboot] current-slot opnieuw controleren: ", "[Fastboot] إعادة التحقق من current-slot: ", "[Fastboot] Nueva comprobación de current-slot: ")),
-        ("[Plan] patch 변경 수: ", lpm_lang_text(lang, "[Plan] Patch changes: ", "[Plan] Изменений patch: ", "[Plan] patch変更数：", "[Plan] patch 變更數：", "[Plan] Số thay đổi patch: ", "[Plan] Αλλαγές patch: ", "[Plan] patch बदलाव: ", "[Plan] patch ცვლილებები: ", "[Plan] Patchwijzigingen: ", "[Plan] تغييرات patch: ", "[Plan] Cambios de patch: ")),
-        ("[Plan] 데이터 유지 여부: ", lpm_lang_text(lang, "[Plan] Keep data: ", "[Plan] Сохранение данных: ", "[Plan] データ保持：", "[Plan] 保留資料：", "[Plan] Giữ dữ liệu: ", "[Plan] Διατήρηση δεδομένων: ", "[Plan] डेटा रखें: ", "[Plan] მონაცემების შენარჩუნება: ", "[Plan] Gegevens behouden: ", "[Plan] الاحتفاظ بالبيانات: ", "[Plan] Conservar datos: ")),
-        ("[Plan] current slot stage 필요 여부: ", lpm_lang_text(lang, "[Plan] Current-slot stage required: ", "[Plan] Требуется этап current slot: ", "[Plan] current slot手順の要否：", "[Plan] 是否需要 current slot 步驟：", "[Plan] Cần bước current slot: ", "[Plan] Απαιτείται στάδιο current slot: ", "[Plan] current slot चरण आवश्यक: ", "[Plan] საჭიროა current slot ეტაპი: ", "[Plan] Current-slotstap vereist: ", "[Plan] مرحلة current slot مطلوبة: ", "[Plan] Etapa current slot necesaria: ")),
-        ("[Plan] 기기 ADB 단계 필요 여부: ", lpm_lang_text(lang, "[Plan] Device ADB stage required: ", "[Plan] Требуется этап ADB устройства: ", "[Plan] デバイスADB手順の要否：", "[Plan] 是否需要裝置 ADB 步驟：", "[Plan] Cần bước ADB thiết bị: ", "[Plan] Απαιτείται στάδιο ADB συσκευής: ", "[Plan] डिवाइस ADB चरण आवश्यक: ", "[Plan] საჭიროა მოწყობილობის ADB ეტაპი: ", "[Plan] ADB-stap voor apparaat vereist: ", "[Plan] مرحلة ADB للجهاز مطلوبة: ", "[Plan] Etapa ADB del dispositivo necesaria: ")),
-        ("[Plan] proinfo 패치 필요 여부: ", lpm_lang_text(lang, "[Plan] Proinfo patch required: ", "[Plan] Требуется patch proinfo: ", "[Plan] proinfo patchの要否：", "[Plan] 是否需要 proinfo patch：", "[Plan] Cần patch proinfo: ", "[Plan] Απαιτείται patch proinfo: ", "[Plan] proinfo patch आवश्यक: ", "[Plan] საჭიროა proinfo patch: ", "[Plan] Proinfo-patch vereist: ", "[Plan] patch proinfo مطلوب: ", "[Plan] Patch de proinfo necesario: ")),
-        ("[ADB] platform: ", lpm_lang_text(lang, "[ADB] Platform: ", "[ADB] Платформа: ", "[ADB] プラットフォーム：", "[ADB] 平台：", "[ADB] Nền tảng: ", "[ADB] Πλατφόρμα: ", "[ADB] प्लेटफ़ॉर्म: ", "[ADB] პლატფორმა: ", "[ADB] Platform: ", "[ADB] المنصة: ", "[ADB] Plataforma: ")),
-        ("[ADB] model: ", lpm_lang_text(lang, "[ADB] Model: ", "[ADB] Модель: ", "[ADB] モデル：", "[ADB] 型號：", "[ADB] Model: ", "[ADB] Μοντέλο: ", "[ADB] मॉडल: ", "[ADB] მოდელი: ", "[ADB] Model: ", "[ADB] الطراز: ", "[ADB] Modelo: ")),
-        ("[ADB] region: ", lpm_lang_text(lang, "[ADB] Region: ", "[ADB] Регион: ", "[ADB] リージョン：", "[ADB] 區域：", "[ADB] Khu vực: ", "[ADB] Περιοχή: ", "[ADB] क्षेत्र: ", "[ADB] რეგიონი: ", "[ADB] Regio: ", "[ADB] المنطقة: ", "[ADB] Región: ")),
-        ("[ADB] 펌웨어 버전: ", lpm_lang_text(lang, "[ADB] Firmware version: ", "[ADB] Версия прошивки: ", "[ADB] ファームウェアバージョン：", "[ADB] 韌體版本：", "[ADB] Phiên bản firmware: ", "[ADB] Έκδοση firmware: ", "[ADB] फ़र्मवेयर संस्करण: ", "[ADB] პროგრამული უზრუნველყოფის ვერსია: ", "[ADB] Firmware-versie: ", "[ADB] إصدار البرنامج الثابت: ", "[ADB] Versión de firmware: ")),
-        ("[Plan] 작업 scatter XML 재파싱: 성공 / root: ", lpm_lang_text(lang, "[Plan] Working scatter XML parsed again successfully / root: ", "[Plan] Рабочий scatter XML успешно повторно разобран / root: ", "[Plan] 作業用scatter XMLの再解析に成功 / root：", "[Plan] 工作用 scatter XML 重新解析成功 / root：", "[Plan] Đã phân tích lại scatter XML làm việc thành công / root: ", "[Plan] Επιτυχής επανεπεξεργασία του scatter XML εργασίας / root: ", "[Plan] कार्य scatter XML दोबारा सफलतापूर्वक पार्स हुआ / root: ", "[Plan] სამუშაო scatter XML წარმატებით ხელახლა დამუშავდა / root: ", "[Plan] Werk-scatter XML opnieuw geparseerd / root: ", "[Plan] تمت إعادة تحليل scatter XML للعمل بنجاح / root: ", "[Plan] Scatter XML de trabajo analizado de nuevo correctamente / root: ")),
-        ("[Image] image 폴더에 ", lpm_lang_text(lang, "[Image] Copying to the image folder: ", "[Image] Копирование в папку image: ", "[Image] imageフォルダーへコピー：", "[Image] 複製至 image 資料夾：", "[Image] Sao chép vào thư mục image: ", "[Image] Αντιγραφή στον φάκελο image: ", "[Image] image फ़ोल्डर में कॉपी: ", "[Image] image საქაღალდეში კოპირება: ", "[Image] Kopiëren naar de image-map: ", "[Image] النسخ إلى مجلد image: ", "[Image] Copiando a la carpeta image: ")),
-        ("[SPFT] DA 설정", lpm_lang_text(lang, "[SPFT] DA setup", "[SPFT] Настройка DA", "[SPFT] DA設定", "[SPFT] DA 設定", "[SPFT] Thiết lập DA", "[SPFT] Ρύθμιση DA", "[SPFT] DA सेटअप", "[SPFT] DA დაყენება", "[SPFT] DA-instelling", "[SPFT] إعداد DA", "[SPFT] Configuración de DA")),
-    ];
-
-    for (prefix, translated_prefix) in prefixes {
-        if let Some(rest) = text.strip_prefix(prefix) {
-            return Some(format!("{translated_prefix}{rest}"));
-        }
-    }
-
-    None
-}
-
-fn lpm_replace_numeric_korean_count_suffix(text: String, suffix: &str) -> String {
-    let mut output = String::with_capacity(text.len() + suffix.len());
-    let mut previous_was_digit = false;
-
-    for ch in text.chars() {
-        if ch == '개' && previous_was_digit {
-            output.push_str(suffix);
-            previous_was_digit = false;
-            continue;
-        }
-
-        output.push(ch);
-        previous_was_digit = ch.is_ascii_digit();
-    }
-
-    output
-}
-
-fn lpm_localize_runtime_fragments(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !contains_hangul(&content) {
-        return content;
-    }
-
-    let count_suffix = lpm_lang_text(
-        lang,
-        " items",
-        " шт.",
-        " 件",
-        " 個",
-        " mục",
-        " στοιχεία",
-        " आइटम",
-        " ერთეული",
-        " items",
-        " عناصر",
-        " elementos",
-    );
-    let mut out = lpm_replace_numeric_korean_count_suffix(content, count_suffix);
-    let pairs = [
-        ("일반 설치 [데이터 초기화]", lpm_lang_text(lang, "Standard installation [factory reset]", "Обычная установка [сброс данных]", "通常インストール［データ初期化］", "一般安裝［清除資料］", "Cài đặt thông thường [xóa dữ liệu]", "Τυπική εγκατάσταση [επαναφορά δεδομένων]", "सामान्य इंस्टॉल [डेटा रीसेट]", "ჩვეულებრივი დაყენება [მონაცემების წაშლა]", "Standaardinstallatie [fabrieksreset]", "تثبيت عادي [إعادة ضبط البيانات]", "Instalación normal [restablecer datos]")),
-        ("ROW 업데이트 [데이터 유지]", lpm_lang_text(lang, "ROW update [keep data]", "Обновление ROW [сохранение данных]", "ROW更新［データ保持］", "ROW 更新［保留資料］", "Cập nhật ROW [giữ dữ liệu]", "Ενημέρωση ROW [διατήρηση δεδομένων]", "ROW अपडेट [डेटा रखें]", "ROW განახლება [მონაცემების შენარჩუნება]", "ROW-update [gegevens behouden]", "تحديث ROW [الاحتفاظ بالبيانات]", "Actualización ROW [conservar datos]")),
-        ("재설치 [데이터 초기화]", lpm_lang_text(lang, "Recovery [factory reset]", "Восстановление [сброс данных]", "復旧［データ初期化］", "修復［清除資料］", "Khôi phục [xóa dữ liệu]", "Ανάκτηση [επαναφορά δεδομένων]", "रिकवरी [डेटा रीसेट]", "აღდგენა [მონაცემების წაშლა]", "Herstel [fabrieksreset]", "استرداد [إعادة ضبط البيانات]", "Recuperación [restablecer datos]")),
-        ("국가 코드 재설정 [proinfo only]", lpm_lang_text(lang, "Country-code reset [proinfo only]", "Сброс кода страны [только proinfo]", "国コード再設定［proinfoのみ］", "重設國家代碼［僅 proinfo］", "Đặt lại mã quốc gia [chỉ proinfo]", "Επαναφορά κωδικού χώρας [μόνο proinfo]", "देश कोड रीसेट [केवल proinfo]", "ქვეყნის კოდის აღდგენა [მხოლოდ proinfo]", "Landcode opnieuw instellen [alleen proinfo]", "إعادة تعيين رمز البلد [proinfo فقط]", "Restablecer código de país [solo proinfo]")),
-        ("필수 partition 상세", lpm_lang_text(lang, "Required partition details", "Сведения об обязательных partition", "必須partitionの詳細", "必要 partition 詳細", "Chi tiết partition bắt buộc", "Λεπτομέρειες υποχρεωτικών partition", "आवश्यक partition विवरण", "აუცილებელი partition-ის დეტალები", "Details van vereiste partition", "تفاصيل partition المطلوبة", "Detalles de partition obligatorias")),
-        ("patch plan 생성", lpm_lang_text(lang, "Patch plan creation", "Создание patch plan", "patch plan作成", "建立 patch plan", "Tạo patch plan", "Δημιουργία patch plan", "patch plan बनाना", "patch plan-ის შექმნა", "Patch plan maken", "إنشاء patch plan", "Creación del patch plan")),
-        ("patch plan 적용", lpm_lang_text(lang, "Patch plan application", "Применение patch plan", "patch plan適用", "套用 patch plan", "Áp dụng patch plan", "Εφαρμογή patch plan", "patch plan लागू करना", "patch plan-ის გამოყენება", "Patch plan toepassen", "تطبيق patch plan", "Aplicación del patch plan")),
-        ("patch 결과 재검증", lpm_lang_text(lang, "Patch result recheck", "Повторная проверка результата patch", "patch結果の再確認", "重新檢查 patch 結果", "Kiểm tra lại kết quả patch", "Επανέλεγχος αποτελέσματος patch", "patch परिणाम पुनः जाँच", "patch შედეგის ხელახალი შემოწმება", "Patchresultaat opnieuw controleren", "إعادة التحقق من نتيجة patch", "Nueva comprobación del resultado del patch")),
-        ("사용 가능", lpm_lang_text(lang, "available", "доступно", "使用可能", "可使用", "khả dụng", "διαθέσιμο", "उपलब्ध", "ხელმისაწვდომია", "beschikbaar", "متاح", "disponible")),
-        ("사용 불가", lpm_lang_text(lang, "unavailable", "недоступно", "使用不可", "不可使用", "không khả dụng", "μη διαθέσιμο", "अनुपलब्ध", "მიუწვდომელია", "niet beschikbaar", "غير متاح", "no disponible")),
-        ("적용됨", lpm_lang_text(lang, "applied", "применено", "適用済み", "已套用", "đã áp dụng", "εφαρμόστηκε", "लागू", "გამოყენებულია", "toegepast", "تم التطبيق", "aplicado")),
-        ("미적용", lpm_lang_text(lang, "not applied", "не применено", "未適用", "未套用", "chưa áp dụng", "δεν εφαρμόστηκε", "लागू नहीं", "არ არის გამოყენებული", "niet toegepast", "لم يتم التطبيق", "no aplicado")),
-        ("모두 통과", lpm_lang_text(lang, "all passed", "все проверки пройдены", "すべて合格", "全部通過", "tất cả đều đạt", "όλα πέρασαν", "सभी पास", "ყველა შემოწმება გავლილია", "alles geslaagd", "اجتازت جميعها", "todas superadas")),
-        ("통과", lpm_lang_text(lang, "passed", "пройдено", "合格", "通過", "đạt", "πέρασε", "पास", "გავლილია", "geslaagd", "تم الاجتياز", "superado")),
-        ("실패", lpm_lang_text(lang, "failed", "ошибка", "失敗", "失敗", "thất bại", "αποτυχία", "विफल", "ვერ შესრულდა", "mislukt", "فشل", "falló")),
-        ("오류", lpm_lang_text(lang, "errors", "ошибки", "エラー", "錯誤", "lỗi", "σφάλματα", "त्रुटियाँ", "შეცდომები", "fouten", "أخطاء", "errores")),
-        ("경고", lpm_lang_text(lang, "warnings", "предупреждения", "警告", "警告", "cảnh báo", "προειδοποιήσεις", "चेतावनियाँ", "გაფრთხილებები", "waarschuwingen", "تحذيرات", "advertencias")),
-        ("변경", lpm_lang_text(lang, "changes", "изменений", "変更", "變更", "thay đổi", "αλλαγές", "बदलाव", "ცვლილებები", "wijzigingen", "تغييرات", "cambios")),
-        ("있음", lpm_lang_text(lang, "yes", "да", "あり", "有", "có", "ναι", "हाँ", "კი", "ja", "نعم", "sí")),
-        ("없음", lpm_lang_text(lang, "no", "нет", "なし", "無", "không", "όχι", "नहीं", "არა", "nee", "لا", "no")),
-        ("누락", lpm_lang_text(lang, "missing", "отсутствует", "不足", "缺少", "thiếu", "λείπει", "अनुपलब्ध", "აკლია", "ontbreekt", "مفقود", "falta")),
-        ("초기화", lpm_lang_text(lang, "factory reset", "сброс", "初期化", "清除資料", "xóa dữ liệu", "επαναφορά", "रीसेट", "წაშლა", "fabrieksreset", "إعادة ضبط", "restablecer")),
-        ("유지", lpm_lang_text(lang, "keep", "сохранить", "保持", "保留", "giữ", "διατήρηση", "रखें", "შენარჩუნება", "behouden", "الاحتفاظ", "conservar")),
-        ("완료", lpm_lang_text(lang, "completed", "завершено", "完了", "完成", "hoàn tất", "ολοκληρώθηκε", "पूर्ण", "დასრულდა", "voltooid", "اكتمل", "completado")),
-        ("성공", lpm_lang_text(lang, "success", "успешно", "成功", "成功", "thành công", "επιτυχία", "सफल", "წარმატებით", "geslaagd", "نجاح", "correcto")),
-    ];
-
-    for (from, to) in pairs {
-        out = out.replace(from, to);
-    }
-
-    out
 }
 
 fn lpm_cn_rom_is_dark(theme: &Theme) -> bool {
@@ -2059,97 +591,35 @@ fn lpm_localized_lpm_error_message(err: &LpmError) -> String {
 }
 
 fn lpm_translate_owned(content: String) -> String {
-    let lang = active_language_option();
+    lpm_translate_for(active_language_option(), content)
+}
+
+fn lpm_translate_for(lang: LanguageOption, content: String) -> String {
+    use lpmbox_core::language_catalog::{translate_fixed, translate_template};
 
     if lang.is_korean() {
-        return lpmbox_core::language_catalog::translate_fixed(lang.code(), &content)
-            .unwrap_or(content);
+        return translate_fixed(lang.code(), &content).unwrap_or(content);
     }
 
     let (content, spinner_frame) = detach_spinner_frame_owned(content);
+    let translate_part = |part: &str| lpm_translate_for(lang, part.to_string());
 
-    let catalog_key = if content == "선택한 경로에 image 폴더가 없습니다. image 폴더 또는 그 상위 폴더를 선택해주세요." {
-        Some("lpm.folder.missing_image")
-    } else {
-        None
-    };
-    if let Some(key) = catalog_key {
-        let text = lpmbox_core::language_catalog::translate(lang.code(), key);
-        return if let Some(frame) = spinner_frame {
-            format!("{} {}", text.trim_end(), frame)
-        } else {
-            text
-        };
-    }
-
-    let translated = if let Some(translated) =
-        lpmbox_core::language_catalog::translate_fixed(lang.code(), content.as_str())
-    {
-        translated
-    } else if let Some(translated) =
-        lpm_translate_known_runtime_log(lang, content.as_str())
-    {
-        translated
-    } else if let Some(translated) =
-        lpm_translate_v312_runtime_message(lang, content.as_str())
-    {
-        translated
-    } else if content.contains("실제 값과 다를 수")
-        || content.contains("実際 値")
-        || content.contains("實際 值")
-        || content.contains("実際の値と異なる")
-        || content.contains("可能與實際值不同")
-    {
-        lpm_format_widevine_value(lang, content.as_str())
-    } else if let Some(translated) = lpm_translate_duration_text(lang, content.as_str()) {
-        translated
-    } else if let Some(translated) = lpm_translate_en_ru_dynamic(lang, content.as_str()) {
-        translated
-    } else if let Some(translated) = lpm_translate_en_ru_exact(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_dynamic_stage13(lang, content.as_str()) {
-        lpm_translate_en_ru_cleanup(lang, translated)
-    } else if let Some(translated) = lpm_translate_dynamic_stage11(lang, content.as_str()) {
-        lpm_translate_stage13_cleanup(lang, translated)
-    } else if let Some(translated) = lpm_translate_exact_stage13(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact_stage10(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact_stage8(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact_stage7(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact_stage6(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact_stage5(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact_stage4(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact_stage3(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) = lpm_translate_exact(lang, content.as_str()) {
-        translated.to_string()
-    } else if let Some(translated) =
-        lpmbox_core::language_catalog::translate_legacy(lang.code(), content.as_str())
-    {
-        translated
-    } else {
-        let translated = lpm_translate_stage8_phrasewise(lang, content.clone());
-        let translated = lpm_translate_stage7_phrasewise(lang, translated);
-        let translated = lpm_translate_phrasewise(lang, translated);
-        let translated = lpm_translate_stage3_phrasewise(lang, translated);
-        let translated = lpm_translate_stage4_phrasewise(lang, translated);
-        let translated = lpm_translate_stage5_phrasewise(lang, translated);
-        let translated = lpm_translate_stage6_phrasewise(lang, translated);
-        let translated = lpm_translate_stage8_phrasewise(lang, translated);
-        let translated = lpm_translate_stage10_cleanup(lang, translated);
-        let translated = lpm_translate_stage11_final_cleanup(lang, translated);
-        let translated = lpm_translate_stage13_cleanup(lang, translated);
-        lpm_translate_en_ru_cleanup(lang, translated)
-    };
-
-    let translated = lpm_localize_runtime_fragments(lang, translated);
-    let localized = enforce_selected_language_output(lang, &content, translated);
+    let localized = translate_fixed(lang.code(), &content)
+        .or_else(|| translate_template(lang.code(), &content, translate_part))
+        .unwrap_or_else(|| {
+            if !contains_hangul(&content) {
+                content
+            } else if content.contains('\n') {
+                content.split('\n').map(translate_part).collect::<Vec<_>>().join("\n")
+            } else if let Some((mark, (head, tail))) = [" / ", ", ", ": ", "="]
+                .into_iter()
+                .find_map(|mark| Some((mark, content.rsplit_once(mark)?)))
+            {
+                format!("{}{mark}{}", translate_part(head), translate_part(tail))
+            } else {
+                content
+            }
+        });
 
     if let Some(frame) = spinner_frame {
         format!("{} {}", localized.trim_end(), frame)
@@ -2158,327 +628,8 @@ fn lpm_translate_owned(content: String) -> String {
     }
 }
 
-fn enforce_selected_language_output(
-    lang: LanguageOption,
-    original: &str,
-    translated: String,
-) -> String {
-    if !contains_hangul(&translated) {
-        return translated;
-    }
-
-    let korean_language_name = lpm_lang_text(
-        lang,
-        "Korean (ko)",
-        "Корейский (ko)",
-        "韓国語 (ko)",
-        "韓文 (ko)",
-        "Tiếng Hàn (ko)",
-        "Κορεατικά (ko)",
-        "कोरियाई (ko)",
-        "კორეული (ko)",
-        "Koreaans (ko)",
-        "الكورية (ko)",
-        "Coreano (ko)",
-    );
-
-    let mut localized = translated.replace("한국어 (ko)", korean_language_name);
-
-    for _ in 0..2 {
-        if !contains_hangul(&localized) {
-            return localized;
-        }
-
-        localized = lpm_translate_stage8_phrasewise(lang, localized);
-        localized = lpm_translate_stage7_phrasewise(lang, localized);
-        localized = lpm_translate_phrasewise(lang, localized);
-        localized = lpm_translate_stage3_phrasewise(lang, localized);
-        localized = lpm_translate_stage4_phrasewise(lang, localized);
-        localized = lpm_translate_stage5_phrasewise(lang, localized);
-        localized = lpm_translate_stage6_phrasewise(lang, localized);
-        localized = lpm_translate_stage10_cleanup(lang, localized);
-        localized = lpm_translate_stage11_final_cleanup(lang, localized);
-        localized = lpm_translate_stage13_cleanup(lang, localized);
-    }
-
-    if !contains_hangul(&localized) {
-        return localized;
-    }
-
-    let sanitized = remove_remaining_hangul(&localized);
-    if !sanitized.trim().is_empty() {
-        return sanitized;
-    }
-
-    let technical = remove_remaining_hangul(original);
-    if !technical.trim().is_empty() {
-        return technical;
-    }
-
-    lpm_lang_text(
-        lang,
-        "Operation status updated.",
-        "Состояние операции обновлено.",
-        "処理状態を更新しました。",
-        "作業狀態已更新。",
-        "Trạng thái tác vụ đã được cập nhật.",
-        "Η κατάσταση της εργασίας ενημερώθηκε.",
-        "कार्य की स्थिति अपडेट की गई।",
-        "ოპერაციის სტატუსი განახლდა.",
-        "De taakstatus is bijgewerkt.",
-        "تم تحديث حالة العملية.",
-        "Se actualizó el estado de la operación.",
-    )
-    .to_string()
-}
-
-fn remove_remaining_hangul(text: &str) -> String {
-    let mut output = String::with_capacity(text.len());
-    let mut previous_space = false;
-
-    for ch in text.chars() {
-        let is_hangul = matches!(
-            ch,
-            '\u{1100}'..='\u{11ff}'
-                | '\u{3130}'..='\u{318f}'
-                | '\u{a960}'..='\u{a97f}'
-                | '\u{ac00}'..='\u{d7af}'
-                | '\u{d7b0}'..='\u{d7ff}'
-        );
-
-        if is_hangul {
-            if !previous_space && !output.is_empty() {
-                output.push(' ');
-            }
-            previous_space = true;
-            continue;
-        }
-
-        if ch == '\n' || ch == '\r' {
-            while output.ends_with(' ') {
-                output.pop();
-            }
-            output.push(ch);
-            previous_space = false;
-            continue;
-        }
-
-        if ch.is_whitespace() {
-            if !previous_space && !output.is_empty() {
-                output.push(' ');
-            }
-            previous_space = true;
-        } else {
-            output.push(ch);
-            previous_space = false;
-        }
-    }
-
-    output
-        .lines()
-        .map(|line| {
-            line.trim()
-                .trim_matches(|ch: char| matches!(ch, ':' | '/' | ',' | '-' | '|'))
-                .trim()
-                .to_string()
-        })
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
 fn contains_hangul(text: &str) -> bool {
     text.chars().any(|ch| matches!(ch, '\u{1100}'..='\u{11ff}' | '\u{3130}'..='\u{318f}' | '\u{a960}'..='\u{a97f}' | '\u{ac00}'..='\u{d7af}' | '\u{d7b0}'..='\u{d7ff}'))
-}
-
-fn lpm_translate_exact_stage10(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    Some(match key {
-        "대시 보드" | "대시보드" => lpm_lang_text(lang, "Dashboard", "Панель", "ダッシュボード", "儀表板", "Bảng điều khiển", "Πίνακας", "डैशबोर्ड", "დაფა", "Dashboard", "لوحة التحكم", "Panel"),
-        "ROM 작업" => lpm_lang_text(lang, "ROM Tasks", "Операции ROM", "ROM作業", "ROM 工作", "Tác vụ ROM", "Εργασίες ROM", "ROM कार्य", "ROM ამოცანები", "ROM-taken", "مهام ROM", "Tareas ROM"),
-        "추가 옵션" => lpm_lang_text(lang, "Additional Options", "Дополнительные параметры", "追加オプション", "其他選項", "Tùy chọn bổ sung", "Πρόσθετες επιλογές", "अतिरिक्त विकल्प", "დამატებითი პარამეტრები", "Extra opties", "خيارات إضافية", "Opciones adicionales"),
-        "펌웨어 다운로드" => lpm_lang_text(lang, "Firmware Download", "Скачать прошивку", "ファームウェアDL", "下載韌體", "Tải firmware", "Λήψη firmware", "फर्मवेयर डाउनलोड", "Firmware ჩამოტვირთვა", "Firmware downloaden", "تنزيل firmware", "Descargar firmware"),
-        "QnA" => "QnA",
-        "로그 관리" => lpm_lang_text(lang, "Log Management", "Управление журналом", "ログ管理", "日誌管理", "Quản lý nhật ký", "Διαχείριση καταγραφής", "लॉग प्रबंधन", "ლოგის მართვა", "Logbeheer", "إدارة السجل", "Gestión de registros"),
-        "설정" => lpm_lang_text(lang, "Settings", "Настройки", "設定", "設定", "Cài đặt", "Ρυθμίσεις", "सेटिंग्स", "პარამეტრები", "Instellingen", "الإعدادات", "Configuración"),
-        "기기 관리" => lpm_lang_text(lang, "Device Management", "Управление устройством", "デバイス管理", "裝置管理", "Quản lý thiết bị", "Διαχείριση συσκευής", "डिवाइस प्रबंधन", "მოწყობილობის მართვა", "Apparaatbeheer", "إدارة الجهاز", "Gestión del dispositivo"),
-        "프로그램" => lpm_lang_text(lang, "Program", "Программа", "プログラム", "程式", "Chương trình", "Πρόγραμμα", "प्रोग्राम", "პროგრამა", "Programma", "البرنامج", "Programa"),
-        "대기 중" => lpm_lang_text(lang, "Idle", "Ожидание", "待機中", "待機中", "Đang chờ", "Σε αναμονή", "प्रतीक्षा में", "მოლოდინში", "Inactief", "في الانتظار", "En espera"),
-        "작업 중" => lpm_lang_text(lang, "Working", "Выполняется", "作業中", "執行中", "Đang xử lý", "Σε εξέλιξη", "कार्य जारी", "მუშაობს", "Bezig", "جارٍ العمل", "Trabajando"),
-        "알 수 없음" => lpm_lang_text(lang, "Unknown", "Неизвестно", "不明", "未知", "Không rõ", "Άγνωστο", "अज्ञात", "უცნობია", "Onbekend", "غير معروف", "Desconocido"),
-        "감지 전" => lpm_lang_text(lang, "Not detected yet", "Ещё не обнаружено", "未検出", "尚未偵測", "Chưa phát hiện", "Δεν εντοπίστηκε ακόμη", "अभी पता नहीं चला", "ჯერ არ აღმოჩენილა", "Nog niet gedetecteerd", "لم يتم الاكتشاف بعد", "Aún no detectado"),
-        "차단 완료" => lpm_lang_text(lang, "Blocked", "Заблокировано", "ブロック済み", "已封鎖", "Đã chặn", "Αποκλεισμένο", "अवरुद्ध", "დაბლოკილია", "Geblokkeerd", "محظور", "Bloqueado"),
-        "설정됨" => lpm_lang_text(lang, "Configured", "Настроено", "設定済み", "已設定", "Đã cấu hình", "Ρυθμίστηκε", "सेट किया गया", "დაყენებულია", "Ingesteld", "تم الإعداد", "Configurado"),
-        "미설정" => lpm_lang_text(lang, "Not configured", "Не настроено", "未設定", "未設定", "Chưa cấu hình", "Δεν ρυθμίστηκε", "सेट नहीं", "არ არის დაყენებული", "Niet ingesteld", "غير مضبوط", "No configurado"),
-        "PRC ↔ ROW 설치" => lpm_lang_text(lang, "PRC ↔ ROW Install", "Установка PRC ↔ ROW", "PRC ↔ ROWインストール", "PRC ↔ ROW 安裝", "Cài đặt PRC ↔ ROW", "Εγκατάσταση PRC ↔ ROW", "PRC ↔ ROW इंस्टॉल", "PRC ↔ ROW ინსტალაცია", "PRC ↔ ROW installeren", "PRC ↔ ROW تثبيت", "Instalar PRC ↔ ROW"),
-        "ROW(글로벌롬) 업데이트" => lpm_lang_text(lang, "ROW Update", "Обновление ROW", "ROWアップデート", "ROW 更新", "Cập nhật ROW", "Ενημέρωση ROW", "ROW अपडेट", "ROW განახლება", "ROW-update", "تحديث ROW", "Actualización ROW"),
-        "기기 복구" => lpm_lang_text(lang, "Device Recovery", "Восстановление устройства", "デバイス復旧", "裝置修復", "Khôi phục thiết bị", "Ανάκτηση συσκευής", "डिवाइस रिकवरी", "მოწყობილობის აღდგენა", "Apparaatherstel", "استرداد الجهاز", "Recuperación"),
-        "데이터 초기화" => lpm_lang_text(lang, "Factory reset", "Сброс данных", "データ初期化", "恢復原廠設定", "Xóa dữ liệu", "Επαναφορά δεδομένων", "डेटा रीसेट", "მონაცემების წაშლა", "Fabrieksreset", "إعادة ضبط البيانات", "Restablecer datos"),
-        "데이터 유지" => lpm_lang_text(lang, "Keep data", "Сохранить данные", "データ保持", "保留資料", "Giữ dữ liệu", "Διατήρηση δεδομένων", "डेटा रखें", "მონაცემების შენარჩუნება", "Gegevens behouden", "الاحتفاظ بالبيانات", "Conservar datos"),
-        "설치 시작" => lpm_lang_text(lang, "Start Install", "Начать установку", "開始", "開始安裝", "Bắt đầu cài", "Έναρξη εγκατάστασης", "इंस्टॉल शुरू", "დაწყება", "Start installatie", "بدء التثبيت", "Iniciar"),
-        "업데이트 시작" => lpm_lang_text(lang, "Start Update", "Начать обновление", "更新開始", "開始更新", "Bắt đầu cập nhật", "Έναρξη ενημέρωσης", "अपडेट शुरू", "განახლება", "Start update", "بدء التحديث", "Actualizar"),
-        "복구 시작" => lpm_lang_text(lang, "Start Recovery", "Начать восстановление", "復旧開始", "開始修復", "Bắt đầu khôi phục", "Έναρξη ανάκτησης", "रिकवरी शुरू", "აღდგენა", "Start herstel", "بدء الاسترداد", "Recuperar"),
-        "PRC(중국 내수롬) 또는\nROW(글로벌롬)을 설치합니다." => lpm_lang_text(lang, "Install PRC or ROW ROM.", "Установить PRC или ROW ROM.", "PRC/ROW ROMを切り替えます。", "安裝 PRC 或 ROW ROM。", "Cài PRC hoặc ROW ROM.", "Εγκατάσταση PRC ή ROW ROM.", "PRC या ROW ROM इंस्टॉल करें।", "დააყენეთ PRC ან ROW ROM.", "Installeer PRC- of ROW-ROM.", "تثبيت PRC أو ROW ROM.", "Instala ROM PRC o ROW."),
-        "ROW(글로벌롬) 버전을\n업데이트 합니다." => lpm_lang_text(lang, "Update the ROW ROM version.", "Обновить версию ROW ROM.", "ROW ROMを更新します。", "更新 ROW ROM 版本。", "Cập nhật phiên bản ROW ROM.", "Ενημέρωση έκδοσης ROW ROM.", "ROW ROM संस्करण अपडेट करें।", "განაახლეთ ROW ROM ვერსია.", "Werk de ROW-ROM bij.", "تحديث إصدار ROW ROM.", "Actualiza la ROM ROW."),
-        "설치 실패 / 무한 재부팅 / Red State 복구" => lpm_lang_text(lang, "Fix install failure, boot loop, or Red State", "Исправление сбоя установки, циклической перезагрузки или Red State", "失敗・再起動ループ・Red Stateを修復", "修復安裝失敗、循環重啟或 Red State", "Sửa lỗi cài đặt, lặp khởi động hoặc Red State", "Διόρθωση αποτυχίας εγκατάστασης, boot loop ή Red State", "इंस्टॉल विफलता, boot loop या Red State ठीक करें", "ინსტალაციის შეცდომის, boot loop-ის ან Red State-ის შეკეთება", "Herstel installatiefout, bootloop of Red State", "إصلاح فشل التثبيت أو boot loop أو Red State", "Repara fallo de instalación, bucle de arranque o Red State"),
-        "선택한 image 폴더 정보" => lpm_lang_text(lang, "Selected Image Folder", "Выбранная папка image", "選択したimageフォルダー", "已選擇的 image 資料夾", "Thư mục image đã chọn", "Επιλεγμένος φάκελος image", "चयनित image फ़ोल्डर", "არჩეული image საქაღალდე", "Geselecteerde image-map", "مجلد image المحدد", "Carpeta image seleccionada"),
-        "image 폴더 정보를 확인합니다." => lpm_lang_text(lang, "Check the selected image folder.", "Проверьте выбранную папку image.", "imageフォルダーを確認します。", "檢查已選擇的 image 資料夾。", "Kiểm tra thư mục image đã chọn.", "Ελέγξτε τον επιλεγμένο φάκελο image.", "चयनित image फ़ोल्डर जांचें।", "შეამოწმეთ არჩეული image საქაღალდე.", "Controleer de geselecteerde image-map.", "تحقق من مجلد image المحدد.", "Comprueba la carpeta image seleccionada."),
-        "선택한 image 폴더" => lpm_lang_text(lang, "Selected image folder", "Выбранная папка image", "選択したimageフォルダー", "已選擇的 image 資料夾", "Thư mục image đã chọn", "Επιλεγμένος φάκελος image", "चयनित image फ़ोल्डर", "არჩეული image საქაღალდე", "Geselecteerde image-map", "مجلد image المحدد", "Carpeta image seleccionada"),
-        "펌웨어 버전, 플랫폼, 모델명, 필수 partition 유효성, MTK 드라이버 및 Microsoft Visual C++ 런타임 설치 유/무를 검사합니다." => lpm_lang_text(lang, "Check firmware version, platform, model name, required partition validity, MTK driver status, and Microsoft Visual C++ Runtime status.", "Проверка версии прошивки, платформы, модели, обязательных partition, драйвера MTK и среды выполнения Microsoft Visual C++.", "ファームウェアバージョン、プラットフォーム、モデル名、必須partition、MTKドライバー、Microsoft Visual C++ ランタイムの状態を確認します。", "檢查韌體版本、平台、型號、必要 partition、MTK 驅動程式與 Microsoft Visual C++ 執行階段狀態。", "Kiểm tra phiên bản firmware, nền tảng, model, partition bắt buộc, driver MTK và Microsoft Visual C++ Runtime.", "Έλεγχος έκδοσης firmware, πλατφόρμας, μοντέλου, υποχρεωτικών partition, οδηγού MTK και Microsoft Visual C++ Runtime.", "फर्मवेयर संस्करण, प्लेटफ़ॉर्म, मॉडल, आवश्यक partition, MTK ड्राइवर और Microsoft Visual C++ Runtime स्थिति जांचें।", "შემოწმდება firmware ვერსია, პლატფორმა, მოდელი, აუცილებელი partition, MTK დრაივერი და Microsoft Visual C++ Runtime.", "Controleert firmwareversie, platform, modelnaam, vereiste partition, MTK-driver en Microsoft Visual C++ Runtime.", "التحقق من إصدار firmware والمنصة والطراز وpartition المطلوبة وتعريف MTK وMicrosoft Visual C++ Runtime.", "Comprueba la versión de firmware, plataforma, modelo, partition obligatorias, controlador MTK y Microsoft Visual C++ Runtime."),
-        "다음 단계로 진행해주세요." | "다음 단계로 진행해주세요" => lpm_lang_text(lang, "Proceed to the next step.", "Перейдите к следующему шагу.", "次のステップへ進んでください。", "請進入下一步。", "Hãy chuyển sang bước tiếp theo.", "Προχωρήστε στο επόμενο βήμα.", "अगले चरण पर जाएँ।", "გადადით შემდეგ ეტაპზე.", "Ga verder naar de volgende stap.", "انتقل إلى الخطوة التالية.", "Continúe con el siguiente paso."),
-        "작업 선택" => lpm_lang_text(lang, "Select Task", "Выбор задачи", "作業選択", "選擇工作", "Chọn tác vụ", "Επιλογή εργασίας", "कार्य चुनें", "ამოცანის არჩევა", "Taak kiezen", "اختيار المهمة", "Seleccionar tarea"),
-        "아래 작업을 선택해서 기기에 적용합니다." => lpm_lang_text(lang, "Select a task below and apply it to the device.", "Выберите задачу ниже и примените её к устройству.", "下の作業を選択してデバイスに適用します。", "選擇下方工作並套用至裝置。", "Chọn tác vụ bên dưới và áp dụng cho thiết bị.", "Επιλέξτε μια εργασία και εφαρμόστε τη στη συσκευή.", "नीचे कार्य चुनकर डिवाइस पर लागू करें।", "აირჩიეთ ამოცანა და გამოიყენეთ მოწყობილობაზე.", "Kies hieronder een taak en pas deze toe op het apparaat.", "اختر مهمة أدناه وطبقها على الجهاز.", "Seleccione una tarea y aplíquela al dispositivo."),
-        "이전 메뉴로 이동" => lpm_lang_text(lang, "Back", "Назад", "前のメニューへ", "返回", "Quay lại", "Πίσω", "वापस", "უკან", "Terug", "رجوع", "Atrás"),
-        "ROW(글로벌롬)기기에 PRC(중국 내수롬)을 설치합니다." => lpm_lang_text(lang, "Install PRC ROM on the ROW device.", "Установить PRC ROM на устройство ROW.", "ROW端末にPRC ROMをインストールします。", "在 ROW 裝置上安裝 PRC ROM。", "Cài PRC ROM trên thiết bị ROW.", "Εγκατάσταση PRC ROM στη συσκευή ROW.", "ROW डिवाइस पर PRC ROM इंस्टॉल करें।", "ROW მოწყობილობაზე PRC ROM-ის დაყენება.", "Installeer PRC-ROM op het ROW-apparaat.", "تثبيت PRC ROM على جهاز ROW.", "Instala PRC ROM en el dispositivo ROW."),
-        "PRC(중국 내수롬)기기에 ROW(글로벌롬)을 설치합니다." => lpm_lang_text(lang, "Install ROW ROM on the PRC device.", "Установить ROW ROM на устройство PRC.", "PRC端末にROW ROMをインストールします。", "在 PRC 裝置上安裝 ROW ROM。", "Cài ROW ROM trên thiết bị PRC.", "Εγκατάσταση ROW ROM στη συσκευή PRC.", "PRC डिवाइस पर ROW ROM इंस्टॉल करें।", "PRC მოწყობილობაზე ROW ROM-ის დაყენება.", "Installeer ROW-ROM op het PRC-apparaat.", "تثبيت ROW ROM على جهاز PRC.", "Instala ROW ROM en el dispositivo PRC."),
-        "ROW(글로벌롬) 업데이트로 진행해 주세요." => lpm_lang_text(lang, "Please use ROW Update.", "Используйте обновление ROW.", "ROWアップデートを選択してください。", "請使用 ROW 更新。", "Hãy dùng cập nhật ROW.", "Χρησιμοποιήστε την ενημέρωση ROW.", "ROW अपडेट का उपयोग करें।", "გამოიყენეთ ROW განახლება.", "Gebruik ROW-update.", "استخدم تحديث ROW.", "Use la actualización ROW."),
-        "기기가 연결되어 있지 않아 설치를 실행할 수 없습니다." => lpm_lang_text(lang, "Cannot install because no device is connected.", "Невозможно установить: устройство не подключено.", "デバイスが接続されていないため実行できません。", "未連接裝置，無法安裝。", "Không thể cài vì chưa kết nối thiết bị.", "Δεν είναι δυνατή η εγκατάσταση επειδή δεν υπάρχει συσκευή.", "डिवाइस कनेक्ट नहीं है, इसलिए इंस्टॉल नहीं हो सकता।", "მოწყობილობა დაკავშირებული არ არის.", "Installatie niet mogelijk: geen apparaat verbonden.", "لا يمكن التثبيت لأن الجهاز غير متصل.", "No se puede instalar porque no hay dispositivo conectado."),
-        "기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다." => lpm_lang_text(lang, "Fixes no boot, boot loop, and other errors.", "Исправляет отсутствие запуска, циклическую перезагрузку и другие ошибки.", "起動不可や再起動ループなどを修復します。", "修復無法開機、循環重啟等問題。", "Sửa lỗi không khởi động, lặp khởi động và lỗi khác.", "Διορθώνει μη εκκίνηση, boot loop και άλλα σφάλματα.", "बूट न होना, boot loop और अन्य त्रुटियाँ ठीक करता है।", "ასწორებს არ ჩართვას, boot loop-ს და სხვა შეცდომებს.", "Herstelt niet opstarten, bootloop en andere fouten.", "إصلاح عدم الإقلاع و boot loop وأخطاء أخرى.", "Repara arranque fallido, bucle de arranque y otros errores."),
-        "PRC ↔ ROW 설치 루틴" => lpm_lang_text(lang, "PRC ↔ ROW Install", "Установка PRC ↔ ROW", "PRC ↔ ROWインストール", "PRC ↔ ROW 安裝", "Cài đặt PRC ↔ ROW", "Εγκατάσταση PRC ↔ ROW", "PRC ↔ ROW इंस्टॉल", "PRC ↔ ROW ინსტალაცია", "PRC ↔ ROW-installatie", "PRC ↔ ROW تثبيت", "Instalación PRC ↔ ROW"),
-        "중국 내수롬과 글로벌롬을 자유롭게 변경 가능" => lpm_lang_text(lang, "Switch between PRC and ROW ROM.", "Переключение между PRC и ROW ROM.", "PRC/ROW ROMを切り替えます。", "切換 PRC 與 ROW ROM。", "Chuyển đổi giữa PRC và ROW ROM.", "Εναλλαγή μεταξύ PRC και ROW ROM.", "PRC और ROW ROM के बीच बदलें।", "PRC და ROW ROM-ის გადართვა.", "Schakel tussen PRC- en ROW-ROM.", "التبديل بين PRC و ROW ROM.", "Cambia entre PRC y ROW ROM."),
-        "데이터 초기화가 필수이기 때문에" => lpm_lang_text(lang, "A factory reset is required.", "Требуется сброс данных.", "データ初期化が必要です。", "必須清除資料。", "Bắt buộc xóa dữ liệu.", "Απαιτείται επαναφορά δεδομένων.", "डेटा रीसेट आवश्यक है।", "მონაცემების წაშლა საჭიროა.", "Fabrieksreset is vereist.", "يلزم مسح البيانات.", "Se requiere restablecer datos."),
-        "시작하기 전 데이터 백업 후 진행해주세요." => lpm_lang_text(lang, "Back up your data first.", "Сначала сделайте резервную копию данных.", "先にデータをバックアップしてください。", "請先備份資料。", "Hãy sao lưu dữ liệu trước.", "Πρώτα δημιουργήστε αντίγραφο των δεδομένων.", "पहले डेटा का बैकअप लें।", "ჯერ დაარეზერვეთ მონაცემები.", "Maak eerst een back-up van uw gegevens.", "انسخ بياناتك احتياطيًا أولاً.", "Haga una copia de seguridad primero."),
-        "ROW(글로벌롬) 업데이트 루틴" => lpm_lang_text(lang, "ROW Update", "Обновление ROW", "ROWアップデート", "ROW 更新", "Cập nhật ROW", "Ενημέρωση ROW", "ROW अपडेट", "ROW განახლება", "ROW-update", "تحديث ROW", "Actualización ROW"),
-        "글로벌롬 펌웨어 버전을 업데이트합니다." => lpm_lang_text(lang, "Updates the ROW ROM version.", "Обновляет версию ROW ROM.", "ROW ROMを更新します。", "更新 ROW ROM 版本。", "Cập nhật phiên bản ROW ROM.", "Ενημερώνει την έκδοση ROW ROM.", "ROW ROM संस्करण अपडेट करता है।", "განაახლებს ROW ROM ვერსიას.", "Werkt de ROW-ROM bij.", "يحدّث إصدار ROW ROM.", "Actualiza la versión ROW ROM."),
-        "기기에 설치된 버전보다 낮을 경우/초기화 O." => lpm_lang_text(lang, "Lower version: factory reset required.", "Версия ниже: требуется сброс.", "低いバージョンは初期化が必要です。", "版本較低：需要清除資料。", "Phiên bản thấp hơn: cần xóa dữ liệu.", "Χαμηλότερη έκδοση: απαιτείται επαναφορά.", "कम संस्करण: डेटा रीसेट आवश्यक।", "უფრო დაბალი ვერსია: საჭიროა წაშლა.", "Lagere versie: reset vereist.", "إصدار أقدم: يلزم مسح البيانات.", "Versión inferior: requiere restablecer."),
-        "기기에 설치된 버전보다 높은 경우/초기화 X." => lpm_lang_text(lang, "Higher version: keep data.", "Версия выше: данные сохраняются.", "高いバージョンはデータ保持。", "版本較高：保留資料。", "Phiên bản cao hơn: giữ dữ liệu.", "Υψηλότερη έκδοση: διατήρηση δεδομένων.", "उच्च संस्करण: डेटा रखें।", "უფრო მაღალი ვერსია: მონაცემები შენარჩუნდება.", "Hogere versie: gegevens behouden.", "إصدار أحدث: الاحتفاظ بالبيانات.", "Versión superior: conserva datos."),
-        "기기 복구 루틴" => lpm_lang_text(lang, "Device Recovery", "Восстановление устройства", "デバイス復旧", "裝置修復", "Khôi phục thiết bị", "Ανάκτηση συσκευής", "डिवाइस रिकवरी", "მოწყობილობის აღდგენა", "Apparaatherstel", "استرداد الجهاز", "Recuperación"),
-        "'펌웨어 설치 실패' 등 기기를 복구합니다." => lpm_lang_text(lang, "Recover from firmware install failure.", "Восстановление после сбоя установки прошивки.", "ファームウェア失敗などを修復します。", "修復韌體安裝失敗等問題。", "Khôi phục lỗi cài firmware.", "Ανάκτηση από αποτυχία εγκατάστασης firmware.", "फर्मवेयर इंस्टॉल विफलता से रिकवर करें।", "firmware-ის დაყენების შეცდომის აღდგენა.", "Herstel na mislukte firmware-installatie.", "الاسترداد من فشل تثبيت firmware.", "Recupera fallos de instalación de firmware."),
-        "검색 결과가 없습니다." => lpm_lang_text(lang, "No results.", "Нет результатов.", "結果がありません。", "沒有結果。", "Không có kết quả.", "Δεν υπάρχουν αποτελέσματα.", "कोई परिणाम नहीं।", "შედეგები არ არის.", "Geen resultaten.", "لا توجد نتائج.", "Sin resultados."),
-        "국가 코드 또는 국가명 검색" => lpm_lang_text(lang, "Search country code or country name", "Поиск кода или страны", "国コードまたは国名を検索", "搜尋國家代碼或國家名稱", "Tìm mã hoặc tên quốc gia", "Αναζήτηση κωδικού ή χώρας", "देश कोड या नाम खोजें", "ქვეყნის კოდის ან სახელის ძებნა", "Zoek landcode of landnaam", "ابحث عن رمز الدولة أو اسمها", "Buscar código o país"),
-        "국가 코드 변경" => lpm_lang_text(lang, "Change Country Code", "Изменить код страны", "国コード変更", "變更國家代碼", "Đổi mã quốc gia", "Αλλαγή κωδικού χώρας", "देश कोड बदलें", "ქვეყნის კოდის შეცვლა", "Landcode wijzigen", "تغيير رمز الدولة", "Cambiar código de país"),
-        "MTK 드라이버 설치가 필요합니다!" => lpm_lang_text(lang, "MTK driver is required!", "Требуется драйвер MTK!", "MTKドライバーが必要です！", "需要 MTK 驅動程式！", "Cần driver MTK!", "Απαιτείται οδηγός MTK!", "MTK ड्राइवर आवश्यक है!", "საჭიროა MTK დრაივერი!", "MTK-driver vereist!", "مطلوب برنامج تشغيل MTK!", "Se requiere controlador MTK!"),
-        "LPMBOX를 사용하기 위해선\n반드시 설치가 필요합니다\n드라이버 설치를 해주세요." => lpm_lang_text(lang, "Install the MTK driver before using LPMBox.", "Установите драйвер MTK перед использованием LPMBox.", "LPMBoxの使用前にMTKドライバーをインストールしてください。", "使用 LPMBox 前請先安裝 MTK 驅動程式。", "Hãy cài driver MTK trước khi dùng LPMBox.", "Εγκαταστήστε τον οδηγό MTK πριν χρησιμοποιήσετε το LPMBox.", "LPMBox उपयोग करने से पहले MTK ड्राइवर इंस्टॉल करें।", "LPMBox-ის გამოყენებამდე დააყენეთ MTK დრაივერი.", "Installeer de MTK-driver voordat u LPMBox gebruikt.", "ثبّت برنامج تشغيل MTK قبل استخدام LPMBox.", "Instale el controlador MTK antes de usar LPMBox."),
-        "Microsoft Visual C++ 런타임 설치가 필요합니다!" => lpm_lang_text(lang, "Microsoft Visual C++ Runtime is required!", "Требуется среда выполнения Microsoft Visual C++!", "Microsoft Visual C++ ランタイムが必要です！", "需要 Microsoft Visual C++ 執行階段！", "Cần Microsoft Visual C++ Runtime!", "Απαιτείται Microsoft Visual C++ Runtime!", "Microsoft Visual C++ Runtime आवश्यक है!", "საჭიროა Microsoft Visual C++ Runtime!", "Microsoft Visual C++ Runtime is vereist!", "مطلوب Microsoft Visual C++ Runtime!", "Se requiere Microsoft Visual C++ Runtime!"),
-        "VCRUNTIME140.dll / MSVCP140.dll 오류를 방지하기 위해\nMicrosoft Visual C++ x86(32비트) 및 x64(64비트) 런타임을 설치해주세요." => lpm_lang_text(lang, "Install Microsoft Visual C++ x86 (32-bit) and x64 (64-bit) Runtime to prevent VCRUNTIME140.dll / MSVCP140.dll errors.", "Установите Microsoft Visual C++ Runtime x86 (32-разрядную) и x64 (64-разрядную), чтобы предотвратить ошибки VCRUNTIME140.dll / MSVCP140.dll.", "VCRUNTIME140.dll / MSVCP140.dll エラーを防ぐため、Microsoft Visual C++ x86（32ビット）および x64（64ビット）ランタイムをインストールしてください。", "為避免 VCRUNTIME140.dll / MSVCP140.dll 錯誤，請安裝 Microsoft Visual C++ x86（32 位元）與 x64（64 位元）執行階段。", "Hãy cài Microsoft Visual C++ Runtime x86 (32-bit) và x64 (64-bit) để tránh lỗi VCRUNTIME140.dll / MSVCP140.dll.", "Εγκαταστήστε το Microsoft Visual C++ Runtime x86 (32-bit) και x64 (64-bit) για να αποτρέψετε σφάλματα VCRUNTIME140.dll / MSVCP140.dll.", "VCRUNTIME140.dll / MSVCP140.dll त्रुटियों से बचने के लिए Microsoft Visual C++ x86 (32-bit) और x64 (64-bit) Runtime इंस्टॉल करें।", "VCRUNTIME140.dll / MSVCP140.dll შეცდომების თავიდან ასაცილებლად დააყენეთ Microsoft Visual C++ x86 (32-bit) და x64 (64-bit) Runtime.", "Installeer Microsoft Visual C++ Runtime x86 (32-bits) en x64 (64-bits) om VCRUNTIME140.dll / MSVCP140.dll-fouten te voorkomen.", "ثبّت Microsoft Visual C++ Runtime بإصداري x86 ‏(32 بت) وx64 ‏(64 بت) لمنع أخطاء VCRUNTIME140.dll / MSVCP140.dll.", "Instale Microsoft Visual C++ Runtime x86 (32 bits) y x64 (64 bits) para evitar errores de VCRUNTIME140.dll / MSVCP140.dll."),
-        "Visual C++ 설치" => lpm_lang_text(lang, "Install Visual C++", "Установить Visual C++", "Visual C++ をインストール", "安裝 Visual C++", "Cài Visual C++", "Εγκατάσταση Visual C++", "Visual C++ इंस्टॉल करें", "Visual C++-ის დაყენება", "Visual C++ installeren", "تثبيت Visual C++", "Instalar Visual C++"),
-        "Proceed to next step." | "Proceed to the next step." => lpm_lang_text(lang, "Proceed to the next step.", "Перейдите к следующему шагу.", "次のステップへ進んでください。", "請進入下一步。", "Chuyển sang bước tiếp theo.", "Προχωρήστε στο επόμενο βήμα.", "अगले चरण पर जाएँ।", "გადადით შემდეგ ეტაპზე.", "Ga verder naar de volgende stap.", "انتقل إلى الخطوة التالية.", "Continúe con el siguiente paso."),
-        "Check the image folder information." => lpm_lang_text(lang, "Check the selected image folder.", "Проверьте выбранную папку image.", "選択したimageフォルダーを確認します。", "檢查已選擇的 image 資料夾。", "Kiểm tra thư mục image đã chọn.", "Ελέγξτε τον επιλεγμένο φάκελο image.", "चयनित image फ़ोल्डर जांचें।", "შეამოწმეთ არჩეული image საქაღალდე.", "Controleer de geselecteerde image-map.", "تحقق من مجلد image المحدد.", "Comprueba la carpeta image seleccionada."),
-        _ => return None,
-    })
-}
-
-fn lpm_translate_stage10_cleanup(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage10_cleanup_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage10_cleanup_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("PRC(China ROM) 또는\nROW(Global ROM)을 install.", "Install PRC or ROW ROM."),
-            ("ROW(Global ROM) Version을\n업데이트 합니다.", "Update the ROW ROM version."),
-            ("기기가 켜지지 않거나, 무한 재부팅 등 다양한 errors를 고칩니다.", "Fixes no boot, boot loop, and other errors."),
-            ("설치된 Version", "installed version"),
-            ("Version을", "version"),
-            ("업데이트 합니다", "update"),
-            ("설치합니다", "install"),
-            ("고칩니다", "fixes"),
-            ("또는", "or"),
-            ("합니다", ""),
-            ("해주세요", ""),
-            ("되어있지", "is not"),
-            ("않거나", "or"),
-            ("무한 재부팅", "boot loop"),
-            ("다양한 오류", "various errors"),
-            ("오류를", "errors"),
-            ("기기가", "The device"),
-            ("켜지지", "does not turn on"),
-            ("설치된", "installed"),
-            ("보다 낮은 경우", "lower than"),
-            ("보다 높은 경우", "higher than"),
-            ("초기화 O", "factory reset required"),
-            ("초기화 X", "keep data"),
-            ("선택한 image folder", "Selected image folder"),
-            ("image folder", "image folder"),
-            ("기기 감지", "device detection"),
-            ("감지 complete", "detection complete"),
-            ("OTA update 완료", "OTA update completed"),
-            ("저장했습니다", "saved"),
-            ("언어 setting file", "language setting file"),
-            ("프로그램 language", "program language"),
-            ("시작합니다", "starting"),
-            ("완료되었습니다", "completed"),
-            ("완료", "completed"),
-            ("실패", "failed"),
-            ("오류", "error"),
-            ("경고", "warning"),
-            ("차단", "blocked"),
-            ("국가 code", "country code"),
-            ("폴더", "folder"),
-        ],
-        Japanese => &[
-            ("PRC(中国版ROM) または\nROW(グローバルROM)をインストールします。", "PRC/ROW ROMを切り替えます。"),
-            ("ROW(グローバルROM) バージョンを\n更新します。", "ROW ROMを更新します。"),
-            ("PRC(中国版ROM) 또는\nROW(グローバルROM)을 インストール합니다.", "PRC/ROW ROMを切り替えます。"),
-            ("ROW(グローバルROM) Version을\n更新합니다.", "ROW ROMを更新します。"),
-            (" 기기에 ", "デバイスに"),
-            ("설치된", "インストール済み"),
-            ("Version", "バージョン"),
-            ("보다 낮은 경우", "より低い場合"),
-            ("보다 높은 경우", "より高い場合"),
-            ("초기화 O", "初期化あり"),
-            ("초기화 X", "初期化なし"),
-            ("진행해 주세요", "進めてください"),
-            ("기기가 켜지지 않거나", "起動不可や"),
-            ("무한 재부팅", "再起動ループ"),
-            ("다양한 errors를 고칩니다", "さまざまなエラーを修復します"),
-            ("등", "など"),
-            ("또는", "または"),
-            ("을 ", "を"),
-            ("를 ", "を"),
-            ("합니다", "します"),
-            ("해주세요", "してください"),
-            ("선택한 imageフォルダー", "選択したimageフォルダー"),
-            ("imageフォルダー情報", "imageフォルダー情報"),
-            ("デバイスの元ROM", "元ROM"),
-            ("インストール済みROM", "インストール済みROM"),
-            ("ブロック完了", "ブロック済み"),
-        ],
-        TraditionalChinese => &[
-            ("PRC(中國版 ROM) または\nROW(全球版 ROM)を安裝します。", "安裝 PRC 或 ROW ROM。"),
-            ("ROW(全球版 ROM) Version을\n更新합니다.", "更新 ROW ROM 版本。"),
-            ("또는", "或"),
-            ("설치합니다", "安裝"),
-            ("업데이트 합니다", "更新"),
-            ("Version을", "版本"),
-            ("실제 값과 다를 수 있음", "可能與實際值不同"),
-            ("초기화 O", "需要清除資料"),
-            ("초기화 X", "保留資料"),
-            ("보다 낮은 경우", "較低版本"),
-            ("보다 높은 경우", "較高版本"),
-        ],
-        Spanish => &[
-            ("PRC(ROM china) 또는\nROW(ROM global)을 instalar.", "Instala ROM PRC o ROW."),
-            ("ROW(ROM global) Version을\nactualización 합니다.", "Actualiza la ROM ROW."),
-            ("Version을", "versión"),
-            ("또는", "o"),
-            ("설치합니다", "instala"),
-            ("업데이트 합니다", "actualiza"),
-            ("기기가 켜지지 않거나", "no arranca o"),
-            ("무한 재부팅", "bucle de arranque"),
-            ("다양한 errors를 고칩니다", "repara varios errores"),
-            ("초기화 O", "requiere restablecer"),
-            ("초기화 X", "conserva datos"),
-        ],
-        Russian | Vietnamese | Greek | Hindi | Georgian | Dutch | Arabic => &[
-            ("또는", " / "),
-            ("을 ", " "),
-            ("를 ", " "),
-            ("합니다", ""),
-            ("해주세요", ""),
-            ("Version", "version"),
-            ("실제 값과 다를 수 있음", "may differ from the actual value"),
-        ],
-        Korean => &[],
-    }
 }
 
 fn lpm_routine_version_log_text(
@@ -2507,40 +658,40 @@ fn lpm_routine_version_log_text(
 
     match lang {
         LanguageOption::English => format!(
-            "[LPMBOX] LPMBOX program version: {APP_DISPLAY_VERSION} / Selected image folder: {image_version}"
+            "[LPMBOX] LPMBox program version: {APP_DISPLAY_VERSION} / Selected image folder: {image_version}"
         ),
         LanguageOption::Korean => format!(
             "[LPMBOX] LPMBOX 프로그램 버전: {APP_DISPLAY_VERSION} / 선택한 image 폴더: {image_version}"
         ),
         LanguageOption::Russian => format!(
-            "[LPMBOX] Версия программы LPMBOX: {APP_DISPLAY_VERSION} / Выбранная папка image: {image_version}"
+            "[LPMBOX] Версия программы LPMBox: {APP_DISPLAY_VERSION} / Выбранная папка image: {image_version}"
         ),
         LanguageOption::Japanese => format!(
-            "[LPMBOX] LPMBOXプログラムバージョン: {APP_DISPLAY_VERSION} / 選択したimageフォルダー: {image_version}"
+            "[LPMBOX] LPMBoxプログラムバージョン: {APP_DISPLAY_VERSION} / 選択したimageフォルダー: {image_version}"
         ),
         LanguageOption::TraditionalChinese => format!(
-            "[LPMBOX] LPMBOX 程式版本：{APP_DISPLAY_VERSION} / 已選擇的 image 資料夾：{image_version}"
+            "[LPMBOX] LPMBox 程式版本：{APP_DISPLAY_VERSION} / 已選擇的 image 資料夾：{image_version}"
         ),
         LanguageOption::Vietnamese => format!(
-            "[LPMBOX] Phiên bản chương trình LPMBOX: {APP_DISPLAY_VERSION} / Thư mục image đã chọn: {image_version}"
+            "[LPMBOX] Phiên bản chương trình LPMBox: {APP_DISPLAY_VERSION} / Thư mục image đã chọn: {image_version}"
         ),
         LanguageOption::Greek => format!(
-            "[LPMBOX] Έκδοση προγράμματος LPMBOX: {APP_DISPLAY_VERSION} / Επιλεγμένος φάκελος image: {image_version}"
+            "[LPMBOX] Έκδοση προγράμματος LPMBox: {APP_DISPLAY_VERSION} / Επιλεγμένος φάκελος image: {image_version}"
         ),
         LanguageOption::Hindi => format!(
-            "[LPMBOX] LPMBOX प्रोग्राम संस्करण: {APP_DISPLAY_VERSION} / चयनित image फ़ोल्डर: {image_version}"
+            "[LPMBOX] LPMBox प्रोग्राम संस्करण: {APP_DISPLAY_VERSION} / चयनित image फ़ोल्डर: {image_version}"
         ),
         LanguageOption::Georgian => format!(
-            "[LPMBOX] LPMBOX პროგრამის ვერსია: {APP_DISPLAY_VERSION} / არჩეული image საქაღალდე: {image_version}"
+            "[LPMBOX] LPMBox პროგრამის ვერსია: {APP_DISPLAY_VERSION} / არჩეული image საქაღალდე: {image_version}"
         ),
         LanguageOption::Dutch => format!(
-            "[LPMBOX] LPMBOX-programmaversie: {APP_DISPLAY_VERSION} / Geselecteerde image-map: {image_version}"
+            "[LPMBOX] LPMBox-programmaversie: {APP_DISPLAY_VERSION} / Geselecteerde image-map: {image_version}"
         ),
         LanguageOption::Arabic => format!(
-            "[LPMBOX] إصدار برنامج LPMBOX: {APP_DISPLAY_VERSION} / مجلد image المحدد: {image_version}"
+            "[LPMBOX] إصدار برنامج LPMBox: {APP_DISPLAY_VERSION} / مجلد image المحدد: {image_version}"
         ),
         LanguageOption::Spanish => format!(
-            "[LPMBOX] Versión del programa LPMBOX: {APP_DISPLAY_VERSION} / Carpeta image seleccionada: {image_version}"
+            "[LPMBOX] Versión del programa LPMBox: {APP_DISPLAY_VERSION} / Carpeta image seleccionada: {image_version}"
         ),
     }
 }
@@ -2632,1357 +783,16 @@ fn lpm_omitted_log_message(count: usize) -> String {
     match active_language_option() {
         LanguageOption::English => format!("... {count} previous log lines were omitted for screen rendering performance. You can check the full contents by saving the log. ..."),
         LanguageOption::Korean => format!("... 이전 로그 {count}개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다. ..."),
-        LanguageOption::Russian => format!("... {count} предыдущих строк журнала пропущено для производительности отображения. Полный текст можно проверить, сохранив журнал. ..."),
-        LanguageOption::Japanese => format!("... 以前のログ {count} 件は表示性能のため省略されました。全文はログ保存で確認できます。 ..."),
-        LanguageOption::TraditionalChinese => format!("... 為了畫面渲染效能，已省略先前 {count} 筆日誌。完整內容可透過儲存日誌確認。 ..."),
+        LanguageOption::Russian => format!("... Предыдущие строки журнала ({count}) скрыты, чтобы экран работал быстрее. Весь текст можно посмотреть, сохранив журнал. ..."),
+        LanguageOption::Japanese => format!("... 画面表示の負荷を抑えるため、以前のログ {count}行を省略しました。ログを保存すると全文を確認できます。 ..."),
+        LanguageOption::TraditionalChinese => format!("... 為維持畫面顯示效能，已省略先前的 {count} 行日誌。儲存日誌後即可查看完整內容。 ..."),
         LanguageOption::Vietnamese => format!("... {count} dòng nhật ký trước đã được ẩn để tối ưu hiệu năng hiển thị. Có thể xem toàn bộ bằng cách lưu nhật ký. ..."),
         LanguageOption::Greek => format!("... {count} προηγούμενες γραμμές καταγραφής παραλείφθηκαν για καλύτερη απόδοση εμφάνισης. Μπορείτε να δείτε το πλήρες περιεχόμενο αποθηκεύοντας το αρχείο καταγραφής. ..."),
         LanguageOption::Hindi => format!("... पिछली {count} लॉग पंक्तियाँ स्क्रीन रेंडरिंग प्रदर्शन के लिए छोड़ी गईं। पूरा विवरण लॉग सहेजकर देखा जा सकता है। ..."),
-        LanguageOption::Georgian => format!("... წინა ლოგის {count} ხაზი ეკრანის სწრაფი ჩვენებისთვის გამოტოვებულია. სრული შინაარსი შეგიძლიათ ნახოთ ლოგის შენახვით. ..."),
+        LanguageOption::Georgian => format!("... ეკრანზე სწრაფი ჩვენებისთვის ჟურნალის წინა {count} ხაზი გამოტოვებულია. სრული შინაარსის სანახავად შეინახეთ ჟურნალი. ..."),
         LanguageOption::Dutch => format!("... {count} vorige logregels zijn overgeslagen voor betere schermprestaties. De volledige inhoud is beschikbaar door het logboek op te slaan. ..."),
-        LanguageOption::Arabic => format!("... تم إخفاء {count} سطرًا سابقًا من السجل لتحسين أداء العرض. يمكن عرض المحتوى الكامل بحفظ السجل. ..."),
+        LanguageOption::Arabic => format!("... لتحسين أداء العرض، تم إخفاء أسطر سابقة من السجل (عددها: {count}). يمكنك الاطلاع على المحتوى الكامل بحفظ السجل. ..."),
         LanguageOption::Spanish => format!("... Se omitieron {count} líneas de registro anteriores para mejorar el rendimiento de renderizado. Puede ver el contenido completo guardando el registro. ..."),
-    }
-}
-
-fn lpm_translate_exact_stage8(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    Some(match key {
-        "저장된 언어 설정" => lpm_lang_text(lang, "Saved language setting", "Сохранённая настройка языка", "保存された言語設定", "已儲存的語言設定", "Cài đặt ngôn ngữ đã lưu", "Αποθηκευμένη ρύθμιση γλώσσας", "सहेजी गई भाषा सेटिंग", "შენახული ენის პარამეტრი", "Opgeslagen taalinstelling", "إعداد اللغة المحفوظ", "Configuración de idioma guardada"),
-        "Windows OS 언어" => lpm_lang_text(lang, "Windows OS language", "Язык Windows", "Windows OSの言語", "Windows OS 語言", "Ngôn ngữ Windows", "Γλώσσα Windows", "Windows OS भाषा", "Windows OS-ის ენა", "Windows-taal", "لغة Windows", "Idioma de Windows"),
-        "기본값 English" => lpm_lang_text(lang, "Default English", "Английский по умолчанию", "既定値 English", "預設 English", "Mặc định English", "Προεπιλογή English", "डिफ़ॉल्ट English", "ნაგულისხმევი English", "Standaard English", "English افتراضي", "English predeterminado"),
-        "한국어 (ko)" => lpm_lang_text(
-            lang,
-            "Korean (ko)",
-            "Корейский (ko)",
-            "韓国語 (ko)",
-            "韓文 (ko)",
-            "Tiếng Hàn (ko)",
-            "Κορεατικά (ko)",
-            "कोरियाई (ko)",
-            "კორეული (ko)",
-            "Koreaans (ko)",
-            "الكورية (ko)",
-            "Coreano (ko)",
-        ),
-        _ => return None,
-    })
-}
-
-fn lpm_translate_stage8_phrasewise(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !content.chars().any(|c| ('가'..='힣').contains(&c)) {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage8_phrase_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage8_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("[설정]", "[Settings]"),
-            ("[경고]", "[Warning]"),
-            ("[추가 옵션]", "[Additional Options]"),
-            ("[ROM 옵션]", "[ROM Options]"),
-            ("[프로그램]", "[Program]"),
-            ("[완료]", "[Done]"),
-            ("초기 언어 설정", "initial language setting"),
-            ("언어 설정 파일 경로", "language setting file path"),
-            ("언어 설정 파일에 저장했습니다", "saved to the language setting file"),
-            ("기준", "source"),
-            ("이미 최신 릴리즈 확인이 진행 중입니다.", "A latest release check is already in progress."),
-            ("최신 LPMBox 릴리즈를 확인합니다.", "Checking the latest LPMBox release."),
-            ("새 LPMBox 버전을 찾았습니다", "New LPMBox version found"),
-            ("릴리즈 ZIP 파일", "Release ZIP file"),
-            ("대시보드에 업데이트 안내 창을 표시합니다", "Showing the update notice on the dashboard"),
-            ("수동 확인을 위해 GitHub Releases 페이지를 엽니다.", "Opening the GitHub Releases page for manual checking."),
-            ("GitHub Releases 페이지 열기 실패", "Failed to open the GitHub Releases page"),
-            ("이번 업데이트 안내를 다음에 다시 확인합니다.", "This update notice will be checked again later."),
-            ("펌웨어 다운로드 링크 열기 실패", "Failed to open the firmware download link"),
-            ("개발자 유튜브 링크 열기 실패", "Failed to open the developer YouTube link"),
-            ("후원하기 링크 열기 실패", "Failed to open the sponsorship link"),
-            ("피드백 링크 열기 실패", "Failed to open the feedback link"),
-            ("1번 옵션을 시작합니다", "Starting option 1"),
-            ("2번 옵션을 시작합니다", "Starting option 2"),
-            ("3번 옵션을 시작합니다", "Starting option 3"),
-            ("PRC/ROW 펌웨어 설치", "PRC/ROW firmware installation"),
-            ("ROW(글로벌) 펌웨어 업데이트", "ROW global firmware update"),
-            ("펌웨어 업데이트", "firmware update"),
-            ("펌웨어 설치", "firmware installation"),
-            ("[데이터 초기화]", "[factory reset]"),
-            ("[데이터 유지]", "[keep data]"),
-            ("MTK 드라이버 설치를 시작합니다.", "Starting MTK driver installation."),
-            ("MTK 드라이버 설치 파일 준비를 시작합니다.", "Preparing the MTK driver installer."),
-            ("MTK 드라이버 설치 파일 준비가 완료되었습니다.", "MTK driver installer preparation is complete."),
-            ("기기가 연결 되어있지 않거나, ADB가 감지되지 않습니다.", "The device is not connected or ADB was not detected."),
-            ("케이블을 PC 후면", "Connect the cable to the rear USB port of the PC"),
-            ("꽂아주세요", "and try again"),
-            ("올바른 데이터 케이블을 사용해주세요", "Use a proper data cable"),
-            ("QnA 참고", "see Q&A"),
-            ("연결한 기기(", "Connected device ("),
-            (")는 LPMBOX를 사용할 수 없습니다.", ") cannot use LPMBOX."),
-            (")와 선택한 image 폴더(", ") and selected image folder ("),
-            (")는 호환되지 않습니다.", ") are not compatible."),
-            ("올바른 image 폴더 재선택", "Reselect the correct image folder"),
-            ("다른 버전 파일로 재시도", "Retry with a different version file"),
-            ("펌웨어 검사 실패", "Firmware check failed"),
-            ("펌웨어 검사 결과", "Firmware check result"),
-            ("펌웨어 검사 완료", "Firmware check completed"),
-            ("유효성 검사", "Validation check"),
-            ("차단 버전 목록", "blocked version list"),
-            ("ROM 타입", "ROM type"),
-            ("필수 partition 검사", "required partition check"),
-            ("필수 partition 상세", "required partition details"),
-            ("미리보기", "preview"),
-            ("ROOT 경로에 SPFlashToolV6 준비 완료", "SPFlashToolV6 is ready in the ROOT path"),
-            ("파일이 생성되지 않았거나 크기가 0입니다", "the file was not created or its size is 0"),
-            ("태블릿 재부팅 중", "rebooting tablet"),
-            ("[1단계]", "[Step 1]"),
-            ("[2단계]", "[Step 2]"),
-            ("[3단계]", "[Step 3]"),
-            ("[4단계]", "[Step 4]"),
-            ("[5단계]", "[Step 5]"),
-            ("[6단계]", "[Step 6]"),
-            ("[7단계]", "[Step 7]"),
-            ("[8단계]", "[Step 8]"),
-            ("image 폴더 검사 및 플래싱 준비", "image folder check and flashing preparation"),
-            ("image 폴더 기본 검사 및 image 파일 모델/플랫폼 확인", "basic image folder check and image file model/platform verification"),
-            ("image 폴더 기본 검사", "basic image folder check"),
-            ("image 폴더 검사 실패", "image folder check failed"),
-            ("Flash Plan 준비 및 작업용 scatter/xml 생성", "Flash Plan preparation and work scatter/xml generation"),
-            ("current slot A 설정", "set current slot A"),
-            ("MediaTek PreLoader 포트 감지", "MediaTek PreLoader port detection"),
-            ("ROM 설치", "ROM installation"),
-            ("기기 복구 준비", "device recovery preparation"),
-            ("기기 복구 준비 실패", "device recovery preparation failed"),
-            ("옵션 선택 페이지와 국가 코드 변경 없이 진행합니다.", "Continuing without the options page or country code change."),
-            ("데이터 유지/초기화 정책", "data keep/reset policy"),
-            ("작업이 완료되었습니다", "task completed"),
-            ("국가 코드 재설정 실패", "country code reset failed"),
-            ("국가 코드 재설정용 재부팅 및 MediaTek PreLoader 포트 감지", "reboot and MediaTek PreLoader port detection for country code reset"),
-            ("proinfo 백업 및 선택한 국가 코드로 수정", "back up proinfo and patch it with the selected country code"),
-            ("proinfo 전용 Flash Plan 준비 및 작업용 scatter/xml 생성", "prepare a proinfo-only Flash Plan and work scatter/xml"),
-            ("수정한 proinfo 플래싱용 재부팅", "reboot for flashing the modified proinfo"),
-            ("SPFlashToolV6 proinfo 파티션만 플래싱", "flash only the proinfo partition with SPFlashToolV6"),
-            ("SPFlashToolV6 국가 코드 재설정 실패", "SPFlashToolV6 country code reset failed"),
-            ("Flash Plan 준비 전", "before Flash Plan preparation"),
-            ("spft_log 폴더를 제거했습니다", "removed the spft_log folder"),
-            ("국가 코드 변경을 위해 proinfo 파티션을 백업합니다.", "Backing up the proinfo partition for the country code change."),
-            ("30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다", "could not find the MediaTek PreLoader USB VCOM port within 30 seconds"),
-            ("감지 문자열", "detected string"),
-            ("백업 파일 저장 실패", "failed to save the backup file"),
-            ("사용자가 선택한 국가 코드", "user-selected country code"),
-            ("proinfo에 국가 코드를 변경합니다.", "Changing the country code in proinfo."),
-            ("국가 코드 변경 실패", "country code change failed"),
-            ("국가 코드 변경 완료", "country code change completed"),
-            ("수정한 proinfo 파일을 image 폴더로 이동하지 못했습니다", "failed to move the modified proinfo file to the image folder"),
-            ("proinfo 파일에 국가 코드가 설정 되었는지 확인합니다.", "Checking whether the country code was written to the proinfo file."),
-            ("국가 코드 재수정 실패", "country code re-patch failed"),
-            ("국가 코드가 설정되지 않았습니다", "country code was not written"),
-            ("국가 코드 확인 완료", "country code verification completed"),
-            ("올바르지 않은 국가 코드입니다", "Invalid country code"),
-            ("국가 코드 토큰을 찾지 못했습니다", "country code token was not found"),
-            ("기기에", "On the device,"),
-            ("시도해주세요", "try this option"),
-            ("지원하지 않습니다", "is not supported"),
-            ("proinfo 파티션 추출 중", "extracting the proinfo partition"),
-            ("patch 변경 수", "patch change count"),
-            ("작업 scatter XML 재파싱", "work scatter XML reparse"),
-            ("데이터 유지 여부", "keep data"),
-            ("변경", "changes"),
-            ("오류", "errors"),
-            ("경고", "warnings"),
-            ("성공", "success"),
-            ("실패", "failed"),
-            ("확인 불가", "cannot verify"),
-            ("완료", "complete"),
-            ("포트가 감지되면", "When the port is detected,"),
-            ("바로 실행합니다", "runs immediately"),
-            ("주의: 이 작업은 실제 SPFlashToolV6 download를 실행합니다.", "Caution: this task runs the actual SPFlashToolV6 download."),
-            ("도구 폴더", "tool folder"),
-            ("저장하는 중", "saving"),
-        ],
-        Japanese => &[
-            ("[설정]", "[設定]"),
-            ("[경고]", "[警告]"),
-            ("[추가 옵션]", "[追加オプション]"),
-            ("[ROM 옵션]", "[ROMオプション]"),
-            ("[프로그램]", "[プログラム]"),
-            ("[완료]", "[完了]"),
-            ("초기 언어 설정", "初期言語設定"),
-            ("언어 설정 파일 경로", "言語設定ファイルのパス"),
-            ("언어 설정 파일에 저장했습니다", "言語設定ファイルに保存しました"),
-            ("기준", "基準"),
-            ("최신 LPMBox 릴리즈를 확인합니다.", "最新のLPMBoxリリースを確認します。"),
-            ("새 LPMBox 버전을 찾았습니다", "新しいLPMBoxバージョンを検出しました"),
-            ("릴리즈 ZIP 파일", "リリースZIPファイル"),
-            ("GitHub Releases 페이지 열기 실패", "GitHub Releasesページを開けませんでした"),
-            ("1번 옵션을 시작합니다", "1番オプションを開始します"),
-            ("2번 옵션을 시작합니다", "2番オプションを開始します"),
-            ("3번 옵션을 시작합니다", "3番オプションを開始します"),
-            ("PRC/ROW 펌웨어 설치", "PRC/ROWファームウェアインストール"),
-            ("ROW(글로벌) 펌웨어 업데이트", "ROWグローバルファームウェア更新"),
-            ("[데이터 초기화]", "[データ初期化]"),
-            ("[데이터 유지]", "[データ保持]"),
-            ("MTK 드라이버 설치를 시작합니다.", "MTKドライバーのインストールを開始します。"),
-            ("펌웨어 검사 실패", "ファームウェア検査失敗"),
-            ("유효성 검사", "有効性検査"),
-            ("[1단계]", "[ステップ1]"),
-            ("[2단계]", "[ステップ2]"),
-            ("[3단계]", "[ステップ3]"),
-            ("[4단계]", "[ステップ4]"),
-            ("[5단계]", "[ステップ5]"),
-            ("[6단계]", "[ステップ6]"),
-            ("[7단계]", "[ステップ7]"),
-            ("[8단계]", "[ステップ8]"),
-            ("작업이 완료되었습니다", "作業が完了しました"),
-            ("국가 코드 재설정 실패", "国コードリセット失敗"),
-            ("올바르지 않은 국가 코드입니다", "無効な国コードです"),
-            ("성공", "成功"),
-            ("실패", "失敗"),
-            ("오류", "エラー"),
-            ("경고", "警告"),
-            ("확인 불가", "確認不可"),
-            ("완료", "完了"),
-        ],
-        TraditionalChinese => &[
-            ("[설정]", "[設定]"),
-            ("[경고]", "[警告]"),
-            ("[추가 옵션]", "[其他選項]"),
-            ("[ROM 옵션]", "[ROM 選項]"),
-            ("[프로그램]", "[程式]"),
-            ("[완료]", "[完成]"),
-            ("초기 언어 설정", "初始語言設定"),
-            ("언어 설정 파일 경로", "語言設定檔路徑"),
-            ("언어 설정 파일에 저장했습니다", "已儲存到語言設定檔"),
-            ("기준", "依據"),
-            ("최신 LPMBox 릴리즈를 확인합니다.", "正在檢查最新 LPMBox 版本。"),
-            ("새 LPMBox 버전을 찾았습니다", "已找到新的 LPMBox 版本"),
-            ("릴리즈 ZIP 파일", "Release ZIP 檔案"),
-            ("GitHub Releases 페이지 열기 실패", "無法開啟 GitHub Releases 頁面"),
-            ("1번 옵션을 시작합니다", "開始選項 1"),
-            ("2번 옵션을 시작합니다", "開始選項 2"),
-            ("3번 옵션을 시작합니다", "開始選項 3"),
-            ("PRC/ROW 펌웨어 설치", "PRC/ROW 韌體安裝"),
-            ("ROW(글로벌) 펌웨어 업데이트", "ROW 全球版韌體更新"),
-            ("[데이터 초기화]", "[清除資料]"),
-            ("[데이터 유지]", "[保留資料]"),
-            ("MTK 드라이버 설치를 시작합니다.", "開始安裝 MTK 驅動程式。"),
-            ("펌웨어 검사 실패", "韌體檢查失敗"),
-            ("유효성 검사", "有效性檢查"),
-            ("[1단계]", "[步驟 1]"),
-            ("[2단계]", "[步驟 2]"),
-            ("[3단계]", "[步驟 3]"),
-            ("[4단계]", "[步驟 4]"),
-            ("[5단계]", "[步驟 5]"),
-            ("[6단계]", "[步驟 6]"),
-            ("[7단계]", "[步驟 7]"),
-            ("[8단계]", "[步驟 8]"),
-            ("작업이 완료되었습니다", "工作已完成"),
-            ("국가 코드 재설정 실패", "國家代碼重設失敗"),
-            ("올바르지 않은 국가 코드입니다", "國家代碼無效"),
-            ("성공", "成功"),
-            ("실패", "失敗"),
-            ("오류", "錯誤"),
-            ("경고", "警告"),
-            ("확인 불가", "無法確認"),
-            ("완료", "完成"),
-        ],
-        Spanish => &[
-            ("[설정]", "[Configuración]"),
-            ("[경고]", "[Advertencia]"),
-            ("[추가 옵션]", "[Opciones adicionales]"),
-            ("[ROM 옵션]", "[Opciones de ROM]"),
-            ("[프로그램]", "[Programa]"),
-            ("[완료]", "[Completado]"),
-            ("초기 언어 설정", "idioma inicial"),
-            ("언어 설정 파일 경로", "ruta del archivo de idioma"),
-            ("언어 설정 파일에 저장했습니다", "guardado en el archivo de idioma"),
-            ("기준", "origen"),
-            ("최신 LPMBox 릴리즈를 확인합니다.", "Comprobando la última versión de LPMBox."),
-            ("새 LPMBox 버전을 찾았습니다", "Se encontró una nueva versión de LPMBox"),
-            ("릴리즈 ZIP 파일", "archivo ZIP de la versión"),
-            ("GitHub Releases 페이지 열기 실패", "No se pudo abrir la página de GitHub Releases"),
-            ("1번 옵션을 시작합니다", "Iniciando la opción 1"),
-            ("2번 옵션을 시작합니다", "Iniciando la opción 2"),
-            ("3번 옵션을 시작합니다", "Iniciando la opción 3"),
-            ("PRC/ROW 펌웨어 설치", "instalación de firmware PRC/ROW"),
-            ("ROW(글로벌) 펌웨어 업데이트", "actualización de firmware ROW global"),
-            ("[데이터 초기화]", "[restablecer datos]"),
-            ("[데이터 유지]", "[conservar datos]"),
-            ("MTK 드라이버 설치를 시작합니다.", "Iniciando la instalación del controlador MTK."),
-            ("펌웨어 검사 실패", "fallo en la comprobación del firmware"),
-            ("유효성 검사", "validación"),
-            ("[1단계]", "[Paso 1]"),
-            ("[2단계]", "[Paso 2]"),
-            ("[3단계]", "[Paso 3]"),
-            ("[4단계]", "[Paso 4]"),
-            ("[5단계]", "[Paso 5]"),
-            ("[6단계]", "[Paso 6]"),
-            ("[7단계]", "[Paso 7]"),
-            ("[8단계]", "[Paso 8]"),
-            ("작업이 완료되었습니다", "tarea completada"),
-            ("국가 코드 재설정 실패", "falló el restablecimiento del código de país"),
-            ("올바르지 않은 국가 코드입니다", "el código de país no es válido"),
-            ("성공", "correcto"),
-            ("실패", "falló"),
-            ("오류", "error"),
-            ("경고", "advertencia"),
-            ("확인 불가", "no se puede verificar"),
-            ("완료", "completado"),
-        ],
-        Russian => &[
-            ("[설정]", "[Настройки]"), ("[경고]", "[Предупреждение]"), ("[추가 옵션]", "[Дополнительные параметры]"), ("[ROM 옵션]", "[Параметры ROM]"), ("[프로그램]", "[Программа]"), ("[완료]", "[Готово]"),
-            ("초기 언어 설정", "начальный язык"), ("언어 설정 파일 경로", "путь к файлу языка"), ("기준", "источник"), ("최신 LPMBox 릴리즈를 확인합니다.", "Проверка последнего релиза LPMBox."), ("새 LPMBox 버전을 찾았습니다", "Найдена новая версия LPMBox"), ("릴리즈 ZIP 파일", "ZIP-файл релиза"),
-            ("1번 옵션을 시작합니다", "Запуск варианта 1"), ("2번 옵션을 시작합니다", "Запуск варианта 2"), ("3번 옵션을 시작합니다", "Запуск варианта 3"), ("[데이터 초기화]", "[сброс данных]"), ("[데이터 유지]", "[сохранить данные]"),
-            ("[1단계]", "[Шаг 1]"), ("[2단계]", "[Шаг 2]"), ("[3단계]", "[Шаг 3]"), ("[4단계]", "[Шаг 4]"), ("[5단계]", "[Шаг 5]"), ("[6단계]", "[Шаг 6]"), ("[7단계]", "[Шаг 7]"), ("[8단계]", "[Шаг 8]"),
-            ("성공", "успех"), ("실패", "ошибка"), ("오류", "ошибка"), ("경고", "предупреждение"), ("확인 불가", "невозможно проверить"), ("완료", "готово"),
-        ],
-        Vietnamese => &[
-            ("[설정]", "[Cài đặt]"), ("[경고]", "[Cảnh báo]"), ("[추가 옵션]", "[Tùy chọn bổ sung]"), ("[ROM 옵션]", "[Tùy chọn ROM]"), ("[프로그램]", "[Chương trình]"), ("[완료]", "[Hoàn tất]"),
-            ("초기 언어 설정", "ngôn ngữ ban đầu"), ("언어 설정 파일 경로", "đường dẫn tệp ngôn ngữ"), ("기준", "nguồn"), ("최신 LPMBox 릴리즈를 확인합니다.", "Đang kiểm tra bản phát hành LPMBox mới nhất."), ("새 LPMBox 버전을 찾았습니다", "Đã tìm thấy phiên bản LPMBox mới"),
-            ("1번 옵션을 시작합니다", "Bắt đầu tùy chọn 1"), ("2번 옵션을 시작합니다", "Bắt đầu tùy chọn 2"), ("3번 옵션을 시작합니다", "Bắt đầu tùy chọn 3"), ("[데이터 초기화]", "[xóa dữ liệu]"), ("[데이터 유지]", "[giữ dữ liệu]"),
-            ("[1단계]", "[Bước 1]"), ("[2단계]", "[Bước 2]"), ("[3단계]", "[Bước 3]"), ("[4단계]", "[Bước 4]"), ("[5단계]", "[Bước 5]"), ("[6단계]", "[Bước 6]"), ("[7단계]", "[Bước 7]"), ("[8단계]", "[Bước 8]"),
-            ("성공", "thành công"), ("실패", "thất bại"), ("오류", "lỗi"), ("경고", "cảnh báo"), ("확인 불가", "không thể xác minh"), ("완료", "hoàn tất"),
-        ],
-        Greek => &[("[설정]", "[Ρυθμίσεις]"), ("[경고]", "[Προειδοποίηση]"), ("[추가 옵션]", "[Πρόσθετες επιλογές]"), ("[ROM 옵션]", "[Επιλογές ROM]"), ("[프로그램]", "[Πρόγραμμα]"), ("[완료]", "[Ολοκληρώθηκε]"), ("초기 언어 설정", "αρχική γλώσσα"), ("기준", "πηγή"), ("[1단계]", "[Βήμα 1]"), ("[2단계]", "[Βήμα 2]"), ("[3단계]", "[Βήμα 3]"), ("성공", "επιτυχία"), ("실패", "αποτυχία"), ("오류", "σφάλμα"), ("경고", "προειδοποίηση"), ("완료", "ολοκληρώθηκε")],
-        Hindi => &[("[설정]", "[सेटिंग्स]"), ("[경고]", "[चेतावनी]"), ("[추가 옵션]", "[अतिरिक्त विकल्प]"), ("[ROM 옵션]", "[ROM विकल्प]"), ("[프로그램]", "[प्रोग्राम]"), ("[완료]", "[पूरा]"), ("초기 언어 설정", "प्रारंभिक भाषा"), ("기준", "स्रोत"), ("[1단계]", "[चरण 1]"), ("[2단계]", "[चरण 2]"), ("[3단계]", "[चरण 3]"), ("성공", "सफल"), ("실패", "विफल"), ("오류", "त्रुटि"), ("경고", "चेतावनी"), ("완료", "पूरा")],
-        Georgian => &[("[설정]", "[პარამეტრები]"), ("[경고]", "[გაფრთხილება]"), ("[추가 옵션]", "[დამატებითი პარამეტრები]"), ("[ROM 옵션]", "[ROM პარამეტრები]"), ("[프로그램]", "[პროგრამა]"), ("[완료]", "[დასრულდა]"), ("초기 언어 설정", "საწყისი ენა"), ("기준", "წყარო"), ("[1단계]", "[ნაბიჯი 1]"), ("[2단계]", "[ნაბიჯი 2]"), ("[3단계]", "[ნაბიჯი 3]"), ("성공", "წარმატება"), ("실패", "ვერ მოხერხდა"), ("오류", "შეცდომა"), ("경고", "გაფრთხილება"), ("완료", "დასრულდა")],
-        Dutch => &[("[설정]", "[Instellingen]"), ("[경고]", "[Waarschuwing]"), ("[추가 옵션]", "[Extra opties]"), ("[ROM 옵션]", "[ROM-opties]"), ("[프로그램]", "[Programma]"), ("[완료]", "[Voltooid]"), ("초기 언어 설정", "begintaal"), ("기준", "bron"), ("[1단계]", "[Stap 1]"), ("[2단계]", "[Stap 2]"), ("[3단계]", "[Stap 3]"), ("성공", "geslaagd"), ("실패", "mislukt"), ("오류", "fout"), ("경고", "waarschuwing"), ("완료", "voltooid")],
-        Arabic => &[("[설정]", "[الإعدادات]"), ("[경고]", "[تحذير]"), ("[추가 옵션]", "[خيارات إضافية]"), ("[ROM 옵션]", "[خيارات ROM]"), ("[프로그램]", "[البرنامج]"), ("[완료]", "[تم]"), ("초기 언어 설정", "اللغة الأولية"), ("기준", "المصدر"), ("[1단계]", "[الخطوة 1]"), ("[2단계]", "[الخطوة 2]"), ("[3단계]", "[الخطوة 3]"), ("성공", "نجاح"), ("실패", "فشل"), ("오류", "خطأ"), ("경고", "تحذير"), ("완료", "تم")],
-        Korean => &[],
-    }
-}
-
-fn lpm_translate_exact_stage7(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    Some(match key {
-        "로그가 없습니다." => lpm_lang_text(lang, "No logs.", "Журналы отсутствуют.", "ログがありません。", "沒有日誌。", "Không có nhật ký.", "Δεν υπάρχουν αρχεία καταγραφής.", "कोई लॉग नहीं है।", "ლოგები არ არის.", "Geen logs.", "لا توجد سجلات.", "No hay registros."),
-        _ => return None,
-    })
-}
-
-fn lpm_translate_stage7_phrasewise(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !content.chars().any(|c| ('가'..='힣').contains(&c)) {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage7_phrase_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage7_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("[국가 코드 재설정]", "[Country Code Reset]"),
-            ("국가 코드 재설정 작업을 시작합니다", "Starting the country code reset task"),
-            ("국가 코드 재설정", "Country code reset"),
-            ("국가 코드를 선택했습니다", "Selected country code"),
-            ("선택한 국가 코드", "Selected country code"),
-            ("감지된 국가 코드", "Detected country code"),
-            ("국가 코드", "Country code"),
-            ("재설정", "reset"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " lines were omitted for screen rendering performance. You can check the full contents by saving the log."),
-            ("이전 로그", "previous log lines"),
-        ],
-        Russian => &[
-            ("[국가 코드 재설정]", "[Сброс кода страны]"),
-            ("국가 코드 재설정 작업을 시작합니다", "Запуск сброса кода страны"),
-            ("국가 코드 재설정", "Сброс кода страны"),
-            ("국가 코드를 선택했습니다", "Выбран код страны"),
-            ("선택한 국가 코드", "Выбранный код страны"),
-            ("감지된 국가 코드", "Обнаруженный код страны"),
-            ("국가 코드", "Код страны"),
-            ("재설정", "сброс"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " строк пропущено для производительности отображения. Полный текст можно проверить, сохранив журнал."),
-            ("이전 로그", "предыдущие строки журнала"),
-        ],
-        Japanese => &[
-            ("[국가 코드 재설정]", "[国コードリセット]"),
-            ("국가 코드 재설정 작업을 시작합니다", "国コードリセット作業を開始します"),
-            ("국가 코드 재설정", "国コードリセット"),
-            ("국가 코드를 선택했습니다", "国コードを選択しました"),
-            ("선택한 국가 코드", "選択した国コード"),
-            ("감지된 국가 코드", "検出された国コード"),
-            ("국가 코드", "国コード"),
-            ("재설정", "リセット"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", "件の以前のログは表示性能のため省略されました。全文はログ保存で確認できます。"),
-            ("이전 로그", "以前のログ"),
-        ],
-        TraditionalChinese => &[
-            ("[국가 코드 재설정]", "[重設國家代碼]"),
-            ("국가 코드 재설정 작업을 시작합니다", "開始重設國家代碼工作"),
-            ("국가 코드 재설정", "重設國家代碼"),
-            ("국가 코드를 선택했습니다", "已選擇國家代碼"),
-            ("선택한 국가 코드", "已選擇的國家代碼"),
-            ("감지된 국가 코드", "偵測到的國家代碼"),
-            ("국가 코드", "國家代碼"),
-            ("재설정", "重設"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", "筆已為了畫面渲染效能而省略。完整內容可透過儲存日誌確認。"),
-            ("이전 로그", "先前日誌"),
-        ],
-        Vietnamese => &[
-            ("[국가 코드 재설정]", "[Đặt lại mã quốc gia]"),
-            ("국가 코드 재설정 작업을 시작합니다", "Bắt đầu tác vụ đặt lại mã quốc gia"),
-            ("국가 코드 재설정", "Đặt lại mã quốc gia"),
-            ("국가 코드를 선택했습니다", "Đã chọn mã quốc gia"),
-            ("선택한 국가 코드", "Mã quốc gia đã chọn"),
-            ("감지된 국가 코드", "Mã quốc gia đã phát hiện"),
-            ("국가 코드", "Mã quốc gia"),
-            ("재설정", "đặt lại"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " dòng đã được ẩn để tối ưu hiệu năng hiển thị. Có thể xem toàn bộ bằng cách lưu nhật ký."),
-            ("이전 로그", "dòng nhật ký trước"),
-        ],
-        Greek => &[
-            ("[국가 코드 재설정]", "[Επαναφορά κωδικού χώρας]"),
-            ("국가 코드 재설정 작업을 시작합니다", "Εκκίνηση εργασίας επαναφοράς κωδικού χώρας"),
-            ("국가 코드 재설정", "Επαναφορά κωδικού χώρας"),
-            ("국가 코드를 선택했습니다", "Επιλέχθηκε κωδικός χώρας"),
-            ("선택한 국가 코드", "Επιλεγμένος κωδικός χώρας"),
-            ("감지된 국가 코드", "Εντοπισμένος κωδικός χώρας"),
-            ("국가 코드", "Κωδικός χώρας"),
-            ("재설정", "επαναφορά"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " γραμμές παραλείφθηκαν για καλύτερη απόδοση εμφάνισης. Μπορείτε να δείτε το πλήρες περιεχόμενο αποθηκεύοντας το αρχείο καταγραφής."),
-            ("이전 로그", "προηγούμενες γραμμές καταγραφής"),
-        ],
-        Hindi => &[
-            ("[국가 코드 재설정]", "[देश कोड रीसेट]"),
-            ("국가 코드 재설정 작업을 시작합니다", "देश कोड रीसेट कार्य शुरू हो रहा है"),
-            ("국가 코드 재설정", "देश कोड रीसेट"),
-            ("국가 코드를 선택했습니다", "देश कोड चुना गया"),
-            ("선택한 국가 코드", "चुना गया देश कोड"),
-            ("감지된 국가 코드", "पहचाना गया देश कोड"),
-            ("국가 코드", "देश कोड"),
-            ("재설정", "रीसेट"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " पंक्तियाँ स्क्रीन रेंडरिंग प्रदर्शन के लिए छोड़ी गईं। पूरा 내용 लॉग सहेजकर देखा जा सकता है."),
-            ("이전 로그", "पिछली लॉग पंक्तियाँ"),
-        ],
-        Georgian => &[
-            ("[국가 코드 재설정]", "[ქვეყნის კოდის გადაყენება]"),
-            ("국가 코드 재설정 작업을 시작합니다", "იწყება ქვეყნის კოდის გადაყენება"),
-            ("국가 코드 재설정", "ქვეყნის კოდის გადაყენება"),
-            ("국가 코드를 선택했습니다", "ქვეყნის კოდი არჩეულია"),
-            ("선택한 국가 코드", "არჩეული ქვეყნის კოდი"),
-            ("감지된 국가 코드", "აღმოჩენილი ქვეყნის კოდი"),
-            ("국가 코드", "ქვეყნის კოდი"),
-            ("재설정", "გადაყენება"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " ხაზი გამოტოვებულია ეკრანის სწრაფი ჩვენებისთვის. სრული შინაარსი შეგიძლიათ ნახოთ ლოგის შენახვით."),
-            ("이전 로그", "წინა ლოგის ხაზები"),
-        ],
-        Dutch => &[
-            ("[국가 코드 재설정]", "[Landcode resetten]"),
-            ("국가 코드 재설정 작업을 시작합니다", "Taak voor landcode resetten wordt gestart"),
-            ("국가 코드 재설정", "Landcode resetten"),
-            ("국가 코드를 선택했습니다", "Landcode geselecteerd"),
-            ("선택한 국가 코드", "Geselecteerde landcode"),
-            ("감지된 국가 코드", "Gedetecteerde landcode"),
-            ("국가 코드", "Landcode"),
-            ("재설정", "resetten"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " regels zijn overgeslagen voor betere schermprestaties. De volledige inhoud is beschikbaar door het logboek op te slaan."),
-            ("이전 로그", "vorige logregels"),
-        ],
-        Arabic => &[
-            ("[국가 코드 재설정]", "[إعادة ضبط رمز البلد]"),
-            ("국가 코드 재설정 작업을 시작합니다", "بدء مهمة إعادة ضبط رمز البلد"),
-            ("국가 코드 재설정", "إعادة ضبط رمز البلد"),
-            ("국가 코드를 선택했습니다", "تم اختيار رمز البلد"),
-            ("선택한 국가 코드", "رمز البلد المختار"),
-            ("감지된 국가 코드", "رمز البلد المكتشف"),
-            ("국가 코드", "رمز البلد"),
-            ("재설정", "إعادة ضبط"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " سطرًا تم إخفاؤها لتحسين أداء عرض الشاشة. يمكن عرض المحتوى الكامل بحفظ السجل."),
-            ("이전 로그", "أسطر السجل السابقة"),
-        ],
-        Spanish => &[
-            ("[국가 코드 재설정]", "[Restablecer código de país]"),
-            ("국가 코드 재설정 작업을 시작합니다", "Iniciando tarea de restablecimiento del código de país"),
-            ("국가 코드 재설정", "Restablecer código de país"),
-            ("국가 코드를 선택했습니다", "Código de país seleccionado"),
-            ("선택한 국가 코드", "Código de país seleccionado"),
-            ("감지된 국가 코드", "Código de país detectado"),
-            ("국가 코드", "Código de país"),
-            ("재설정", "restablecer"),
-            ("개는 화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", " líneas se omitieron para mejorar el rendimiento de renderizado. Puede ver el contenido completo guardando el registro."),
-            ("이전 로그", "líneas de registro anteriores"),
-        ],
-        Korean => &[],
-    }
-}
-
-fn lpm_lang_text(
-    lang: LanguageOption,
-    en: &'static str,
-    ru: &'static str,
-    ja: &'static str,
-    zh: &'static str,
-    vi: &'static str,
-    el: &'static str,
-    hi: &'static str,
-    ka: &'static str,
-    nl: &'static str,
-    ar: &'static str,
-    es: &'static str,
-) -> &'static str {
-    match lang {
-        LanguageOption::English => en,
-        LanguageOption::Russian => ru,
-        LanguageOption::Japanese => ja,
-        LanguageOption::TraditionalChinese => zh,
-        LanguageOption::Vietnamese => vi,
-        LanguageOption::Greek => el,
-        LanguageOption::Hindi => hi,
-        LanguageOption::Georgian => ka,
-        LanguageOption::Dutch => nl,
-        LanguageOption::Arabic => ar,
-        LanguageOption::Spanish => es,
-        LanguageOption::Korean => en,
-    }
-}
-
-fn lpm_rom_routine_ui_text(lang: LanguageOption, key: &'static str) -> &'static str {
-    if lang.is_korean() {
-        return key;
-    }
-
-    match key {
-        "PRC ↔ ROW 설치" => lpm_lang_text(lang, "PRC ↔ ROW Install", "Установка PRC ↔ ROW", "PRC ↔ ROWインストール", "PRC ↔ ROW 安裝", "Cài đặt PRC ↔ ROW", "Εγκατάσταση PRC ↔ ROW", "PRC ↔ ROW इंस्टॉल", "PRC ↔ ROW ინსტალაცია", "PRC ↔ ROW installeren", "PRC ↔ ROW تثبيت", "Instalar PRC ↔ ROW"),
-        "ROW(글로벌롬) 업데이트" => lpm_lang_text(lang, "ROW Update", "Обновление ROW", "ROWアップデート", "ROW 更新", "Cập nhật ROW", "Ενημέρωση ROW", "ROW अपडेट", "ROW განახლება", "ROW-update", "تحديث ROW", "Actualización ROW"),
-        "기기 복구" => lpm_lang_text(lang, "Device Recovery", "Восстановление устройства", "デバイス復旧", "裝置修復", "Khôi phục thiết bị", "Ανάκτηση συσκευής", "डिवाइस रिकवरी", "მოწყობილობის აღდგენა", "Apparaatherstel", "استرداد الجهاز", "Recuperación"),
-        "기기가 연결되어 있지 않아 실행할 수 없습니다." => lpm_lang_text(lang, "Cannot run because the device is not connected.", "Невозможно выполнить: устройство не подключено.", "デバイスが接続されていないため実行できません。", "裝置未連接，無法執行。", "Không thể chạy vì thiết bị chưa được kết nối.", "Δεν μπορεί να εκτελεστεί επειδή η συσκευή δεν είναι συνδεδεμένη.", "डिवाइस कनेक्ट नहीं है, इसलिए चलाया नहीं जा सकता।", "ვერ შესრულდება, რადგან მოწყობილობა დაკავშირებული არ არის.", "Kan niet uitvoeren omdat het apparaat niet is aangesloten.", "لا يمكن التشغيل لأن الجهاز غير متصل.", "No se puede ejecutar porque el dispositivo no está conectado."),
-        "ROW(글로벌롬) 버전을 업데이트합니다." => lpm_lang_text(lang, "Update the ROW ROM version.", "Обновить версию ROW ROM.", "ROW ROMを更新します。", "更新 ROW ROM 版本。", "Cập nhật phiên bản ROW ROM.", "Ενημέρωση έκδοσης ROW ROM.", "ROW ROM संस्करण अपडेट करें।", "განაახლეთ ROW ROM ვერსია.", "Werk de ROW-ROM bij.", "تحديث إصدار ROW ROM.", "Actualiza la ROM ROW."),
-        "기기가 PRC(중국 내수롬)이므로 불가능 합니다." => lpm_lang_text(lang, "Unavailable because the device is PRC ROM.", "Недоступно, потому что устройство использует PRC ROM.", "端末がPRC ROMのため実行できません。", "裝置為 PRC ROM，無法執行。", "Không khả dụng vì thiết bị đang dùng PRC ROM.", "Δεν είναι διαθέσιμο επειδή η συσκευή χρησιμοποιεί PRC ROM.", "डिवाइस PRC ROM है, इसलिए उपलब्ध नहीं है।", "მიუწვდომელია, რადგან მოწყობილობა PRC ROM-ზეა.", "Niet beschikbaar omdat het apparaat PRC-ROM gebruikt.", "غير متاح لأن الجهاز يستخدم PRC ROM.", "No disponible porque el dispositivo usa ROM PRC."),
-        "image 폴더 유형이 PRC(중국 내수롬)이므로 불가능 합니다." => lpm_lang_text(lang, "Unavailable because the image folder is PRC ROM.", "Недоступно, потому что папка image содержит PRC ROM.", "imageフォルダーがPRC ROMのため実行できません。", "image 資料夾為 PRC ROM，無法執行。", "Không khả dụng vì thư mục image là PRC ROM.", "Δεν είναι διαθέσιμο επειδή ο φάκελος image είναι PRC ROM.", "image फ़ोल्डर PRC ROM है, इसलिए उपलब्ध नहीं है।", "მიუწვდომელია, რადგან image საქაღალდე PRC ROM-ია.", "Niet beschikbaar omdat de image-map PRC-ROM bevat.", "غير متاح لأن مجلد image يحتوي على PRC ROM.", "No disponible porque la carpeta image contiene ROM PRC."),
-        "ROM 타입을 확인할 수 없어 업데이트 실행을 보류합니다." => lpm_lang_text(lang, "Update is on hold because the ROM type cannot be verified.", "Обновление отложено, потому что тип ROM не удалось проверить.", "ROMタイプを確認できないため、更新を保留します。", "無法確認 ROM 類型，因此暫停更新。", "Tạm dừng cập nhật vì không thể xác minh loại ROM.", "Η ενημέρωση έχει τεθεί σε αναμονή επειδή δεν μπορεί να επαληθευτεί ο τύπος ROM.", "ROM प्रकार सत्यापित नहीं हो सका, इसलिए अपडेट रोक दिया गया है।", "განახლება შეჩერებულია, რადგან ROM-ის ტიპი ვერ მოწმდება.", "Update is gepauzeerd omdat het ROM-type niet kan worden gecontroleerd.", "تم تعليق التحديث لأنه لا يمكن التحقق من نوع ROM.", "La actualización está en espera porque no se puede verificar el tipo de ROM."),
-        "기기가 연결되어 있지 않아 설치를 실행할 수 없습니다." => lpm_lang_text(lang, "Cannot install because the device is not connected.", "Невозможно установить: устройство не подключено.", "デバイスが接続されていないためインストールできません。", "裝置未連接，無法安裝。", "Không thể cài đặt vì thiết bị chưa được kết nối.", "Δεν μπορεί να γίνει εγκατάσταση επειδή η συσκευή δεν είναι συνδεδεμένη.", "डिवाइस कनेक्ट नहीं है, इसलिए इंस्टॉल नहीं किया जा सकता।", "ვერ დაინსტალირდება, რადგან მოწყობილობა დაკავშირებული არ არის.", "Kan niet installeren omdat het apparaat niet is aangesloten.", "لا يمكن التثبيت لأن الجهاز غير متصل.", "No se puede instalar porque el dispositivo no está conectado."),
-        "ROW(글로벌롬)기기에 PRC(중국 내수롬)을 설치합니다." => lpm_lang_text(lang, "Install PRC ROM on the ROW device.", "Установить PRC ROM на устройство ROW.", "ROW端末にPRC ROMをインストールします。", "在 ROW 裝置上安裝 PRC ROM。", "Cài PRC ROM trên thiết bị ROW.", "Εγκατάσταση PRC ROM στη συσκευή ROW.", "ROW डिवाइस पर PRC ROM इंस्टॉल करें।", "ROW მოწყობილობაზე PRC ROM-ის დაყენება.", "Installeer PRC-ROM op het ROW-apparaat.", "تثبيت PRC ROM على جهاز ROW.", "Instala PRC ROM en el dispositivo ROW."),
-        "PRC(중국 내수롬)기기에 ROW(글로벌롬)을 설치합니다." => lpm_lang_text(lang, "Install ROW ROM on the PRC device.", "Установить ROW ROM на устройство PRC.", "PRC端末にROW ROMをインストールします。", "在 PRC 裝置上安裝 ROW ROM。", "Cài ROW ROM trên thiết bị PRC.", "Εγκατάσταση ROW ROM στη συσκευή PRC.", "PRC डिवाइस पर ROW ROM इंस्टॉल करें।", "PRC მოწყობილობაზე ROW ROM-ის დაყენება.", "Installeer ROW-ROM op het PRC-apparaat.", "تثبيت ROW ROM على جهاز PRC.", "Instala ROW ROM en el dispositivo PRC."),
-        "ROW(글로벌롬) 업데이트로 진행해 주세요." => lpm_lang_text(lang, "Please use ROW Update.", "Используйте обновление ROW.", "ROWアップデートを選択してください。", "請使用 ROW 更新。", "Hãy dùng cập nhật ROW.", "Χρησιμοποιήστε την ενημέρωση ROW.", "ROW अपडेट का उपयोग करें।", "გამოიყენეთ ROW განახლება.", "Gebruik ROW-update.", "استخدم تحديث ROW.", "Use la actualización ROW."),
-        "PRC(중국 내수롬) 업데이트는 지원하지 않습니다." => lpm_lang_text(lang, "PRC ROM update is not supported.", "Обновление PRC ROM не поддерживается.", "PRC ROMの更新はサポートされていません。", "不支援 PRC ROM 更新。", "Không hỗ trợ cập nhật PRC ROM.", "Δεν υποστηρίζεται ενημέρωση PRC ROM.", "PRC ROM अपडेट समर्थित नहीं है।", "PRC ROM-ის განახლება მხარდაჭერილი არ არის.", "PRC-ROM-update wordt niet ondersteund.", "تحديث PRC ROM غير مدعوم.", "La actualización de ROM PRC no es compatible."),
-        "ROM 타입을 확인할 수 없어 설치 실행을 보류합니다." => lpm_lang_text(lang, "Installation is on hold because the ROM type cannot be verified.", "Установка отложена, потому что тип ROM не удалось проверить.", "ROMタイプを確認できないため、インストールを保留します。", "無法確認 ROM 類型，因此暫停安裝。", "Tạm dừng cài đặt vì không thể xác minh loại ROM.", "Η εγκατάσταση έχει τεθεί σε αναμονή επειδή δεν μπορεί να επαληθευτεί ο τύπος ROM.", "ROM प्रकार सत्यापित नहीं हो सका, इसलिए इंस्टॉल रोक दिया गया है।", "ინსტალაცია შეჩერებულია, რადგან ROM-ის ტიპი ვერ მოწმდება.", "Installatie is gepauzeerd omdat het ROM-type niet kan worden gecontroleerd.", "تم تعليق التثبيت لأنه لا يمكن التحقق من نوع ROM.", "La instalación está en espera porque no se puede verificar el tipo de ROM."),
-        "기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다." => lpm_lang_text(lang, "Fixes issues such as a device that will not turn on or endless rebooting.", "Исправляет проблемы, например устройство не включается или бесконечно перезагружается.", "起動しない・無限再起動などの問題を修復します。", "修復無法開機、循環重啟等各種問題。", "Sửa các lỗi như không bật được máy hoặc lặp khởi động.", "Διορθώνει προβλήματα όπως συσκευή που δεν ανοίγει ή κάνει συνεχείς επανεκκινήσεις.", "डिवाइस चालू न होना या अनंत रीबूट जैसी समस्याएं ठीक करें।", "ასწორებს პრობლემებს, როგორიცაა არ ჩართვა ან უსასრულო გადატვირთვა.", "Lost problemen op zoals niet inschakelen of eindeloos herstarten.", "يصلح مشكلات مثل عدم تشغيل الجهاز أو إعادة التشغيل المستمرة.", "Corrige fallos como que el dispositivo no encienda o se reinicie sin parar."),
-        "PRC ↔ ROW 설치 루틴" => lpm_lang_text(lang, "PRC ↔ ROW Install", "Установка PRC ↔ ROW", "PRC ↔ ROWインストール", "PRC ↔ ROW 安裝", "Cài đặt PRC ↔ ROW", "Εγκατάσταση PRC ↔ ROW", "PRC ↔ ROW इंस्टॉल", "PRC ↔ ROW ინსტალაცია", "PRC ↔ ROW installeren", "PRC ↔ ROW تثبيت", "Instalar PRC ↔ ROW"),
-        "ROW(글로벌롬) 업데이트 루틴" => lpm_lang_text(lang, "ROW Update", "Обновление ROW", "ROWアップデート", "ROW 更新", "Cập nhật ROW", "Ενημέρωση ROW", "ROW अपडेट", "ROW განახლება", "ROW-update", "تحديث ROW", "Actualización ROW"),
-        "기기 복구 루틴" => lpm_lang_text(lang, "Device Recovery", "Восстановление устройства", "デバイス復旧", "裝置修復", "Khôi phục thiết bị", "Ανάκτηση συσκευής", "डिवाइस रिकवरी", "მოწყობილობის აღდგენა", "Apparaatherstel", "استرداد الجهاز", "Recuperación"),
-        "중국 내수롬과 글로벌롬을 자유롭게 변경 가능" => lpm_lang_text(lang, "Switch freely between PRC and ROW ROM.", "Свободное переключение между PRC и ROW ROM.", "PRC ROMとROW ROMを自由に切り替えられます。", "可自由切換 PRC 與 ROW ROM。", "Chuyển đổi tự do giữa PRC và ROW ROM.", "Ελεύθερη εναλλαγή μεταξύ PRC και ROW ROM.", "PRC और ROW ROM के बीच स्वतंत्र रूप से स्विच करें।", "თავისუფლად გადართეთ PRC და ROW ROM-ს შორის.", "Schakel vrij tussen PRC- en ROW-ROM.", "التبديل بحرية بين PRC و ROW ROM.", "Cambia libremente entre ROM PRC y ROW."),
-        "데이터 초기화가 필수이기 때문에" => lpm_lang_text(lang, "Data wipe is required.", "Требуется сброс данных.", "データ初期化が必須です。", "必須恢復原廠設定。", "Bắt buộc xóa dữ liệu.", "Απαιτείται διαγραφή δεδομένων.", "डेटा वाइप आवश्यक है।", "მონაცემების წაშლა აუცილებელია.", "Gegevens wissen is vereist.", "يلزم مسح البيانات.", "Es obligatorio borrar los datos."),
-        "시작하기 전 데이터 백업 후 진행해주세요." => lpm_lang_text(lang, "Back up your data before starting.", "Перед началом создайте резервную копию данных.", "開始前にデータをバックアップしてください。", "開始前請先備份資料。", "Sao lưu dữ liệu trước khi bắt đầu.", "Δημιουργήστε αντίγραφο πριν ξεκινήσετε.", "शुरू करने से पहले डेटा का बैकअप लें।", "დაწყებამდე შექმენით მონაცემების სარეზერვო ასლი.", "Maak een back-up voordat u begint.", "انسخ بياناتك احتياطيًا قبل البدء.", "Haz una copia de los datos antes de empezar."),
-        "글로벌롬 펌웨어 버전을 업데이트합니다." => lpm_lang_text(lang, "Update the ROW firmware version.", "Обновить версию прошивки ROW.", "ROWファームウェアを更新します。", "更新 ROW 韌體版本。", "Cập nhật phiên bản firmware ROW.", "Ενημέρωση έκδοσης firmware ROW.", "ROW firmware संस्करण अपडेट करें।", "განაახლეთ ROW firmware-ის ვერსია.", "Werk de ROW-firmware bij.", "تحديث إصدار firmware ROW.", "Actualiza el firmware ROW."),
-        "기기에 설치된 버전보다 낮을 경우/초기화 O." => lpm_lang_text(lang, "If lower than the installed version: wipe required.", "Если ниже установленной версии: требуется сброс.", "インストール済みより低い場合：初期化あり。", "低於已安裝版本時：需要清除資料。", "Nếu thấp hơn phiên bản đã cài: cần xóa dữ liệu.", "Αν είναι χαμηλότερη από την εγκατεστημένη έκδοση: απαιτείται διαγραφή.", "इंस्टॉल संस्करण से कम होने पर: वाइप आवश्यक।", "თუ დაყენებულ ვერსიაზე დაბალია: საჭიროა წაშლა.", "Als lager dan geïnstalleerd: wissen vereist.", "إذا كان أقل من الإصدار المثبت: يلزم المسح.", "Si es inferior a la versión instalada: requiere borrado."),
-        "기기에 설치된 버전보다 높은 경우/초기화 X." => lpm_lang_text(lang, "If higher than the installed version: no wipe.", "Если выше установленной версии: сброс не нужен.", "インストール済みより高い場合：初期化なし。", "高於已安裝版本時：不清除資料。", "Nếu cao hơn phiên bản đã cài: không xóa dữ liệu.", "Αν είναι υψηλότερη από την εγκατεστημένη έκδοση: χωρίς διαγραφή.", "इंस्टॉल संस्करण से अधिक होने पर: वाइप नहीं।", "თუ დაყენებულ ვერსიაზე მაღალია: წაშლა არ არის საჭირო.", "Als hoger dan geïnstalleerd: niet wissen.", "إذا كان أعلى من الإصدار المثبت: لا يلزم المسح.", "Si es superior a la versión instalada: sin borrado."),
-        "'펌웨어 설치 실패' 등 기기를 복구합니다." => lpm_lang_text(lang, "Recover from issues such as firmware installation failure.", "Восстановление после ошибок, например сбоя установки прошивки.", "ファームウェア導入失敗などから復旧します。", "修復韌體安裝失敗等問題。", "Khôi phục các lỗi như cài firmware thất bại.", "Ανάκτηση από προβλήματα όπως αποτυχία εγκατάστασης firmware.", "firmware इंस्टॉल विफलता जैसी समस्याओं से रिकवर करें।", "აღდგენა firmware-ის დაყენების შეცდომის მსგავსი პრობლემებისგან.", "Herstel van problemen zoals firmware-installatiefouten.", "الاسترداد من مشكلات مثل فشل تثبيت firmware.", "Recupera fallos como errores al instalar firmware."),
-        "'The current system is not compatible'," => lpm_lang_text(lang, "Incompatible system image.", "Несовместимый образ системы.", "システムイメージが互換性なし。", "系統映像檔不相容。", "Ảnh hệ thống không tương thích.", "Μη συμβατό είδωλο συστήματος.", "सिस्टम इमेज संगत नहीं है।", "სისტემის იმიჯი შეუთავსებელია.", "Incompatibele systeemimage.", "صورة النظام غير متوافقة.", "Imagen del sistema incompatible."),
-        "'Red state that restarts every 5 seconds'," => lpm_lang_text(lang, "Red state: reboot every 5 seconds.", "Red State: перезагрузка каждые 5 секунд.", "Red State：5秒ごとに再起動。", "Red State：每 5 秒重新啟動。", "Red State: khởi động lại mỗi 5 giây.", "Red State: επανεκκίνηση κάθε 5 δευτερόλεπτα.", "Red State: हर 5 सेकंड में पुनः चालू।", "Red State: გადატვირთვა ყოველ 5 წამში.", "Red State: herstart elke 5 seconden.", "حالة Red State: إعادة تشغيل كل 5 ثوانٍ.", "Red State: reinicio cada 5 segundos."),
-        _ => lpm_translate_exact_stage10(lang, key).unwrap_or(key),
-    }
-}
-
-fn lpm_translate_exact_stage3(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    Some(match key {
-        "proinfo 백업" => lpm_lang_text(lang, "proinfo Backup", "Резервная копия proinfo", "proinfoバックアップ", "proinfo 備份", "Sao lưu proinfo", "Αντίγραφο proinfo", "proinfo बैकअप", "proinfo სარეზერვო ასლი", "proinfo-back-up", "نسخ proinfo احتياطيًا", "Copia de proinfo"),
-        "proinfo 파티션을 백업합니다." => lpm_lang_text(lang, "Back up the proinfo partition.", "Создать резервную копию раздела proinfo.", "proinfoパーティションをバックアップします。", "備份 proinfo 分割區。", "Sao lưu phân vùng proinfo.", "Δημιουργήστε αντίγραφο του διαμερίσματος proinfo.", "proinfo partition का बैकअप लें।", "შექმენით proinfo დანაყოფის სარეზერვო ასლი.", "Maak een back-up van de proinfo-partitie.", "انسخ قسم proinfo احتياطيًا.", "Haz una copia de la partición proinfo."),
-        "샤오신패드 펌웨어 다운로드 페이지로 이동합니다." => lpm_lang_text(lang, "Open the Xiaoxin Pad firmware download page.", "Открыть страницу загрузки прошивки Xiaoxin Pad.", "Xiaoxin Padファームウェアダウンロードページを開きます。", "開啟 Xiaoxin Pad 韌體下載頁面。", "Mở trang tải firmware Xiaoxin Pad.", "Ανοίξτε τη σελίδα λήψης firmware Xiaoxin Pad.", "Xiaoxin Pad firmware download page खोलें।", "გახსენით Xiaoxin Pad firmware-ის ჩამოტვირთვის გვერდი.", "Open de firmwaredownloadpagina van de Xiaoxin Pad.", "افتح صفحة تنزيل firmware لجهاز Xiaoxin Pad.", "Abre la página de descarga de firmware de Xiaoxin Pad."),
-        "PRC/ROW 설치 안내" => lpm_lang_text(lang, "PRC/ROW installation guide", "Руководство по установке PRC/ROW", "PRC/ROWインストール案内", "PRC/ROW 安裝指南", "Hướng dẫn cài đặt PRC/ROW", "Οδηγός εγκατάστασης PRC/ROW", "PRC/ROW installation guide", "PRC/ROW ინსტალაციის გზამკვლევი", "PRC/ROW-installatiegids", "دليل تثبيت PRC/ROW", "Guía de instalación PRC/ROW"),
-        "PRC ↔ ROW 전환 작업입니다." => lpm_lang_text(lang, "This switches between PRC and ROW.", "Это переключение между PRC и ROW.", "PRCとROWを切り替える作業です。", "這是 PRC 與 ROW 之間的切換作業。", "Đây là thao tác chuyển đổi giữa PRC và ROW.", "Αυτή η εργασία αλλάζει μεταξύ PRC και ROW.", "यह PRC और ROW के बीच स्विच करता है।", "ეს PRC და ROW-ს შორის გადართვის მოქმედებაა.", "Dit schakelt tussen PRC en ROW.", "هذه عملية تبديل بين PRC و ROW.", "Esta operación cambia entre PRC y ROW."),
-        "데이터가 초기화되므로 백업 후 진행해주세요." => lpm_lang_text(lang, "Your data will be wiped, so back it up before continuing.", "Данные будут удалены, поэтому сначала создайте резервную копию.", "データが初期化されるため、バックアップ後に進めてください。", "資料會被清除，請先備份再繼續。", "Dữ liệu sẽ bị xóa, hãy sao lưu trước khi tiếp tục.", "Τα δεδομένα θα διαγραφούν, δημιουργήστε πρώτα αντίγραφο.", "डेटा मिट जाएगा, आगे बढ़ने से पहले बैकअप लें।", "მონაცემები წაიშლება, გაგრძელებამდე შექმენით სარეზერვო ასლი.", "Gegevens worden gewist; maak eerst een back-up.", "سيتم مسح البيانات، لذلك انسخها احتياطيًا قبل المتابعة.", "Se borrarán los datos; haz una copia antes de continuar."),
-        "ROW(글로벌롬) 업데이트 안내" => lpm_lang_text(lang, "ROW (Global ROM) update guide", "Руководство по обновлению ROW (глобальная ROM)", "ROW（グローバルROM）アップデート案内", "ROW（全球版 ROM）更新指南", "Hướng dẫn cập nhật ROW (ROM quốc tế)", "Οδηγός ενημέρωσης ROW (Global ROM)", "ROW (Global ROM) update guide", "ROW (გლობალური ROM) განახლების გზამკვლევი", "ROW (Global ROM)-updategids", "دليل تحديث ROW (الروم العالمي)", "Guía de actualización ROW (ROM global)"),
-        "ROW 글로벌롬 업데이트 작업입니다." => lpm_lang_text(lang, "This updates the ROW global ROM.", "Это обновляет глобальную ROM ROW.", "ROWグローバルROMを更新する作業です。", "這是更新 ROW 全球版 ROM 的作業。", "Đây là thao tác cập nhật ROM quốc tế ROW.", "Αυτή η εργασία ενημερώνει το ROW Global ROM.", "यह ROW global ROM को update करता है।", "ეს ROW გლობალური ROM-ის განახლებაა.", "Dit werkt de ROW Global ROM bij.", "هذه عملية تحديث ROW Global ROM.", "Esta operación actualiza la ROM global ROW."),
-        "데이터 삭제 없이 버전을 업데이트합니다." => lpm_lang_text(lang, "Update the version without deleting data.", "Обновить версию без удаления данных.", "データを削除せずにバージョンを更新します。", "在不刪除資料的情況下更新版本。", "Cập nhật phiên bản mà không xóa dữ liệu.", "Ενημερώστε την έκδοση χωρίς διαγραφή δεδομένων.", "डेटा हटाए बिना version update करें।", "განაახლეთ ვერსია მონაცემების წაშლის გარეშე.", "Werk de versie bij zonder gegevens te verwijderen.", "حدّث الإصدار بدون حذف البيانات.", "Actualiza la versión sin eliminar datos."),
-        "기기 복구 안내" => lpm_lang_text(lang, "Device recovery guide", "Руководство по восстановлению устройства", "デバイス復旧案内", "裝置修復指南", "Hướng dẫn khôi phục thiết bị", "Οδηγός ανάκτησης συσκευής", "Device recovery guide", "მოწყობილობის აღდგენის გზამკვლევი", "Apparaatherstelgids", "دليل استرداد الجهاز", "Guía de recuperación del dispositivo"),
-        "기기가 켜지지 않거나 무한 재부팅 상태일 때 사용하는 복구 작업입니다." => lpm_lang_text(lang, "Use this when the device will not turn on or keeps rebooting endlessly.", "Используйте это, если устройство не включается или бесконечно перезагружается.", "デバイスが起動しない、または無限再起動する場合に使用します。", "裝置無法開機或無限重啟時使用。", "Dùng khi thiết bị không bật hoặc khởi động lại liên tục.", "Χρησιμοποιήστε το όταν η συσκευή δεν ανοίγει ή επανεκκινείται συνεχώς.", "जब device चालू न हो या बार-बार reboot हो, इसका उपयोग करें।", "გამოიყენეთ, როცა მოწყობილობა არ ირთვება ან უსასრულოდ იტვირთება.", "Gebruik dit als het apparaat niet opstart of eindeloos herstart.", "استخدمه عندما لا يعمل الجهاز أو يعيد التشغيل بلا توقف.", "Úsalo cuando el dispositivo no enciende o se reinicia sin parar."),
-        "현재 단계에서는 UI만 준비하며, 실제 복구 루틴 연결은 추후 진행합니다." => lpm_lang_text(lang, "At this stage, only the UI is prepared; the actual recovery routine will be connected later.", "На этом этапе подготовлен только UI; фактическая процедура восстановления будет подключена позже.", "現段階ではUIのみ準備し、実際の復旧ルーチン接続は後で行います。", "目前只準備 UI，實際修復流程稍後連接。", "Ở bước này chỉ chuẩn bị UI; quy trình khôi phục thực tế sẽ được kết nối sau.", "Σε αυτό το στάδιο προετοιμάζεται μόνο το UI· η πραγματική ρουτίνα ανάκτησης θα συνδεθεί αργότερα.", "इस चरण में केवल UI तैयार है; वास्तविक recovery routine बाद में जोड़ा जाएगा।", "ამ ეტაპზე მზადდება მხოლოდ UI; აღდგენის რეალური რუტინა მოგვიანებით დაემატება.", "In deze fase is alleen de UI voorbereid; de herstelroutine wordt later gekoppeld.", "في هذه المرحلة تم إعداد الواجهة فقط؛ سيتم ربط روتين الاسترداد لاحقًا.", "En esta etapa solo se prepara la interfaz; la rutina real se conectará más tarde."),
-        "SPFlashToolV6 readback으로 proinfo 파티션을 추출합니다." => lpm_lang_text(lang, "Extract the proinfo partition using SPFlashToolV6 readback.", "Извлечь раздел proinfo через readback SPFlashToolV6.", "SPFlashToolV6 readbackでproinfoパーティションを抽出します。", "使用 SPFlashToolV6 readback 擷取 proinfo 分割區。", "Trích xuất phân vùng proinfo bằng SPFlashToolV6 readback.", "Εξαγωγή του διαμερίσματος proinfo με readback SPFlashToolV6.", "SPFlashToolV6 readback से proinfo partition निकालें।", "ამოიღეთ proinfo დანაყოფი SPFlashToolV6 readback-ით.", "Extraheer de proinfo-partitie met SPFlashToolV6 readback.", "استخرج قسم proinfo باستخدام readback في SPFlashToolV6.", "Extrae la partición proinfo con readback de SPFlashToolV6."),
-        "proinfo 백업 시작" => lpm_lang_text(lang, "Start proinfo backup", "Начать резервное копирование proinfo", "proinfoバックアップ開始", "開始 proinfo 備份", "Bắt đầu sao lưu proinfo", "Έναρξη αντιγράφου proinfo", "proinfo backup शुरू करें", "proinfo სარეზერვოს დაწყება", "proinfo-back-up starten", "بدء نسخ proinfo احتياطيًا", "Iniciar copia de proinfo"),
-        "ADB / Fastboot / PreLoader / SPFlashToolV6 진행 상태" => lpm_lang_text(lang, "ADB / Fastboot / PreLoader / SPFlashToolV6 progress status", "Состояние ADB / Fastboot / PreLoader / SPFlashToolV6", "ADB / Fastboot / PreLoader / SPFlashToolV6 進行状況", "ADB / Fastboot / PreLoader / SPFlashToolV6 進度狀態", "Trạng thái ADB / Fastboot / PreLoader / SPFlashToolV6", "Κατάσταση ADB / Fastboot / PreLoader / SPFlashToolV6", "ADB / Fastboot / PreLoader / SPFlashToolV6 progress status", "ADB / Fastboot / PreLoader / SPFlashToolV6 მიმდინარეობა", "ADB / Fastboot / PreLoader / SPFlashToolV6-voortgang", "حالة تقدم ADB / Fastboot / PreLoader / SPFlashToolV6", "Estado de progreso de ADB / Fastboot / PreLoader / SPFlashToolV6"),
-        "설치 실패 / 무한 재부팅 / Red State 복구" => lpm_lang_text(lang, "Recover from install failure / endless reboot / Red State", "Восстановление после ошибки установки / бесконечной перезагрузки / Red State", "インストール失敗／無限再起動／Red Stateを復旧", "修復安裝失敗／無限重啟／Red State", "Khôi phục lỗi cài đặt / khởi động lại liên tục / Red State", "Ανάκτηση από αποτυχία εγκατάστασης / ατελείωτη επανεκκίνηση / Red State", "Install failure / endless reboot / Red State से recover करें", "აღდგენა ინსტალაციის შეცდომიდან / უსასრულო გადატვირთვიდან / Red State-დან", "Herstel installatiefout / eindeloze herstart / Red State", "استرداد فشل التثبيت / إعادة التشغيل المستمرة / Red State", "Recuperar fallo de instalación / reinicio infinito / Red State"),
-        "현재 버전의 문제를\n해결하고 업그레이드한 파일을\n감지했습니다." => lpm_lang_text(lang, "A file that fixes issues in the current version and upgrades it was detected.", "Обнаружен файл, который исправляет проблемы текущей версии и обновляет её.", "現在のバージョンの問題を修正し、アップグレードするファイルを検出しました。", "已偵測到可修正目前版本問題並升級的檔案。", "Đã phát hiện tệp khắc phục lỗi phiên bản hiện tại và nâng cấp chương trình.", "Εντοπίστηκε αρχείο που διορθώνει προβλήματα της τρέχουσας έκδοσης και την αναβαθμίζει.", "Current version की समस्याएँ ठीक करके upgrade करने वाली file मिली है।", "ნაპოვნია ფაილი, რომელიც აგვარებს მიმდინარე ვერსიის პრობლემებს და ახორციელებს განახლებას.", "Er is een bestand gevonden dat problemen in de huidige versie oplost en deze bijwerkt.", "تم اكتشاف ملف يصلح مشاكل الإصدار الحالي ويقوم بترقيته.", "Se detectó un archivo que corrige problemas de la versión actual y la actualiza."),
-        _ => return None,
-    })
-}
-
-fn lpm_translate_stage3_phrasewise(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !content.chars().any(|c| ('가'..='힣').contains(&c)) {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage3_phrase_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage3_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("펌웨어 정보 및 설치 환경 검사를 시작합니다.", "Starting firmware information and installation environment check."),
-            ("image 폴더 선택이 취소되었습니다.", "Image folder selection was cancelled."),
-            ("image 폴더 선택됨", "Image folder selected"),
-            ("이미 작업이 진행 중입니다.", "A task is already in progress."),
-            ("작업이 비정상적으로 종료되었습니다.", "The task ended abnormally."),
-            ("작업 로그 자동 저장 실패", "Failed to auto-save the task log"),
-            ("텍스트 파일 저장 실패", "Failed to save text file"),
-            ("USB 디버깅 활성화 설정 후 다시 시도해주세요.", "Enable USB debugging and try again."),
-            ("기기에 설치된 버전보다 낮을 경우/초기화 O.", "If lower than the installed version: wipe required."),
-            ("기기에 설치된 버전보다 높은 경우/초기화 X.", "If higher than the installed version: no wipe."),
-            ("실제 값과 다를 수 있음", "may differ from the actual value"),
-            ("펌웨어 버전, 플랫폼, 모델명, 필수 partition 유효성, MTK 드라이버 설치 유/무를 검사합니다.", "Checks firmware version, platform, model, required partition validity, and MTK driver installation."),
-            ("LPMBOX에서 지원하지 않는 image 폴더입니다.", "This image folder is not supported by LPMBOX."),
-            ("선택한 image 폴더에 펌웨어 버전은 심각한 버그가 있습니다.", "The firmware version in the selected image folder has a serious bug."),
-            ("기기가 연결 되어있지 않거나, ADB가 감지되지 않습니다.", "The device is not connected or ADB was not detected."),
-            ("연결한 기기", "Connected device"),
-            ("호환되지 않습니다", "is not compatible"),
-            ("MTK 드라이버 설치가 필요합니다.", "MTK driver installation is required."),
-            ("다음 단계로 진행해주세요.", "Proceed to the next step."),
-            ("펌웨어 유형", "Firmware type"),
-            ("가동 시간", "Uptime"),
-            ("올바른 image 폴더를", "the correct image folder"),
-            ("선택해주세요", "Please select"),
-            ("시작 전 확인", "Before starting"),
-            ("image 폴더 롬", "Image folder ROM"),
-            ("기기에 설치된 롬", "ROM installed on device"),
-            ("현재", "Current"),
-            ("최신", "Latest"),
-            ("검색 결과가 없습니다.", "No search results."),
-            ("LPMBOX를 사용하기 위해선", "To use LPMBOX,"),
-            ("반드시 설치가 필요합니다", "installation is required"),
-            ("드라이버 설치를 해주세요.", "Please install the driver."),
-            ("기기 연결이 끊겼습니다.", "The device was disconnected."),
-            ("선택한 image 폴더 정보 화면으로 돌아갑니다.", "Returning to the selected image folder information screen."),
-            ("PC 후면 연결", "Connect to a rear USB port on the PC"),
-            ("노트북은 상관 없음", "not required for laptops"),
-            ("올바른 데이터 케이블", "correct data cable"),
-            ("국가 코드 재설정 플래싱 준비 실패", "Country code reset flashing preparation failed"),
-            ("proinfo 내부에서 KRXX, JPXX, USXX 같은 국가 코드 토큰을 찾지 못했습니다.", "Could not find country-code tokens such as KRXX, JPXX, or USXX inside proinfo."),
-            ("국가 코드 감지 실패로 작업을 중단합니다.", "Country code detection failed; the task has been aborted."),
-            ("기기에 맞는 image 폴더가 아닙니다", "This image folder does not match the device"),
-            ("올바른 파일을 선택해서 다시 시도해주세요.", "Select the correct file and try again."),
-            ("작업 스레드 오류", "Worker thread error"),
-            ("대시보드 갱신", "Dashboard refresh"),
-            ("초기화", "wipe"),
-            ("유지", "keep"),
-            ("검사", "check"),
-            ("진행 상태", "progress status"),
-            ("출력", "output"),
-            ("메세지", "message"),
-            ("설치되어 있지 않습니다", "is not installed"),
-            ("선택한", "selected"),
-            ("감지된", "detected"),
-            ("재시도", "retry"),
-            ("재선택", "reselect"),
-            ("지원하지 않는", "unsupported"),
-            ("심각한 버그", "serious bug"),
-        ],
-        Russian => lpm_stage3_common_pairs_ru(),
-        Japanese => lpm_stage3_common_pairs_ja(),
-        TraditionalChinese => lpm_stage3_common_pairs_zh(),
-        Vietnamese => lpm_stage3_common_pairs_vi(),
-        Greek => lpm_stage3_common_pairs_el(),
-        Hindi => lpm_stage3_common_pairs_hi(),
-        Georgian => lpm_stage3_common_pairs_ka(),
-        Dutch => lpm_stage3_common_pairs_nl(),
-        Arabic => lpm_stage3_common_pairs_ar(),
-        Spanish => lpm_stage3_common_pairs_es(),
-        Korean => &[],
-    }
-}
-
-fn lpm_stage3_common_pairs_ru() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "Задача уже выполняется."), ("선택해주세요", "Выберите"), ("펌웨어", "прошивка"), ("검사", "проверка"), ("설치 환경", "среда установки"), ("기기 연결", "подключение устройства"), ("드라이버", "драйвер"), ("필요합니다", "требуется"), ("작업이", "операция"), ("시작합니다", "запускается"), ("진행 중", "выполняется"), ("정보", "информация"), ("선택된", "выбрано"), ("감지된", "обнаружено"), ("재선택", "выбрать снова"), ("재시도", "повторить"), ("초기화", "сброс"), ("유지", "сохранить"), ("설명", "описание"), ("화면", "экран"), ("버튼", "кнопка"), ("가운데", "по центру"), ("텍스트", "текст"), ("값", "значение"), ("최신", "последняя"), ("현재", "текущая"), ("새로운", "новая"), ("업그레이드", "обновление"), ("파일", "файл"), ("오류", "ошибка"), ("실패", "сбой"), ("성공", "успех"), ("완료", "готово"), ("경로", "путь"), ("폴더", "папка"), ("작업", "операция"), ("로그", "журнал"), ("저장", "сохранить"), ("열기", "открыть"), ("링크", "ссылка")]
-}
-fn lpm_stage3_common_pairs_ja() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "すでに作業が進行中です。"), ("선택해주세요", "選択してください"), ("펌웨어", "ファームウェア"), ("검사", "検査"), ("설치 환경", "インストール環境"), ("기기 연결", "デバイス接続"), ("드라이버", "ドライバー"), ("필요합니다", "必要です"), ("작업이", "作業"), ("시작합니다", "開始します"), ("진행 중", "進行中"), ("정보", "情報"), ("선택된", "選択済み"), ("감지된", "検出済み"), ("재선택", "再選択"), ("재시도", "再試行"), ("초기화", "初期化"), ("유지", "保持"), ("설명", "説明"), ("화면", "画面"), ("버튼", "ボタン"), ("가운데", "中央"), ("텍스트", "テキスト"), ("값", "値"), ("최신", "最新"), ("현재", "現在"), ("새로운", "新しい"), ("업그레이드", "アップグレード"), ("파일", "ファイル"), ("오류", "エラー"), ("실패", "失敗"), ("성공", "成功"), ("완료", "完了"), ("경로", "パス"), ("폴더", "フォルダー"), ("작업", "作業"), ("로그", "ログ"), ("저장", "保存"), ("열기", "開く"), ("링크", "リンク")]
-}
-fn lpm_stage3_common_pairs_zh() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "工作已在進行中。"), ("선택해주세요", "請選擇"), ("펌웨어", "韌體"), ("검사", "檢查"), ("설치 환경", "安裝環境"), ("기기 연결", "裝置連線"), ("드라이버", "驅動程式"), ("필요합니다", "需要"), ("작업이", "工作"), ("시작합니다", "開始"), ("진행 중", "進行中"), ("정보", "資訊"), ("선택된", "已選擇"), ("감지된", "已偵測"), ("재선택", "重新選擇"), ("재시도", "重試"), ("초기화", "初始化"), ("유지", "保留"), ("설명", "說明"), ("화면", "畫面"), ("버튼", "按鈕"), ("가운데", "置中"), ("텍스트", "文字"), ("값", "值"), ("최신", "最新"), ("현재", "目前"), ("새로운", "新的"), ("업그레이드", "升級"), ("파일", "檔案"), ("오류", "錯誤"), ("실패", "失敗"), ("성공", "成功"), ("완료", "完成"), ("경로", "路徑"), ("폴더", "資料夾"), ("작업", "工作"), ("로그", "日誌"), ("저장", "儲存"), ("열기", "開啟"), ("링크", "連結")]
-}
-fn lpm_stage3_common_pairs_vi() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "Một tác vụ đang chạy."), ("선택해주세요", "Vui lòng chọn"), ("펌웨어", "firmware"), ("검사", "kiểm tra"), ("설치 환경", "môi trường cài đặt"), ("기기 연결", "kết nối thiết bị"), ("드라이버", "trình điều khiển"), ("필요합니다", "cần thiết"), ("작업이", "tác vụ"), ("시작합니다", "bắt đầu"), ("진행 중", "đang chạy"), ("정보", "thông tin"), ("선택된", "đã chọn"), ("감지된", "đã phát hiện"), ("재선택", "chọn lại"), ("재시도", "thử lại"), ("초기화", "xóa dữ liệu"), ("유지", "giữ lại"), ("설명", "mô tả"), ("화면", "màn hình"), ("버튼", "nút"), ("가운데", "căn giữa"), ("텍스트", "văn bản"), ("값", "giá trị"), ("최신", "mới nhất"), ("현재", "hiện tại"), ("새로운", "mới"), ("업그레이드", "nâng cấp"), ("파일", "tệp"), ("오류", "lỗi"), ("실패", "thất bại"), ("성공", "thành công"), ("완료", "hoàn tất"), ("경로", "đường dẫn"), ("폴더", "thư mục"), ("작업", "tác vụ"), ("로그", "nhật ký"), ("저장", "lưu"), ("열기", "mở"), ("링크", "liên kết")]
-}
-fn lpm_stage3_common_pairs_el() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "Μια εργασία εκτελείται ήδη."), ("선택해주세요", "Επιλέξτε"), ("펌웨어", "firmware"), ("검사", "έλεγχος"), ("설치 환경", "περιβάλλον εγκατάστασης"), ("기기 연결", "σύνδεση συσκευής"), ("드라이버", "οδηγός"), ("필요합니다", "απαιτείται"), ("작업이", "εργασία"), ("시작합니다", "ξεκινά"), ("진행 중", "σε εξέλιξη"), ("정보", "πληροφορίες"), ("선택된", "επιλεγμένο"), ("감지된", "εντοπίστηκε"), ("재선택", "επιλογή ξανά"), ("재시도", "δοκιμή ξανά"), ("초기화", "επαναφορά"), ("유지", "διατήρηση"), ("설명", "περιγραφή"), ("화면", "οθόνη"), ("버튼", "κουμπί"), ("가운데", "κέντρο"), ("텍스트", "κείμενο"), ("값", "τιμή"), ("최신", "τελευταίο"), ("현재", "τρέχον"), ("새로운", "νέο"), ("업그레이드", "αναβάθμιση"), ("파일", "αρχείο"), ("오류", "σφάλμα"), ("실패", "αποτυχία"), ("성공", "επιτυχία"), ("완료", "ολοκληρώθηκε"), ("경로", "διαδρομή"), ("폴더", "φάκελος"), ("작업", "εργασία"), ("로그", "αρχείο καταγραφής"), ("저장", "αποθήκευση"), ("열기", "άνοιγμα"), ("링크", "σύνδεσμος")]
-}
-fn lpm_stage3_common_pairs_hi() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "एक कार्य पहले से चल रहा है।"), ("선택해주세요", "कृपया चुनें"), ("펌웨어", "firmware"), ("검사", "जाँच"), ("설치 환경", "installation environment"), ("기기 연결", "device connection"), ("드라이버", "driver"), ("필요합니다", "आवश्यक है"), ("작업이", "कार्य"), ("시작합니다", "शुरू होता है"), ("진행 중", "चल रहा है"), ("정보", "जानकारी"), ("선택된", "चयनित"), ("감지된", "detected"), ("재선택", "फिर से चुनें"), ("재시도", "फिर से प्रयास करें"), ("초기화", "reset"), ("유지", "keep"), ("설명", "विवरण"), ("화면", "screen"), ("버튼", "button"), ("가운데", "center"), ("텍스트", "text"), ("값", "value"), ("최신", "latest"), ("현재", "current"), ("새로운", "new"), ("업그레이드", "upgrade"), ("파일", "file"), ("오류", "error"), ("실패", "failed"), ("성공", "success"), ("완료", "completed"), ("경로", "path"), ("폴더", "folder"), ("작업", "task"), ("로그", "log"), ("저장", "save"), ("열기", "open"), ("링크", "link")]
-}
-fn lpm_stage3_common_pairs_ka() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "ამოცანა უკვე მიმდინარეობს."), ("선택해주세요", "გთხოვთ აირჩიოთ"), ("펌웨어", "firmware"), ("검사", "შემოწმება"), ("설치 환경", "ინსტალაციის გარემო"), ("기기 연결", "მოწყობილობის დაკავშირება"), ("드라이버", "დრაივერი"), ("필요합니다", "საჭიროა"), ("작업이", "ამოცანა"), ("시작합니다", "იწყება"), ("진행 중", "მიმდინარეობს"), ("정보", "ინფორმაცია"), ("선택된", "არჩეული"), ("감지된", "აღმოჩენილი"), ("재선택", "ხელახლა არჩევა"), ("재시도", "ხელახლა ცდა"), ("초기화", "გადატვირთვა"), ("유지", "შენარჩუნება"), ("설명", "აღწერა"), ("화면", "ეკრანი"), ("버튼", "ღილაკი"), ("가운데", "ცენტრი"), ("텍스트", "ტექსტი"), ("값", "მნიშვნელობა"), ("최신", "უახლესი"), ("현재", "მიმდინარე"), ("새로운", "ახალი"), ("업그레이드", "განახლება"), ("파일", "ფაილი"), ("오류", "შეცდომა"), ("실패", "ვერ შესრულდა"), ("성공", "წარმატება"), ("완료", "დასრულდა"), ("경로", "ბილიკი"), ("폴더", "საქაღალდე"), ("작업", "ამოცანა"), ("로그", "ჟურნალი"), ("저장", "შენახვა"), ("열기", "გახსნა"), ("링크", "ბმული")]
-}
-fn lpm_stage3_common_pairs_nl() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "Er is al een taak bezig."), ("선택해주세요", "Selecteer"), ("펌웨어", "firmware"), ("검사", "controle"), ("설치 환경", "installatieomgeving"), ("기기 연결", "apparaatverbinding"), ("드라이버", "stuurprogramma"), ("필요합니다", "vereist"), ("작업이", "taak"), ("시작합니다", "wordt gestart"), ("진행 중", "bezig"), ("정보", "informatie"), ("선택된", "geselecteerd"), ("감지된", "gedetecteerd"), ("재선택", "opnieuw selecteren"), ("재시도", "opnieuw proberen"), ("초기화", "wissen"), ("유지", "behouden"), ("설명", "beschrijving"), ("화면", "scherm"), ("버튼", "knop"), ("가운데", "midden"), ("텍스트", "tekst"), ("값", "waarde"), ("최신", "nieuwste"), ("현재", "huidige"), ("새로운", "nieuwe"), ("업그레이드", "upgrade"), ("파일", "bestand"), ("오류", "fout"), ("실패", "mislukt"), ("성공", "geslaagd"), ("완료", "voltooid"), ("경로", "pad"), ("폴더", "map"), ("작업", "taak"), ("로그", "log"), ("저장", "opslaan"), ("열기", "openen"), ("링크", "link")]
-}
-fn lpm_stage3_common_pairs_ar() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "توجد مهمة قيد التنفيذ بالفعل."), ("선택해주세요", "يرجى الاختيار"), ("펌웨어", "firmware"), ("검사", "فحص"), ("설치 환경", "بيئة التثبيت"), ("기기 연결", "اتصال الجهاز"), ("드라이버", "برنامج التشغيل"), ("필요합니다", "مطلوب"), ("작업이", "المهمة"), ("시작합니다", "تبدأ"), ("진행 중", "قيد التنفيذ"), ("정보", "معلومات"), ("선택된", "محدد"), ("감지된", "تم اكتشافه"), ("재선택", "إعادة الاختيار"), ("재시도", "إعادة المحاولة"), ("초기화", "مسح البيانات"), ("유지", "احتفاظ"), ("설명", "وصف"), ("화면", "الشاشة"), ("버튼", "زر"), ("가운데", "الوسط"), ("텍스트", "نص"), ("값", "قيمة"), ("최신", "الأحدث"), ("현재", "الحالي"), ("새로운", "جديد"), ("업그레이드", "ترقية"), ("파일", "ملف"), ("오류", "خطأ"), ("실패", "فشل"), ("성공", "نجاح"), ("완료", "اكتمل"), ("경로", "مسار"), ("폴더", "مجلد"), ("작업", "مهمة"), ("로그", "سجل"), ("저장", "حفظ"), ("열기", "فتح"), ("링크", "رابط")]
-}
-fn lpm_stage3_common_pairs_es() -> &'static [(&'static str, &'static str)] {
-    &[("이미 작업이 진행 중입니다.", "Ya hay una tarea en curso."), ("선택해주세요", "Selecciona"), ("펌웨어", "firmware"), ("검사", "comprobación"), ("설치 환경", "entorno de instalación"), ("기기 연결", "conexión del dispositivo"), ("드라이버", "controlador"), ("필요합니다", "es necesario"), ("작업이", "tarea"), ("시작합니다", "se inicia"), ("진행 중", "en curso"), ("정보", "información"), ("선택된", "seleccionado"), ("감지된", "detectado"), ("재선택", "volver a seleccionar"), ("재시도", "reintentar"), ("초기화", "borrar datos"), ("유지", "mantener"), ("설명", "descripción"), ("화면", "pantalla"), ("버튼", "botón"), ("가운데", "centro"), ("텍스트", "texto"), ("값", "valor"), ("최신", "más reciente"), ("현재", "actual"), ("새로운", "nuevo"), ("업그레이드", "actualización"), ("파일", "archivo"), ("오류", "error"), ("실패", "fallo"), ("성공", "éxito"), ("완료", "completado"), ("경로", "ruta"), ("폴더", "carpeta"), ("작업", "tarea"), ("로그", "registro"), ("저장", "guardar"), ("열기", "abrir"), ("링크", "enlace")]
-}
-
-fn lpm_translate_exact(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    use LanguageOption::*;
-    let en = |s: &'static str| -> Option<&'static str> { Some(s) };
-    match key {
-        "대시보드" | "대시 보드" => match lang { English => en("Dashboard"), Russian => en("Панель"), Japanese => en("ダッシュボード"), TraditionalChinese => en("儀表板"), Vietnamese => en("Bảng điều khiển"), Greek => en("Πίνακας ελέγχου"), Hindi => en("डैशबोर्ड"), Georgian => en("დაფა"), Dutch => en("Dashboard"), Arabic => en("لوحة التحكم"), Spanish => en("Panel"), Korean => None },
-        "ROM 작업" => match lang { English => en("ROM Tasks"), Russian => en("Операции ROM"), Japanese => en("ROM作業"), TraditionalChinese => en("ROM 工作"), Vietnamese => en("Tác vụ ROM"), Greek => en("Εργασίες ROM"), Hindi => en("ROM कार्य"), Georgian => en("ROM სამუშაოები"), Dutch => en("ROM-taken"), Arabic => en("مهام ROM"), Spanish => en("Tareas ROM"), Korean => None },
-        "추가 옵션" => match lang { English => en("Additional Options"), Russian => en("Дополнительные параметры"), Japanese => en("追加オプション"), TraditionalChinese => en("其他選項"), Vietnamese => en("Tùy chọn bổ sung"), Greek => en("Πρόσθετες επιλογές"), Hindi => en("अतिरिक्त विकल्प"), Georgian => en("დამატებითი პარამეტრები"), Dutch => en("Extra opties"), Arabic => en("خيارات إضافية"), Spanish => en("Opciones adicionales"), Korean => None },
-        "펌웨어 다운로드" => match lang { English => en("Firmware Download"), Russian => en("Загрузка прошивки"), Japanese => en("ファームウェアダウンロード"), TraditionalChinese => en("韌體下載"), Vietnamese => en("Tải firmware"), Greek => en("Λήψη firmware"), Hindi => en("फर्मवेयर डाउनलोड"), Georgian => en("Firmware ჩამოტვირთვა"), Dutch => en("Firmware downloaden"), Arabic => en("تنزيل البرنامج الثابت"), Spanish => en("Descargar firmware"), Korean => None },
-        "로그 관리" => match lang { English => en("Log Management"), Russian => en("Управление журналами"), Japanese => en("ログ管理"), TraditionalChinese => en("日誌管理"), Vietnamese => en("Quản lý nhật ký"), Greek => en("Διαχείριση αρχείων καταγραφής"), Hindi => en("लॉग प्रबंधन"), Georgian => en("ჟურნალის მართვა"), Dutch => en("Logbeheer"), Arabic => en("إدارة السجلات"), Spanish => en("Gestión de registros"), Korean => None },
-        "설정" => match lang { English => en("Settings"), Russian => en("Настройки"), Japanese => en("設定"), TraditionalChinese => en("設定"), Vietnamese => en("Cài đặt"), Greek => en("Ρυθμίσεις"), Hindi => en("सेटिंग्स"), Georgian => en("პარამეტრები"), Dutch => en("Instellingen"), Arabic => en("الإعدادات"), Spanish => en("Configuración"), Korean => None },
-        "기기 관리" => match lang { English => en("Device Management"), Russian => en("Управление устройством"), Japanese => en("デバイス管理"), TraditionalChinese => en("裝置管理"), Vietnamese => en("Quản lý thiết bị"), Greek => en("Διαχείριση συσκευής"), Hindi => en("डिवाइस प्रबंधन"), Georgian => en("მოწყობილობის მართვა"), Dutch => en("Apparaatbeheer"), Arabic => en("إدارة الجهاز"), Spanish => en("Gestión del dispositivo"), Korean => None },
-        "프로그램" => match lang { English => en("Program"), Russian => en("Программа"), Japanese => en("プログラム"), TraditionalChinese => en("程式"), Vietnamese => en("Chương trình"), Greek => en("Πρόγραμμα"), Hindi => en("प्रोग्राम"), Georgian => en("პროგრამა"), Dutch => en("Programma"), Arabic => en("البرنامج"), Spanish => en("Programa"), Korean => None },
-        "LPMBox 작업 상태와 주요 기능을 한 화면에서 관리합니다." => match lang { English => en("Manage LPMBox status and main features in one place."), Russian => en("Управляйте состоянием LPMBox и основными функциями на одном экране."), Japanese => en("LPMBoxの状態と主要機能を1つの画面で管理します。"), TraditionalChinese => en("在同一畫面管理 LPMBox 狀態與主要功能。"), Vietnamese => en("Quản lý trạng thái LPMBox và các chức năng chính trên một màn hình."), Greek => en("Διαχειριστείτε την κατάσταση και τις βασικές λειτουργίες του LPMBox σε μία οθόνη."), Hindi => en("LPMBox की स्थिति और मुख्य सुविधाओं को एक ही स्क्रीन पर प्रबंधित करें।"), Georgian => en("მართეთ LPMBox-ის სტატუსი და ძირითადი ფუნქციები ერთ ეკრანზე."), Dutch => en("Beheer de LPMBox-status en hoofdfuncties op één scherm."), Arabic => en("أدر حالة LPMBox والميزات الرئيسية من شاشة واحدة."), Spanish => en("Gestiona el estado de LPMBox y sus funciones principales en una sola pantalla."), Korean => None },
-        "image 폴더를 선택해주세요." => match lang { English => en("Please select the image folder."), Russian => en("Выберите папку image."), Japanese => en("imageフォルダーを選択してください。"), TraditionalChinese => en("請選擇 image 資料夾。"), Vietnamese => en("Vui lòng chọn thư mục image."), Greek => en("Επιλέξτε τον φάκελο image."), Hindi => en("कृपया image फ़ोल्डर चुनें।"), Georgian => en("გთხოვთ აირჩიოთ image საქაღალდე."), Dutch => en("Selecteer de image-map."), Arabic => en("يرجى اختيار مجلد image."), Spanish => en("Selecciona la carpeta image."), Korean => None },
-        "기기를 추가적으로 설정합니다." => match lang { English => en("Configure additional device options."), Russian => en("Настройте дополнительные параметры устройства."), Japanese => en("デバイスの追加設定を行います。"), TraditionalChinese => en("設定其他裝置選項。"), Vietnamese => en("Cấu hình thêm các tùy chọn thiết bị."), Greek => en("Ρυθμίστε πρόσθετες επιλογές συσκευής."), Hindi => en("अतिरिक्त डिवाइस विकल्प कॉन्फ़िगर करें।"), Georgian => en("დააყენეთ მოწყობილობის დამატებითი პარამეტრები."), Dutch => en("Configureer extra apparaatopties."), Arabic => en("قم بتكوين خيارات إضافية للجهاز."), Spanish => en("Configura opciones adicionales del dispositivo."), Korean => None },
-        "작업 로그를 확인하고 텍스트 파일로 저장합니다." => match lang { English => en("View work logs and save them as a text file."), Russian => en("Просматривайте журналы и сохраняйте их в текстовый файл."), Japanese => en("作業ログを確認し、テキストファイルとして保存します。"), TraditionalChinese => en("查看工作日誌並儲存為文字檔。"), Vietnamese => en("Xem nhật ký công việc và lưu dưới dạng tệp văn bản."), Greek => en("Προβάλετε τα αρχεία καταγραφής και αποθηκεύστε τα ως αρχείο κειμένου."), Hindi => en("कार्य लॉग देखें और उन्हें टेक्स्ट फ़ाइल में सहेजें।"), Georgian => en("ნახეთ სამუშაო ჟურნალები და შეინახეთ ტექსტურ ფაილად."), Dutch => en("Bekijk werklogs en sla ze op als tekstbestand."), Arabic => en("اعرض سجلات العمل واحفظها كملف نصي."), Spanish => en("Consulta los registros y guárdalos como archivo de texto."), Korean => None },
-        "LPMBOX 프로그램을 설정합니다." => match lang { English => en("Configure the LPMBox program."), Russian => en("Настройте программу LPMBox."), Japanese => en("LPMBoxプログラムを設定します。"), TraditionalChinese => en("設定 LPMBox 程式。"), Vietnamese => en("Cấu hình chương trình LPMBox."), Greek => en("Ρυθμίστε το πρόγραμμα LPMBox."), Hindi => en("LPMBox प्रोग्राम कॉन्फ़िगर करें।"), Georgian => en("დააყენეთ LPMBox პროგრამა."), Dutch => en("Configureer het LPMBox-programma."), Arabic => en("قم بإعداد برنامج LPMBox."), Spanish => en("Configura el programa LPMBox."), Korean => None },
-        "PRC ↔ ROW 설치" => match lang { English => en("PRC ↔ ROW Install"), Russian => en("Установка PRC ↔ ROW"), Japanese => en("PRC ↔ ROW インストール"), TraditionalChinese => en("PRC ↔ ROW 安裝"), Vietnamese => en("Cài đặt PRC ↔ ROW"), Greek => en("Εγκατάσταση PRC ↔ ROW"), Hindi => en("PRC ↔ ROW इंस्टॉल"), Georgian => en("PRC ↔ ROW ინსტალაცია"), Dutch => en("PRC ↔ ROW-installatie"), Arabic => en("PRC ↔ ROW تثبيت"), Spanish => en("Instalar PRC ↔ ROW"), Korean => None },
-        "ROW(글로벌롬) 업데이트" => match lang { English => en("ROW (Global ROM) Update"), Russian => en("Обновление ROW (глобальная ROM)"), Japanese => en("ROW（グローバルROM）アップデート"), TraditionalChinese => en("ROW（全球版 ROM）更新"), Vietnamese => en("Cập nhật ROW (ROM quốc tế)"), Greek => en("Ενημέρωση ROW (Global ROM)"), Hindi => en("ROW (ग्लोबल ROM) अपडेट"), Georgian => en("ROW (გლობალური ROM) განახლება"), Dutch => en("ROW (Global ROM) update"), Arabic => en("تحديث ROW (الروم العالمي)"), Spanish => en("Actualizar ROW (ROM global)"), Korean => None },
-        "기기 복구" => match lang { English => en("Device Recovery"), Russian => en("Восстановление устройства"), Japanese => en("デバイス復旧"), TraditionalChinese => en("裝置修復"), Vietnamese => en("Khôi phục thiết bị"), Greek => en("Ανάκτηση συσκευής"), Hindi => en("डिवाइस रिकवरी"), Georgian => en("მოწყობილობის აღდგენა"), Dutch => en("Apparaatherstel"), Arabic => en("استرداد الجهاز"), Spanish => en("Recuperar dispositivo"), Korean => None },
-        "데이터 초기화" => match lang { English => en("Factory reset"), Russian => en("Сброс данных"), Japanese => en("データ初期化"), TraditionalChinese => en("資料初始化"), Vietnamese => en("Xóa dữ liệu"), Greek => en("Επαναφορά δεδομένων"), Hindi => en("डेटा रीसेट"), Georgian => en("მონაცემების გადატვირთვა"), Dutch => en("Gegevens wissen"), Arabic => en("إعادة ضبط البيانات"), Spanish => en("Restablecer datos"), Korean => None },
-        "데이터 유지" => match lang { English => en("Keep data"), Russian => en("Сохранить данные"), Japanese => en("データ保持"), TraditionalChinese => en("保留資料"), Vietnamese => en("Giữ dữ liệu"), Greek => en("Διατήρηση δεδομένων"), Hindi => en("डेटा रखें"), Georgian => en("მონაცემების შენარჩუნება"), Dutch => en("Gegevens behouden"), Arabic => en("الاحتفاظ بالبيانات"), Spanish => en("Conservar datos"), Korean => None },
-        "설치 시작" => match lang { English => en("Start Install"), Russian => en("Начать установку"), Japanese => en("インストール開始"), TraditionalChinese => en("開始安裝"), Vietnamese => en("Bắt đầu cài đặt"), Greek => en("Έναρξη εγκατάστασης"), Hindi => en("इंस्टॉल शुरू करें"), Georgian => en("ინსტალაციის დაწყება"), Dutch => en("Installatie starten"), Arabic => en("بدء التثبيت"), Spanish => en("Iniciar instalación"), Korean => None },
-        "업데이트 시작" => match lang { English => en("Start Update"), Russian => en("Начать обновление"), Japanese => en("アップデート開始"), TraditionalChinese => en("開始更新"), Vietnamese => en("Bắt đầu cập nhật"), Greek => en("Έναρξη ενημέρωσης"), Hindi => en("अपडेट शुरू करें"), Georgian => en("განახლების დაწყება"), Dutch => en("Update starten"), Arabic => en("بدء التحديث"), Spanish => en("Iniciar actualización"), Korean => None },
-        "복구 시작" => match lang { English => en("Start Recovery"), Russian => en("Начать восстановление"), Japanese => en("復旧開始"), TraditionalChinese => en("開始修復"), Vietnamese => en("Bắt đầu khôi phục"), Greek => en("Έναρξη ανάκτησης"), Hindi => en("रिकवरी शुरू करें"), Georgian => en("აღდგენის დაწყება"), Dutch => en("Herstel starten"), Arabic => en("بدء الاسترداد"), Spanish => en("Iniciar recuperación"), Korean => None },
-        "작업 선택" => match lang { English => en("Select Task"), Russian => en("Выбор операции"), Japanese => en("作業選択"), TraditionalChinese => en("選擇工作"), Vietnamese => en("Chọn tác vụ"), Greek => en("Επιλογή εργασίας"), Hindi => en("कार्य चुनें"), Georgian => en("სამუშაოს არჩევა"), Dutch => en("Taak selecteren"), Arabic => en("اختيار المهمة"), Spanish => en("Seleccionar tarea"), Korean => None },
-        "옵션 선택" => match lang { English => en("Select Options"), Russian => en("Выбор параметров"), Japanese => en("オプション選択"), TraditionalChinese => en("選擇選項"), Vietnamese => en("Chọn tùy chọn"), Greek => en("Επιλογή επιλογών"), Hindi => en("विकल्प चुनें"), Georgian => en("პარამეტრების არჩევა"), Dutch => en("Opties selecteren"), Arabic => en("اختيار الخيارات"), Spanish => en("Seleccionar opciones"), Korean => None },
-        "선택한 image 폴더 정보" => match lang { English => en("Selected image folder information"), Russian => en("Информация о выбранной папке image"), Japanese => en("選択したimageフォルダー情報"), TraditionalChinese => en("已選取 image 資料夾資訊"), Vietnamese => en("Thông tin thư mục image đã chọn"), Greek => en("Πληροφορίες επιλεγμένου φακέλου image"), Hindi => en("चुने गए image फ़ोल्डर की जानकारी"), Georgian => en("არჩეული image საქაღალდის ინფორმაცია"), Dutch => en("Informatie over geselecteerde image-map"), Arabic => en("معلومات مجلد image المحدد"), Spanish => en("Información de la carpeta image seleccionada"), Korean => None },
-        "아래 작업을 선택하여 기기에 적용합니다." => match lang { English => en("Select a task below and apply it to the device."), Russian => en("Выберите операцию ниже и примените её к устройству."), Japanese => en("下の作業を選択してデバイスに適用します。"), TraditionalChinese => en("選擇下方工作並套用到裝置。"), Vietnamese => en("Chọn tác vụ bên dưới và áp dụng cho thiết bị."), Greek => en("Επιλέξτε μια εργασία παρακάτω και εφαρμόστε τη στη συσκευή."), Hindi => en("नीचे कार्य चुनें और उसे डिवाइस पर लागू करें।"), Georgian => en("აირჩიეთ ქვემოთ მოცემული სამუშაო და გამოიყენეთ მოწყობილობაზე."), Dutch => en("Selecteer hieronder een taak en pas deze toe op het apparaat."), Arabic => en("حدد مهمة أدناه وطبقها على الجهاز."), Spanish => en("Selecciona una tarea y aplícala al dispositivo."), Korean => None },
-        "ROM 작업을 진행하기 전 세부 옵션을 설정합니다." => match lang { English => en("Configure detailed options before starting the ROM task."), Russian => en("Настройте параметры перед запуском операции ROM."), Japanese => en("ROM作業を始める前に詳細オプションを設定します。"), TraditionalChinese => en("開始 ROM 工作前先設定詳細選項。"), Vietnamese => en("Cấu hình tùy chọn chi tiết trước khi chạy tác vụ ROM."), Greek => en("Ρυθμίστε τις λεπτομερείς επιλογές πριν την εργασία ROM."), Hindi => en("ROM कार्य शुरू करने से पहले विस्तृत विकल्प सेट करें।"), Georgian => en("ROM სამუშაოს დაწყებამდე დააყენეთ დეტალური პარამეტრები."), Dutch => en("Configureer gedetailleerde opties voordat de ROM-taak start."), Arabic => en("قم بتكوين الخيارات التفصيلية قبل بدء مهمة ROM."), Spanish => en("Configura las opciones antes de iniciar la tarea ROM."), Korean => None },
-        "Image 폴더 정보를 확인합니다." | "image 폴더 정보를 확인합니다." => match lang { English => en("Check the image folder information."), Russian => en("Проверьте информацию папки image."), Japanese => en("imageフォルダー情報を確認します。"), TraditionalChinese => en("檢查 image 資料夾資訊。"), Vietnamese => en("Kiểm tra thông tin thư mục image."), Greek => en("Ελέγξτε τις πληροφορίες του φακέλου image."), Hindi => en("image फ़ोल्डर की जानकारी जांचें।"), Georgian => en("შეამოწმეთ image საქაღალდის ინფორმაცია."), Dutch => en("Controleer de informatie van de image-map."), Arabic => en("تحقق من معلومات مجلد image."), Spanish => en("Comprueba la información de la carpeta image."), Korean => None },
-        "현재 image 폴더" => match lang { English => en("Current image folder"), Russian => en("Текущая папка image"), Japanese => en("現在のimageフォルダー"), TraditionalChinese => en("目前 image 資料夾"), Vietnamese => en("Thư mục image hiện tại"), Greek => en("Τρέχων φάκελος image"), Hindi => en("वर्तमान image फ़ोल्डर"), Georgian => en("მიმდინარე image საქაღალდე"), Dutch => en("Huidige image-map"), Arabic => en("مجلد image الحالي"), Spanish => en("Carpeta image actual"), Korean => None },
-        "폴더 선택" => match lang { English => en("Select folder"), Russian => en("Выбрать папку"), Japanese => en("フォルダー選択"), TraditionalChinese => en("選擇資料夾"), Vietnamese => en("Chọn thư mục"), Greek => en("Επιλογή φακέλου"), Hindi => en("फ़ोल्डर चुनें"), Georgian => en("საქაღალდის არჩევა"), Dutch => en("Map selecteren"), Arabic => en("اختيار مجلد"), Spanish => en("Seleccionar carpeta"), Korean => None },
-        "폴더 재선택" | "재선택" => match lang { English => en("Reselect"), Russian => en("Выбрать снова"), Japanese => en("再選択"), TraditionalChinese => en("重新選擇"), Vietnamese => en("Chọn lại"), Greek => en("Επανεπιλογή"), Hindi => en("फिर से चुनें"), Georgian => en("ხელახლა არჩევა"), Dutch => en("Opnieuw selecteren"), Arabic => en("إعادة الاختيار"), Spanish => en("Volver a seleccionar"), Korean => None },
-        "다시 검사" => match lang { English => en("Check again"), Russian => en("Проверить снова"), Japanese => en("再検査"), TraditionalChinese => en("重新檢查"), Vietnamese => en("Kiểm tra lại"), Greek => en("Έλεγχος ξανά"), Hindi => en("फिर से जांचें"), Georgian => en("ხელახლა შემოწმება"), Dutch => en("Opnieuw controleren"), Arabic => en("إعادة الفحص"), Spanish => en("Comprobar de nuevo"), Korean => None },
-        "드라이버 설치" => match lang { English => en("Install driver"), Russian => en("Установить драйвер"), Japanese => en("ドライバーをインストール"), TraditionalChinese => en("安裝驅動程式"), Vietnamese => en("Cài đặt trình điều khiển"), Greek => en("Εγκατάσταση οδηγού"), Hindi => en("ड्राइवर इंस्टॉल करें"), Georgian => en("დრაივერის დაყენება"), Dutch => en("Driver installeren"), Arabic => en("تثبيت برنامج التشغيل"), Spanish => en("Instalar controlador"), Korean => None },
-        "다음 단계로 이동" => match lang { English => en("Go to next step"), Russian => en("Перейти к следующему шагу"), Japanese => en("次のステップへ"), TraditionalChinese => en("前往下一步"), Vietnamese => en("Chuyển sang bước tiếp theo"), Greek => en("Μετάβαση στο επόμενο βήμα"), Hindi => en("अगले चरण पर जाएं"), Georgian => en("შემდეგ ეტაპზე გადასვლა"), Dutch => en("Naar de volgende stap"), Arabic => en("الانتقال إلى الخطوة التالية"), Spanish => en("Ir al siguiente paso"), Korean => None },
-        "이전 메뉴로 이동" => match lang { English => en("Back to previous menu"), Russian => en("Вернуться в предыдущее меню"), Japanese => en("前のメニューへ"), TraditionalChinese => en("返回上一個選單"), Vietnamese => en("Quay lại menu trước"), Greek => en("Πίσω στο προηγούμενο μενού"), Hindi => en("पिछले मेनू पर जाएं"), Georgian => en("წინა მენიუში დაბრუნება"), Dutch => en("Terug naar vorig menu"), Arabic => en("العودة إلى القائمة السابقة"), Spanish => en("Volver al menú anterior"), Korean => None },
-        "계속" => match lang { English => en("Continue"), Russian => en("Продолжить"), Japanese => en("続行"), TraditionalChinese => en("繼續"), Vietnamese => en("Tiếp tục"), Greek => en("Συνέχεια"), Hindi => en("जारी रखें"), Georgian => en("გაგრძელება"), Dutch => en("Doorgaan"), Arabic => en("متابعة"), Spanish => en("Continuar"), Korean => None },
-        "활성화" => match lang { English => en("Enable"), Russian => en("Включить"), Japanese => en("有効化"), TraditionalChinese => en("啟用"), Vietnamese => en("Bật"), Greek => en("Ενεργοποίηση"), Hindi => en("सक्षम करें"), Georgian => en("ჩართვა"), Dutch => en("Inschakelen"), Arabic => en("تفعيل"), Spanish => en("Activar"), Korean => None },
-        "비활성화" => match lang { English => en("Disable"), Russian => en("Отключить"), Japanese => en("無効化"), TraditionalChinese => en("停用"), Vietnamese => en("Tắt"), Greek => en("Απενεργοποίηση"), Hindi => en("अक्षम करें"), Georgian => en("გამორთვა"), Dutch => en("Uitschakelen"), Arabic => en("تعطيل"), Spanish => en("Desactivar"), Korean => None },
-        "재설정" => match lang { English => en("Reset"), Russian => en("Сбросить"), Japanese => en("再設定"), TraditionalChinese => en("重設"), Vietnamese => en("Đặt lại"), Greek => en("Επαναφορά"), Hindi => en("रीसेट"), Georgian => en("გადაყენება"), Dutch => en("Resetten"), Arabic => en("إعادة ضبط"), Spanish => en("Restablecer"), Korean => None },
-        "선택" => match lang { English => en("Select"), Russian => en("Выбрать"), Japanese => en("選択"), TraditionalChinese => en("選擇"), Vietnamese => en("Chọn"), Greek => en("Επιλογή"), Hindi => en("चुनें"), Georgian => en("არჩევა"), Dutch => en("Selecteren"), Arabic => en("اختيار"), Spanish => en("Seleccionar"), Korean => None },
-        "취소" => match lang { English => en("Cancel"), Russian => en("Отмена"), Japanese => en("キャンセル"), TraditionalChinese => en("取消"), Vietnamese => en("Hủy"), Greek => en("Άκυρο"), Hindi => en("रद्द करें"), Georgian => en("გაუქმება"), Dutch => en("Annuleren"), Arabic => en("إلغاء"), Spanish => en("Cancelar"), Korean => None },
-        "확인" => match lang { English => en("Check"), Russian => en("Проверить"), Japanese => en("確認"), TraditionalChinese => en("檢查"), Vietnamese => en("Kiểm tra"), Greek => en("Έλεγχος"), Hindi => en("जांचें"), Georgian => en("შემოწმება"), Dutch => en("Controleren"), Arabic => en("تحقق"), Spanish => en("Comprobar"), Korean => None },
-        "확인 중" => match lang { English => en("Checking"), Russian => en("Проверка"), Japanese => en("確認中"), TraditionalChinese => en("檢查中"), Vietnamese => en("Đang kiểm tra"), Greek => en("Έλεγχος"), Hindi => en("जांच हो रही है"), Georgian => en("მოწმდება"), Dutch => en("Bezig met controleren"), Arabic => en("جارٍ التحقق"), Spanish => en("Comprobando"), Korean => None },
-        "이동" => match lang { English => en("Open"), Russian => en("Открыть"), Japanese => en("移動"), TraditionalChinese => en("前往"), Vietnamese => en("Mở"), Greek => en("Άνοιγμα"), Hindi => en("खोलें"), Georgian => en("გახსნა"), Dutch => en("Openen"), Arabic => en("فتح"), Spanish => en("Abrir"), Korean => None },
-        "언어 변경" => match lang { English => en("Language"), Russian => en("Язык"), Japanese => en("言語変更"), TraditionalChinese => en("語言變更"), Vietnamese => en("Ngôn ngữ"), Greek => en("Γλώσσα"), Hindi => en("भाषा"), Georgian => en("ენა"), Dutch => en("Taal"), Arabic => en("اللغة"), Spanish => en("Idioma"), Korean => None },
-        "프로그램 언어를 변경합니다." => match lang { English => en("Change the program language."), Russian => en("Изменить язык программы."), Japanese => en("プログラムの言語を変更します。"), TraditionalChinese => en("變更程式語言。"), Vietnamese => en("Thay đổi ngôn ngữ chương trình."), Greek => en("Αλλάξτε τη γλώσσα του προγράμματος."), Hindi => en("प्रोग्राम की भाषा बदलें।"), Georgian => en("შეცვალეთ პროგრამის ენა."), Dutch => en("Wijzig de programmataal."), Arabic => en("تغيير لغة البرنامج."), Spanish => en("Cambiar el idioma del programa."), Korean => None },
-        "개발자 유튜브" => match lang { English => en("Developer YouTube"), Russian => en("YouTube разработчика"), Japanese => en("開発者YouTube"), TraditionalChinese => en("開發者 YouTube"), Vietnamese => en("YouTube của nhà phát triển"), Greek => en("YouTube προγραμματιστή"), Hindi => en("डेवलपर YouTube"), Georgian => en("დეველოპერის YouTube"), Dutch => en("YouTube van ontwikkelaar"), Arabic => en("يوتيوب المطور"), Spanish => en("YouTube del desarrollador"), Korean => None },
-        "샤오신패드에 유용한 프로그램을 확인하실 수 있습니다." => match lang { English => en("Check useful programs for Xiaoxin Pad."), Russian => en("Посмотрите полезные программы для Xiaoxin Pad."), Japanese => en("Xiaoxin Padに役立つプログラムを確認できます。"), TraditionalChinese => en("查看適用於 Xiaoxin Pad 的實用程式。"), Vietnamese => en("Xem các chương trình hữu ích cho Xiaoxin Pad."), Greek => en("Δείτε χρήσιμα προγράμματα για το Xiaoxin Pad."), Hindi => en("Xiaoxin Pad के लिए उपयोगी प्रोग्राम देखें।"), Georgian => en("ნახეთ Xiaoxin Pad-ისთვის სასარგებლო პროგრამები."), Dutch => en("Bekijk nuttige programma's voor de Xiaoxin Pad."), Arabic => en("تحقق من البرامج المفيدة لجهاز Xiaoxin Pad."), Spanish => en("Consulta programas útiles para Xiaoxin Pad."), Korean => None },
-        "후원하기" => match lang { English => en("Support"), Russian => en("Поддержать"), Japanese => en("支援する"), TraditionalChinese => en("贊助"), Vietnamese => en("Ủng hộ"), Greek => en("Υποστήριξη"), Hindi => en("समर्थन करें"), Georgian => en("მხარდაჭერა"), Dutch => en("Ondersteunen"), Arabic => en("الدعم"), Spanish => en("Apoyar"), Korean => None },
-        "개발자에게 큰 힘과 응원이 됩니다." => match lang { English => en("Your support greatly helps the developer."), Russian => en("Ваша поддержка очень помогает разработчику."), Japanese => en("開発者の大きな励みになります。"), TraditionalChinese => en("您的支持是開發者很大的鼓勵。"), Vietnamese => en("Sự ủng hộ của bạn là động lực lớn cho nhà phát triển."), Greek => en("Η υποστήριξή σας βοηθά πολύ τον προγραμματιστή."), Hindi => en("आपका समर्थन डेवलपर के लिए बहुत मददगार है।"), Georgian => en("თქვენი მხარდაჭერა ძალიან ეხმარება დეველოპერს."), Dutch => en("Uw steun helpt de ontwikkelaar enorm."), Arabic => en("دعمك يساعد المطور كثيرًا."), Spanish => en("Tu apoyo ayuda mucho al desarrollador."), Korean => None },
-        "프로그램 업데이트" => match lang { English => en("Program Update"), Russian => en("Обновление программы"), Japanese => en("プログラム更新"), TraditionalChinese => en("程式更新"), Vietnamese => en("Cập nhật chương trình"), Greek => en("Ενημέρωση προγράμματος"), Hindi => en("प्रोग्राम अपडेट"), Georgian => en("პროგრამის განახლება"), Dutch => en("Programma-update"), Arabic => en("تحديث البرنامج"), Spanish => en("Actualización del programa"), Korean => None },
-        "LPMBox 최신 릴리즈 버전을 확인합니다." => match lang { English => en("Check the latest LPMBox release."), Russian => en("Проверить последнюю версию LPMBox."), Japanese => en("LPMBoxの最新リリースを確認します。"), TraditionalChinese => en("檢查最新的 LPMBox 版本。"), Vietnamese => en("Kiểm tra bản phát hành LPMBox mới nhất."), Greek => en("Ελέγξτε την πιο πρόσφατη έκδοση του LPMBox."), Hindi => en("नवीनतम LPMBox रिलीज़ जांचें।"), Georgian => en("შეამოწმეთ LPMBox-ის უახლესი ვერსია."), Dutch => en("Controleer de nieuwste LPMBox-release."), Arabic => en("تحقق من أحدث إصدار من LPMBox."), Spanish => en("Comprobar la última versión de LPMBox."), Korean => None },
-        "피드백" => match lang { English => en("Feedback"), Russian => en("Обратная связь"), Japanese => en("フィードバック"), TraditionalChinese => en("意見回饋"), Vietnamese => en("Phản hồi"), Greek => en("Σχόλια"), Hindi => en("प्रतिक्रिया"), Georgian => en("უკუკავშირი"), Dutch => en("Feedback"), Arabic => en("ملاحظات"), Spanish => en("Comentarios"), Korean => None },
-        "의견을 주시면 프로그램이 완벽해질 수 있습니다." => match lang { English => en("Your feedback helps improve the program."), Russian => en("Ваш отзыв поможет улучшить программу."), Japanese => en("ご意見によりプログラムを改善できます。"), TraditionalChinese => en("您的意見可協助改善程式。"), Vietnamese => en("Phản hồi của bạn giúp chương trình hoàn thiện hơn."), Greek => en("Τα σχόλιά σας βοηθούν στη βελτίωση του προγράμματος."), Hindi => en("आपकी प्रतिक्रिया प्रोग्राम को बेहतर बनाने में मदद करती है।"), Georgian => en("თქვენი უკუკავშირი ეხმარება პროგრამის გაუმჯობესებას."), Dutch => en("Uw feedback helpt het programma te verbeteren."), Arabic => en("تساعد ملاحظاتك على تحسين البرنامج."), Spanish => en("Tus comentarios ayudan a mejorar el programa."), Korean => None },
-        "OTA(업데이트)" => match lang { English => en("OTA (Update)"), Russian => en("OTA (обновление)"), Japanese => en("OTA（アップデート）"), TraditionalChinese => en("OTA（更新）"), Vietnamese => en("OTA (Cập nhật)"), Greek => en("OTA (Ενημέρωση)"), Hindi => en("OTA (अपडेट)"), Georgian => en("OTA (განახლება)"), Dutch => en("OTA (update)"), Arabic => en("OTA (تحديث)"), Spanish => en("OTA (actualización)"), Korean => None },
-        "업데이트 기능을 활성화 또는 비활성화로 설정합니다." => match lang { English => en("Enable or disable the update feature."), Russian => en("Включите или отключите функцию обновления."), Japanese => en("更新機能を有効または無効に設定します。"), TraditionalChinese => en("啟用或停用更新功能。"), Vietnamese => en("Bật hoặc tắt chức năng cập nhật."), Greek => en("Ενεργοποιήστε ή απενεργοποιήστε τη λειτουργία ενημέρωσης."), Hindi => en("अपडेट सुविधा को सक्षम या अक्षम करें।"), Georgian => en("ჩართეთ ან გამორთეთ განახლების ფუნქცია."), Dutch => en("Schakel de updatefunctie in of uit."), Arabic => en("قم بتفعيل أو تعطيل ميزة التحديث."), Spanish => en("Activa o desactiva la función de actualización."), Korean => None },
-        "국가 코드 재설정" => match lang { English => en("Country Code Reset"), Russian => en("Сброс кода страны"), Japanese => en("国コード再設定"), TraditionalChinese => en("國家代碼重設"), Vietnamese => en("Đặt lại mã quốc gia"), Greek => en("Επαναφορά κωδικού χώρας"), Hindi => en("देश कोड रीसेट"), Georgian => en("ქვეყნის კოდის გადაყენება"), Dutch => en("Landcode resetten"), Arabic => en("إعادة ضبط رمز البلد"), Spanish => en("Restablecer código de país"), Korean => None },
-        "기기에 설정된 국가 코드를 변경합니다." => match lang { English => en("Change the country code set on the device."), Russian => en("Изменить код страны, заданный на устройстве."), Japanese => en("デバイスに設定された国コードを変更します。"), TraditionalChinese => en("變更裝置上設定的國家代碼。"), Vietnamese => en("Thay đổi mã quốc gia đã đặt trên thiết bị."), Greek => en("Αλλάξτε τον κωδικό χώρας που έχει οριστεί στη συσκευή."), Hindi => en("डिवाइस पर सेट देश कोड बदलें।"), Georgian => en("შეცვალეთ მოწყობილობაზე დაყენებული ქვეყნის კოდი."), Dutch => en("Wijzig de landcode die op het apparaat is ingesteld."), Arabic => en("تغيير رمز البلد المحدد على الجهاز."), Spanish => en("Cambia el código de país configurado en el dispositivo."), Korean => None },
-        "작업 로그" => match lang { English => en("Work Log"), Russian => en("Журнал работы"), Japanese => en("作業ログ"), TraditionalChinese => en("工作日誌"), Vietnamese => en("Nhật ký công việc"), Greek => en("Αρχείο εργασιών"), Hindi => en("कार्य लॉग"), Georgian => en("სამუშაო ჟურნალი"), Dutch => en("Werklog"), Arabic => en("سجل العمل"), Spanish => en("Registro de trabajo"), Korean => None },
-        "로그 내보내기" => match lang { English => en("Export log"), Russian => en("Экспорт журнала"), Japanese => en("ログをエクスポート"), TraditionalChinese => en("匯出日誌"), Vietnamese => en("Xuất nhật ký"), Greek => en("Εξαγωγή αρχείου"), Hindi => en("लॉग निर्यात करें"), Georgian => en("ჟურნალის ექსპორტი"), Dutch => en("Log exporteren"), Arabic => en("تصدير السجل"), Spanish => en("Exportar registro"), Korean => None },
-        "로그 지우기" => match lang { English => en("Clear log"), Russian => en("Очистить журнал"), Japanese => en("ログを消去"), TraditionalChinese => en("清除日誌"), Vietnamese => en("Xóa nhật ký"), Greek => en("Εκκαθάριση αρχείου"), Hindi => en("लॉग साफ़ करें"), Georgian => en("ჟურნალის გასუფთავება"), Dutch => en("Log wissen"), Arabic => en("مسح السجل"), Spanish => en("Borrar registro"), Korean => None },
-        "국가 코드" => match lang { English => en("Country Code"), Russian => en("Код страны"), Japanese => en("国コード"), TraditionalChinese => en("國家代碼"), Vietnamese => en("Mã quốc gia"), Greek => en("Κωδικός χώρας"), Hindi => en("देश कोड"), Georgian => en("ქვეყნის კოდი"), Dutch => en("Landcode"), Arabic => en("رمز البلد"), Spanish => en("Código de país"), Korean => None },
-        "펌웨어 버전" => match lang { English => en("Firmware version"), Russian => en("Версия прошивки"), Japanese => en("ファームウェアバージョン"), TraditionalChinese => en("韌體版本"), Vietnamese => en("Phiên bản firmware"), Greek => en("Έκδοση firmware"), Hindi => en("फर्मवेयर संस्करण"), Georgian => en("Firmware ვერსია"), Dutch => en("Firmwareversie"), Arabic => en("إصدار البرنامج الثابت"), Spanish => en("Versión de firmware"), Korean => None },
-        "설정 언어" => match lang { English => en("System language"), Russian => en("Язык системы"), Japanese => en("設定言語"), TraditionalChinese => en("系統語言"), Vietnamese => en("Ngôn ngữ hệ thống"), Greek => en("Γλώσσα συστήματος"), Hindi => en("सिस्टम भाषा"), Georgian => en("სისტემის ენა"), Dutch => en("Systeemtaal"), Arabic => en("لغة النظام"), Spanish => en("Idioma del sistema"), Korean => None },
-        "와이드바인 레벨" => match lang { English => en("Widevine level"), Russian => en("Уровень Widevine"), Japanese => en("Widevineレベル"), TraditionalChinese => en("Widevine 等級"), Vietnamese => en("Cấp Widevine"), Greek => en("Επίπεδο Widevine"), Hindi => en("Widevine स्तर"), Georgian => en("Widevine დონე"), Dutch => en("Widevine-niveau"), Arabic => en("مستوى Widevine"), Spanish => en("Nivel Widevine"), Korean => None },
-        "기기에 원본 롬" => match lang { English => en("Original ROM"), Russian => en("Исходная ROM"), Japanese => en("デバイスの元ROM"), TraditionalChinese => en("裝置原始 ROM"), Vietnamese => en("ROM gốc trên thiết bị"), Greek => en("Αρχική ROM συσκευής"), Hindi => en("मूल ROM"), Georgian => en("ორიგინალი ROM"), Dutch => en("Originele ROM"), Arabic => en("الروم الأصلي"), Spanish => en("ROM original"), Korean => None },
-        "기기에 설치한 롬" => match lang { English => en("Installed ROM"), Russian => en("Установленная ROM"), Japanese => en("インストール済みROM"), TraditionalChinese => en("已安裝 ROM"), Vietnamese => en("ROM đã cài"), Greek => en("Εγκατεστημένη ROM"), Hindi => en("इंस्टॉल किया गया ROM"), Georgian => en("დაყენებული ROM"), Dutch => en("Geïnstalleerde ROM"), Arabic => en("الروم المثبت"), Spanish => en("ROM instalada"), Korean => None },
-        "설정된 슬롯 값" => match lang { English => en("Active slot"), Russian => en("Активный слот"), Japanese => en("設定スロット値"), TraditionalChinese => en("已設定 Slot 值"), Vietnamese => en("Slot đã đặt"), Greek => en("Ενεργό slot"), Hindi => en("सेट स्लॉट मान"), Georgian => en("დაყენებული სლოტი"), Dutch => en("Actieve slot"), Arabic => en("قيمة الفتحة النشطة"), Spanish => en("Slot activo"), Korean => None },
-        "하드웨어 정보" => match lang { English => en("Hardware info"), Russian => en("Информация об оборудовании"), Japanese => en("ハードウェア情報"), TraditionalChinese => en("硬體資訊"), Vietnamese => en("Thông tin phần cứng"), Greek => en("Πληροφορίες υλικού"), Hindi => en("हार्डवेयर जानकारी"), Georgian => en("ჰარდვერის ინფორმაცია"), Dutch => en("Hardware-info"), Arabic => en("معلومات العتاد"), Spanish => en("Información de hardware"), Korean => None },
-        "AP 칩셋" => match lang { English => en("AP chipset"), Russian => en("AP чипсет"), Japanese => en("APチップセット"), TraditionalChinese => en("AP 晶片組"), Vietnamese => en("Chipset AP"), Greek => en("Chipset AP"), Hindi => en("AP चिपसेट"), Georgian => en("AP ჩიპსეტი"), Dutch => en("AP-chipset"), Arabic => en("مجموعة شرائح AP"), Spanish => en("Chipset AP"), Korean => None },
-        "플랫폼" => match lang { English => en("Platform"), Russian => en("Платформа"), Japanese => en("プラットフォーム"), TraditionalChinese => en("平台"), Vietnamese => en("Nền tảng"), Greek => en("Πλατφόρμα"), Hindi => en("प्लेटफ़ॉर्म"), Georgian => en("პლატფორმა"), Dutch => en("Platform"), Arabic => en("المنصة"), Spanish => en("Plataforma"), Korean => None },
-        "시스템 업데이트(OTA)" => match lang { English => en("System update (OTA)"), Russian => en("Системное обновление (OTA)"), Japanese => en("システム更新（OTA）"), TraditionalChinese => en("系統更新（OTA）"), Vietnamese => en("Cập nhật hệ thống (OTA)"), Greek => en("Ενημέρωση συστήματος (OTA)"), Hindi => en("सिस्टम अपडेट (OTA)"), Georgian => en("სისტემის განახლება (OTA)"), Dutch => en("Systeemupdate (OTA)"), Arabic => en("تحديث النظام (OTA)"), Spanish => en("Actualización del sistema (OTA)"), Korean => None },
-        "시리얼 넘버" => match lang { English => en("Serial number"), Russian => en("Серийный номер"), Japanese => en("シリアル番号"), TraditionalChinese => en("序號"), Vietnamese => en("Số sê-ri"), Greek => en("Σειριακός αριθμός"), Hindi => en("सीरियल नंबर"), Georgian => en("სერიული ნომერი"), Dutch => en("Serienummer"), Arabic => en("الرقم التسلسلي"), Spanish => en("Número de serie"), Korean => None },
-        "알 수 없음" => match lang { English => en("Unknown"), Russian => en("Неизвестно"), Japanese => en("不明"), TraditionalChinese => en("未知"), Vietnamese => en("Không rõ"), Greek => en("Άγνωστο"), Hindi => en("अज्ञात"), Georgian => en("უცნობია"), Dutch => en("Onbekend"), Arabic => en("غير معروف"), Spanish => en("Desconocido"), Korean => None },
-        "감지 전" => match lang { English => en("Not detected yet"), Russian => en("Еще не обнаружено"), Japanese => en("未検出"), TraditionalChinese => en("尚未偵測"), Vietnamese => en("Chưa phát hiện"), Greek => en("Δεν εντοπίστηκε ακόμη"), Hindi => en("अभी पता नहीं चला"), Georgian => en("ჯერ არ არის აღმოჩენილი"), Dutch => en("Nog niet gedetecteerd"), Arabic => en("لم يتم الاكتشاف بعد"), Spanish => en("Aún no detectado"), Korean => None },
-        "작업 중" => match lang { English => en("Working"), Russian => en("Выполняется"), Japanese => en("作業中"), TraditionalChinese => en("工作中"), Vietnamese => en("Đang xử lý"), Greek => en("Σε εξέλιξη"), Hindi => en("कार्य चल रहा है"), Georgian => en("მიმდინარეობს"), Dutch => en("Bezig"), Arabic => en("جارٍ العمل"), Spanish => en("Trabajando"), Korean => None },
-        "대기 중" => match lang { English => en("Idle"), Russian => en("Ожидание"), Japanese => en("待機中"), TraditionalChinese => en("待機中"), Vietnamese => en("Đang chờ"), Greek => en("Σε αναμονή"), Hindi => en("प्रतीक्षा में"), Georgian => en("მოლოდინში"), Dutch => en("Inactief"), Arabic => en("في الانتظار"), Spanish => en("En espera"), Korean => None },
-        "선택 안 됨" => match lang { English => en("Not selected"), Russian => en("Не выбрано"), Japanese => en("未選択"), TraditionalChinese => en("未選擇"), Vietnamese => en("Chưa chọn"), Greek => en("Δεν επιλέχθηκε"), Hindi => en("चयनित नहीं"), Georgian => en("არჩეული არ არის"), Dutch => en("Niet geselecteerd"), Arabic => en("غير محدد"), Spanish => en("No seleccionado"), Korean => None },
-        "선택 불가" => match lang { English => en("Unavailable"), Russian => en("Недоступно"), Japanese => en("選択不可"), TraditionalChinese => en("無法選擇"), Vietnamese => en("Không khả dụng"), Greek => en("Μη διαθέσιμο"), Hindi => en("उपलब्ध नहीं"), Georgian => en("მიუწვდომელია"), Dutch => en("Niet beschikbaar"), Arabic => en("غير متاح"), Spanish => en("No disponible"), Korean => None },
-        "시작 전 확인" => match lang { English => en("Before you start"), Russian => en("Перед началом"), Japanese => en("開始前の確認"), TraditionalChinese => en("開始前確認"), Vietnamese => en("Kiểm tra trước khi bắt đầu"), Greek => en("Πριν ξεκινήσετε"), Hindi => en("शुरू करने से पहले"), Georgian => en("დაწყებამდე"), Dutch => en("Vóór starten"), Arabic => en("قبل البدء"), Spanish => en("Antes de empezar"), Korean => None },
-        "새로운 업데이트가 있습니다." => match lang { English => en("A new update is available."), Russian => en("Доступно новое обновление."), Japanese => en("新しいアップデートがあります。"), TraditionalChinese => en("有新的更新。"), Vietnamese => en("Có bản cập nhật mới."), Greek => en("Υπάρχει νέα ενημέρωση."), Hindi => en("एक नया अपडेट उपलब्ध है।"), Georgian => en("ხელმისაწვდომია ახალი განახლება."), Dutch => en("Er is een nieuwe update beschikbaar."), Arabic => en("يتوفر تحديث جديد."), Spanish => en("Hay una nueva actualización disponible."), Korean => None },
-        "현재 버전의 문제를\n해결하고 업그레이드한 파일을\n감지했습니다." => match lang { English => en("A file that fixes issues in the current version\nand upgrades the program\nwas detected."), Russian => en("Обнаружен файл, который исправляет проблемы\nтекущей версии и обновляет программу."), Japanese => en("現在のバージョンの問題を解決し\nアップグレードしたファイルを\n検出しました。"), TraditionalChinese => en("已偵測到可修正目前版本問題\n並升級程式的檔案。"), Vietnamese => en("Đã phát hiện tệp khắc phục sự cố\ncủa phiên bản hiện tại và nâng cấp chương trình."), Greek => en("Εντοπίστηκε αρχείο που διορθώνει προβλήματα\nτης τρέχουσας έκδοσης και αναβαθμίζει το πρόγραμμα."), Hindi => en("वर्तमान संस्करण की समस्याएं ठीक करने\nऔर प्रोग्राम अपग्रेड करने वाली फ़ाइल मिली है।"), Georgian => en("აღმოჩენილია ფაილი, რომელიც აგვარებს მიმდინარე ვერსიის პრობლემებს\nდა აახლებს პროგრამას."), Dutch => en("Er is een bestand gevonden dat problemen\nin de huidige versie oplost en het programma bijwerkt."), Arabic => en("تم اكتشاف ملف يعالج مشاكل الإصدار الحالي\nويرقي البرنامج."), Spanish => en("Se detectó un archivo que corrige problemas\nde la versión actual y actualiza el programa."), Korean => None },
-        "파일 업데이트 (권장)" => match lang { English => en("File update (recommended)"), Russian => en("Обновить файл (рекомендуется)"), Japanese => en("ファイル更新（推奨）"), TraditionalChinese => en("檔案更新（建議）"), Vietnamese => en("Cập nhật tệp (khuyến nghị)"), Greek => en("Ενημέρωση αρχείου (συνιστάται)"), Hindi => en("फ़ाइल अपडेट (अनुशंसित)"), Georgian => en("ფაილის განახლება (რეკომენდებულია)"), Dutch => en("Bestand bijwerken (aanbevolen)"), Arabic => en("تحديث الملف (موصى به)"), Spanish => en("Actualizar archivo (recomendado)"), Korean => None },
-        "다음에 하기" => match lang { English => en("Later"), Russian => en("Позже"), Japanese => en("後で"), TraditionalChinese => en("稍後再說"), Vietnamese => en("Để sau"), Greek => en("Αργότερα"), Hindi => en("बाद में"), Georgian => en("მოგვიანებით"), Dutch => en("Later"), Arabic => en("لاحقًا"), Spanish => en("Más tarde"), Korean => None },
-        "국가 코드 변경" => match lang { English => en("Change Country Code"), Russian => en("Изменить код страны"), Japanese => en("国コード変更"), TraditionalChinese => en("變更國家代碼"), Vietnamese => en("Đổi mã quốc gia"), Greek => en("Αλλαγή κωδικού χώρας"), Hindi => en("देश कोड बदलें"), Georgian => en("ქვეყნის კოდის შეცვლა"), Dutch => en("Landcode wijzigen"), Arabic => en("تغيير رمز البلد"), Spanish => en("Cambiar código de país"), Korean => None },
-        "국가 코드 또는 국가명 검색" => match lang { English => en("Search country code or country name"), Russian => en("Поиск кода или названия страны"), Japanese => en("国コードまたは国名を検索"), TraditionalChinese => en("搜尋國家代碼或國家名稱"), Vietnamese => en("Tìm mã quốc gia hoặc tên quốc gia"), Greek => en("Αναζήτηση κωδικού ή ονόματος χώρας"), Hindi => en("देश कोड या देश का नाम खोजें"), Georgian => en("ქვეყნის კოდის ან სახელის ძებნა"), Dutch => en("Zoek landcode of landnaam"), Arabic => en("ابحث عن رمز البلد أو اسم البلد"), Spanish => en("Buscar código o nombre de país"), Korean => None },
-        "검색 결과가 없습니다." => match lang { English => en("No results found."), Russian => en("Результаты не найдены."), Japanese => en("検索結果がありません。"), TraditionalChinese => en("沒有搜尋結果。"), Vietnamese => en("Không có kết quả."), Greek => en("Δεν βρέθηκαν αποτελέσματα."), Hindi => en("कोई परिणाम नहीं मिला।"), Georgian => en("შედეგები არ მოიძებნა."), Dutch => en("Geen resultaten gevonden."), Arabic => en("لم يتم العثور على نتائج."), Spanish => en("No se encontraron resultados."), Korean => None },
-        "MTK 드라이버 설치가 필요합니다!" => match lang { English => en("MTK driver installation is required!"), Russian => en("Требуется установка драйвера MTK!"), Japanese => en("MTKドライバーのインストールが必要です！"), TraditionalChinese => en("需要安裝 MTK 驅動程式！"), Vietnamese => en("Cần cài đặt trình điều khiển MTK!"), Greek => en("Απαιτείται εγκατάσταση οδηγού MTK!"), Hindi => en("MTK ड्राइवर इंस्टॉल करना आवश्यक है!"), Georgian => en("საჭიროა MTK დრაივერის დაყენება!"), Dutch => en("Installatie van de MTK-driver is vereist!"), Arabic => en("يلزم تثبيت برنامج تشغيل MTK!"), Spanish => en("¡Se requiere instalar el controlador MTK!"), Korean => None },
-        "LPMBOX를 사용하기 위해선\n반드시 설치가 필요합니다\n드라이버 설치를 해주세요." => match lang { English => en("To use LPMBOX,\nthe driver must be installed.\nPlease install the driver."), Russian => en("Для использования LPMBOX\nнеобходимо установить драйвер.\nУстановите драйвер."), Japanese => en("LPMBOXを使用するには\nドライバーのインストールが必要です。\nドライバーをインストールしてください。"), TraditionalChinese => en("若要使用 LPMBOX，\n必須安裝驅動程式。\n請安裝驅動程式。"), Vietnamese => en("Để sử dụng LPMBOX,\nbạn phải cài đặt trình điều khiển.\nVui lòng cài đặt trình điều khiển."), Greek => en("Για να χρησιμοποιήσετε το LPMBOX,\nπρέπει να εγκατασταθεί ο οδηγός.\nΕγκαταστήστε τον οδηγό."), Hindi => en("LPMBOX का उपयोग करने के लिए\nड्राइवर इंस्टॉल होना आवश्यक है।\nकृपया ड्राइवर इंस्टॉल करें।"), Georgian => en("LPMBOX-ის გამოსაყენებლად\nდრაივერის დაყენება აუცილებელია.\nგთხოვთ დააყენოთ დრაივერი."), Dutch => en("Om LPMBOX te gebruiken\nmoet de driver zijn geïnstalleerd.\nInstalleer de driver."), Arabic => en("لاستخدام LPMBOX،\nيجب تثبيت برنامج التشغيل.\nيرجى تثبيت برنامج التشغيل."), Spanish => en("Para usar LPMBOX,\nes necesario instalar el controlador.\nInstala el controlador."), Korean => None },
-        _ => None,
-    }
-}
-
-fn lpm_translate_phrasewise(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !content.chars().any(|c| ('가'..='힣').contains(&c)) {
-        return content;
-    }
-
-    let pairs = lpm_phrase_pairs(lang);
-    let mut out = content;
-    for (from, to) in pairs {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("proinfo 파티션만 플래싱하려면 선택한 image 폴더의 flash.xml, scatter, DA 파일이 필요합니다.", "To flash only the proinfo partition, flash.xml, scatter, and DA files from the selected image folder are required."),
-            ("image 폴더 안에 flash.xml, scatter, DA 파일이 올바르게 있는지 확인해주세요.", "Check that flash.xml, scatter, and DA files are correctly placed in the image folder."),
-            ("화면 렌더링 성능을 위해 생략되었습니다. 전체 내용은 로그 저장으로 확인할 수 있습니다.", "were omitted for screen rendering performance. You can check the full contents by saving the log."),
-            ("proinfo 전용 Flash Plan 준비 및 작업용 scatter/xml 생성", "proinfo-only Flash Plan preparation and work scatter/xml generation"),
-            ("개발자 옵션에서 'USB 디버깅'을 활성화로 설정 한 다음 다시 시도해주세요.", "Enable 'USB debugging' in Developer options and try again."),
-            ("기기 연결이 끊겼습니다. 선택한 image 폴더 정보 화면으로 돌아갑니다.", "The device was disconnected. Returning to the selected image folder information screen."),
-            ("국가 코드 재설정용 재부팅 및 MediaTek PreLoader 포트 감지", "reboot for country code reset and MediaTek PreLoader port detection"),
-            ("ROW(글로벌) 펌웨어 업데이트 [데이터 유지] 작업이 완료되었습니다.", "ROW (global) firmware update [keep data] completed."),
-            ("download_agent 폴더의 기존 proinfo 파일 제거 실패", "failed to remove existing proinfo file in download_agent folder"),
-            ("image 폴더 유형이 PRC(중국 내수롬)이므로 불가능 합니다.", "Unavailable because the image folder type is PRC (China ROM)."),
-            ("외부 adb.exe server가 USB를 점유 중일 수 있습니다", "An external adb.exe server may be occupying USB"),
-            ("기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다.", "Fixes issues such as a device that will not turn on or endless rebooting."),
-            ("Flash Plan 준비 및 작업용 scatter/xml 생성", "Flash Plan preparation and work scatter/xml generation"),
-            ("proinfo 파일에 국가 코드가 설정 되었는지 확인합니다.", "Checking whether the country code was set in the proinfo file."),
-            ("기기가 연결 되어있지 않거나, ADB가 감지되지 않습니다.", "The device is not connected or ADB was not detected."),
-            ("ROM 타입을 확인할 수 없어 업데이트 실행을 보류합니다.", "Update is on hold because the ROM type cannot be verified."),
-            ("ROW(글로벌롬)기기에 PRC(중국 내수롬)을 설치합니다.", "Installs PRC (China ROM) on a ROW (global ROM) device."),
-            ("PRC(중국 내수롬)기기에 ROW(글로벌롬)을 설치합니다.", "Installs ROW (global ROM) on a PRC (China ROM) device."),
-            ("proinfo 파티션은 기기 복구 루틴에서 비활성화합니다.", "The proinfo partition is disabled in the device recovery routine."),
-            ("국가 코드 변경을 위해 proinfo 파티션을 백업합니다.", "Backing up the proinfo partition to change the country code."),
-            ("수정한 proinfo 파일을 image 폴더로 이동합니다.", "Moving the modified proinfo file to the image folder."),
-            ("PRC(중국 내수롬) 설치는 데이터 초기화가 필수입니다.", "Data wipe is required when installing PRC (China ROM)."),
-            ("PRC(중국 내수롬)은 국가 코드를 변경할 수 없습니다.", "Country code cannot be changed for PRC (China ROM)."),
-            ("확인 가능한 LPMBox 릴리즈 버전을 찾지 못했습니다.", "No verifiable LPMBox release version was found."),
-            ("케이블을 PC 후면(노트북은 상관 없음)에 꽂아주세요.", "Connect the cable to a rear USB port on the PC. (Not required for laptops.)"),
-            ("기기가 연결되어 있지 않아 설치를 실행할 수 없습니다.", "Cannot install because the device is not connected."),
-            ("ROM 타입을 확인할 수 없어 설치 실행을 보류합니다.", "Installation is on hold because the ROM type cannot be verified."),
-            ("SPFlashToolV6 proinfo 파티션만 플래싱", "SPFlashToolV6 flashing proinfo partition only"),
-            ("올바른 데이터 케이블을 사용해주세요. (QnA 참고)", "Use the correct data cable. (See Q&A.)"),
-            ("안정성을 위해 데이터 초기화를 필수적으로 해야합니다.", "Data wipe is required for stability."),
-            ("먼저 ROM 작업에서 image 폴더를 선택해주세요.", "Please select an image folder from ROM Tasks first."),
-            ("설치/업데이트 실행 단계에서 이 펌웨어는 차단됩니다.", "This firmware will be blocked during install/update execution."),
-            ("옵션 선택 페이지와 국가 코드 변경 없이 진행합니다.", "Proceeding without the options page or country code change."),
-            ("image 폴더의 기존 proinfo 파일 제거 실패", "failed to remove existing proinfo file in the image folder"),
-            ("PRC/ROW 설치 [데이터 초기화]를 시도해주세요.", "Try PRC/ROW install [data wipe]."),
-            ("PRC(중국 내수롬) 업데이트는 지원하지 않습니다.", "PRC (China ROM) update is not supported."),
-            ("안정성을 위해 데이터 초기화를 필수적으로 해야합니다", "Data wipe is required for stability"),
-            ("기기 복구 [데이터 초기화] 작업이 완료되었습니다.", "Device recovery [data wipe] completed."),
-            ("current slot A 강제 단계를 시작합니다.", "Starting the force current slot A step."),
-            ("기기가 PRC(중국 내수롬)이므로 불가능 합니다.", "Unavailable because the device is PRC (China ROM)."),
-            ("USB 디버깅 활성화 설정 후 다시 시도해주세요.", "Enable USB debugging and try again."),
-            ("PRC/ROW 펌웨어 설치 작업이 완료되었습니다.", "PRC/ROW firmware installation completed."),
-            ("OTA(업데이트) 비활성화 작업이 완료되었습니다.", "OTA update disable task completed."),
-            ("MediaTek 드라이버가 설치 되어있지 않습니다", "MediaTek driver is not installed"),
-            ("기기에 ROW(글로벌롬) 버전을 업데이트 합니다.", "Updating the device to a ROW (global ROM) version."),
-            ("GitHub 릴리즈 응답 형식이 예상과 다릅니다.", "GitHub release response format is unexpected."),
-            ("기기가 연결되어 있지 않아 실행할 수 없습니다.", "Cannot run because the device is not connected."),
-            ("proinfo 백업 및 선택한 국가 코드로 수정", "proinfo backup and modification to the selected country code"),
-            ("OTA(업데이트) 활성화 작업이 완료되었습니다.", "OTA update enable task completed."),
-            ("기기에 설치된 버전보다 낮을 경우/초기화 O.", "If it is lower than the installed version: wipe required."),
-            ("기기에 설치된 버전보다 높은 경우/초기화 X.", "If it is higher than the installed version: no wipe."),
-            ("MTK 드라이버 설치 파일 준비를 시작합니다.", "Preparing the MTK driver installer."),
-            ("GitHub 릴리즈 정보를 가져오지 못했습니다", "Failed to fetch GitHub release information"),
-            ("올바른 image 폴더로 다시 시도해 주세요.", "Try again with the correct image folder."),
-            ("ROW(글로벌롬) 업데이트로 진행해 주세요.", "Please proceed with ROW (global ROM) update."),
-            ("중국 내수롬과 글로벌롬을 자유롭게 변경 가능", "Switch freely between China ROM and global ROM"),
-            ("'펌웨어 설치 실패' 등 기기를 복구합니다.", "Recovers the device from issues such as firmware installation failure."),
-            ("MTK 드라이버 설치 작업이 완료되었습니다.", "MTK driver installation task completed."),
-            ("MediaTek PreLoader 포트 감지", "MediaTek PreLoader port detection"),
-            ("MTK 드라이버 설치 후 다시 시도해주세요.", "Install the MTK driver and try again."),
-            ("current slot stage 필요 여부", "current slot stage required"),
-            ("시작하기 전 데이터 백업 후 진행해주세요.", "Back up your data before starting."),
-            ("proinfo 파티션 백업을 성공했습니다.", "proinfo partition backup succeeded."),
-            ("PC(노트북)와 연결한 태블릿에 잠금 해제", "Unlock the tablet connected to the PC/laptop"),
-            ("ROW(글로벌롬) 버전을 업데이트합니다.", "Updates the ROW (global ROM) version."),
-            ("USB ADB 기기가 감지되지 않았습니다", "USB ADB device was not detected"),
-            ("기존 proinfo 백업 파일 제거 실패", "failed to remove existing proinfo backup file"),
-            ("proinfo에 국가 코드를 변경합니다.", "Changing the country code in proinfo."),
-            ("최신 릴리즈 버전을 해석하지 못했습니다.", "Failed to parse latest release version."),
-            ("글로벌롬 펌웨어 버전을 업데이트합니다.", "Updates the global ROM firmware version."),
-            ("활성화 할 경우 기기를 초기화 합니다.", "If enabled, the device will be wiped."),
-            ("국가 코드 재설정 작업이 완료되었습니다", "Country code reset task completed"),
-            ("Fastboot 기기 감지 시간 초과", "Fastboot device detection timed out"),
-            ("ADB 기기 감지 및 기기 정보 확인", "ADB device detection and device information check"),
-            ("image 폴더 검사 및 플래싱 준비", "image folder check and flashing preparation"),
-            ("current slot A 설정 실패", "failed to set current slot A"),
-            ("SPFlashToolV6 ROM 설치", "SPFlashToolV6 ROM installation"),
-            ("수정한 proinfo 플래싱용 재부팅", "reboot for flashing the modified proinfo"),
-            ("MTK 드라이버 설치 여부 확인 실패", "Failed to check MTK driver installation"),
-            ("메세지 창 왼쪽 중간 체크 박스 체크", "Check the checkbox in the middle-left of the message window"),
-            ("GitHub 응답 JSON 파싱 실패", "Failed to parse GitHub response JSON"),
-            ("LPMBOX를 사용할 수 없습니다.", "cannot use LPMBOX."),
-            ("기기에 맞는 image 폴더를 선택", "Select an image folder that matches the device"),
-            ("국가 코드 재설정 작업을 시작합니다", "Starting the country code reset task"),
-            ("SPFlashToolV6 작업 완료", "SPFlashToolV6 task completed"),
-            ("spft_log 폴더를 제거했습니다", "removed the spft_log folder"),
-            ("proinfo 국가 코드 변경 실패", "Failed to change proinfo country code"),
-            ("proinfo 국가 코드 변경 완료", "proinfo country code change completed"),
-            ("외부 adb server가 감지되어", "External adb server was detected"),
-            ("ADB 명령어로 Slot 설정 완료", "Slot setting completed with ADB command"),
-            ("GitHub 응답을 읽지 못했습니다", "Failed to read GitHub response"),
-            ("현재 버전 값을 해석하지 못했습니다", "Failed to parse current version"),
-            ("partition 상세 정보 읽기", "partition detail read"),
-            ("PreLoader 포트 감지 완료", "PreLoader port detected"),
-            ("PreLoader 포트 감지 실패", "PreLoader port detection failed"),
-            ("작업 scatter XML 재파싱", "work scatter XML reparsing"),
-            ("ADB 명령어로 Slot 설정 중", "Setting slot with ADB command"),
-            ("25% 이상 충전 후 다시 시도", "Charge to at least 25% and try again"),
-            ("데이터 초기화가 필수이기 때문에", "Because data wipe is required"),
-            ("기기에 국가 코드를 변경합니다.", "Changes the country code on the device."),
-            ("MTK 드라이버 설치 감지 완료", "MTK driver installation detected"),
-            ("Fastboot 기기 감지 실패", "Fastboot device detection failed"),
-            ("current slot A 설정", "set current slot A"),
-            ("PreLoader 포트 감지 중", "Detecting PreLoader port"),
-            ("OTA(업데이트) 비활성화 실패", "OTA update disable failed"),
-            ("spft_log 폴더 제거 실패", "failed to remove spft_log folder"),
-            ("Fastboot 기기 재감지 중", "Re-detecting Fastboot device"),
-            ("올바른 image 폴더 재선택", "Reselect the correct image folder"),
-            ("올바르지 않은 국가 코드입니다", "invalid country code"),
-            ("OTA(업데이트) 활성화 실패", "OTA update enable failed"),
-            ("proinfo 패치 필요 여부", "proinfo patch required"),
-            ("ADB USB 직접 연결 실패", "Direct ADB USB connection failed"),
-            ("bootloader 모드 설정", "bootloader mode setting"),
-            ("Fastboot 기기 감지 중", "Detecting Fastboot device"),
-            ("기기에 배터리가 부족합니다.", "The device battery is too low."),
-            ("새로운 버전을 감지했습니다.", "A new version was detected."),
-            ("기기가 다시 감지되었습니다.", "The device was detected again."),
-            ("partition 목록 읽기", "partition list read"),
-            ("필수 partition 검사", "required partition check"),
-            ("backup 폴더 생성 실패", "failed to create backup folder"),
-            ("기기 ADB 단계 필요 여부", "device ADB stage required"),
-            ("PreLoader 감지 방식", "PreLoader detection method"),
-            ("올바른 기기를 연결해주세요.", "Connect the correct device."),
-            ("태블릿 확인에 실패했습니다", "Tablet verification failed"),
-            ("scatter XML 파싱", "scatter XML parsing"),
-            ("image 폴더 기본 검사", "basic image folder check"),
-            ("image 폴더 검사 실패", "image folder check failed"),
-            ("사용자가 선택한 국가 코드", "User-selected country code"),
-            ("작업 scatter.xml", "Work scatter.xml"),
-            ("다른 버전 파일로 재시도", "Try again with a different version file"),
-            ("patch plan 생성", "patch plan creation"),
-            ("patch plan 적용", "patch plan application"),
-            ("데이터 유지/초기화 정책", "data keep/wipe policy"),
-            ("안정성을 위해 5초 대기", "Waiting 5 seconds for stability"),
-            ("선택한 image 폴더", "selected image folder"),
-            ("patch 결과 재검증", "patch result recheck"),
-            ("다운로드 및 감지 완료", "download and detection completed"),
-            ("ADB 기기 확인 실패", "ADB device check failed"),
-            ("설치 금지 펌웨어입니다", "This firmware is blocked from installation"),
-            ("국가 코드 재설정 실패", "country code reset failed"),
-            ("ADB shell 실패", "ADB shell failed"),
-            ("원본 flash.xml", "Original flash.xml"),
-            ("작업 flash.xml", "Work flash.xml"),
-            ("MTK 드라이버 확인", "MTK driver check"),
-            ("DA 모드 진입 시작", "Starting DA mode entry"),
-            ("국가 코드 확인 완료", "country code verification completed"),
-            ("PRC(중국 내수롬)", "PRC (China ROM)"),
-            ("호환되지 않습니다.", "is not compatible."),
-            ("image 폴더 롬", "Image folder ROM"),
-            ("기기를 재시작합니다", "Restarting the device"),
-            ("patch 변경 수", "patch change count"),
-            ("원본 scatter", "Original scatter"),
-            ("올바른 기기 연결", "Connect the correct device"),
-            ("펌웨어 검사 실패", "Firmware check failed"),
-            ("펌웨어 검사 완료", "Firmware check completed"),
-            ("감지된 국가 코드", "Detected country code"),
-            ("선택한 국가 코드", "Selected country code"),
-            ("기기에 설치된 롬", "Installed ROM on device"),
-            ("차단 펌웨어 감지", "Blocked firmware detected"),
-            ("파티션 추출 성공", "partition extraction succeeded"),
-            ("태블릿 재부팅 중", "Rebooting tablet"),
-            ("플래싱 준비 실패", "flashing preparation failed"),
-            ("데이터 유지 여부", "keep data"),
-            ("로그가 없습니다.", "No logs."),
-            ("Allow(허용)", "Allow"),
-            ("ROW(글로벌롬)", "ROW (Global ROM)"),
-            ("사전 파일 준비", "Pre-file preparation"),
-            ("기기 복구 준비", "device recovery preparation"),
-            ("기기 복구 실패", "device recovery failed"),
-            ("포트가 감지되면", "When the port is detected"),
-            ("텍스트 파일을", "Saving the text file to"),
-            ("다운로드 실패", "download failed"),
-            ("연결한 기기", "Connected device"),
-            ("유효성 검사", "Validation"),
-            ("작업 로그를", "Saving the task log to"),
-            ("ROM 설치", "ROM installation"),
-            ("기기 연결", "Connect the device"),
-            ("확인 필요", "Needs check"),
-            ("확인 불가", "Cannot verify"),
-            ("저장합니다", "saving"),
-            ("작업 오류", "Task error"),
-            ("감지 실패", "Detection failed"),
-            ("검증 오류", "validation error"),
-            ("검증 경고", "validation warning"),
-            ("출력 경로", "output path"),
-            ("백업 실패", "backup failed"),
-            ("이전 로그", "previous log lines"),
-            ("DA 파일", "DA file"),
-            ("실행 시작", "execution started"),
-            ("종료 코드", "exit code"),
-            ("예정 명령", "planned command"),
-            ("사용 가능", "available"),
-            ("사용 불가", "unavailable"),
-            ("모두 통과", "all passed"),
-            ("누락 있음", "missing items"),
-            ("이상 충전", "or more charged"),
-            ("모델명", "Model"),
-            ("플랫폼", "Platform"),
-            ("글로벌", "Global"),
-            ("적용됨", "applied"),
-            ("미적용", "not applied"),
-            ("통과", "Passed"),
-            ("버전", "Version"),
-            ("폴더", "folder"),
-            ("경로", "path"),
-            ("실행", "execute"),
-            ("완료", "completed"),
-            ("주의", "Caution"),
-            ("중국", "China"),
-            ("내수", "China ROM"),
-            ("경고", "warning"),
-            ("있음", "Yes"),
-            ("없음", "No"),
-        ],
-        Russian => &[
-            ("데이터 초기화", "Сброс данных"),
-            ("중국 내수롬", "китайская ROM"),
-            ("국가 코드", "Код страны"),
-            ("다시 시도", "Повторите попытку"),
-            ("감지 실패", "Не удалось обнаружить"),
-            ("감지 완료", "Обнаружение завершено"),
-            ("업데이트", "Обновление"),
-            ("감지 중", "Обнаружение"),
-            ("글로벌롬", "глобальная ROM"),
-            ("재부팅", "Перезагрузка"),
-            ("플래싱", "Прошивка"),
-            ("모델명", "Модель"),
-            ("플랫폼", "Платформа"),
-            ("오류", "Ошибка"),
-            ("완료", "Готово"),
-            ("경고", "Предупреждение"),
-            ("안내", "Информация"),
-            ("작업", "Операция"),
-            ("기기", "Устройство"),
-            ("설치", "Установка"),
-            ("복구", "Восстановление"),
-            ("로그", "Журнал"),
-            ("선택", "Выбрать"),
-            ("취소", "Отмена"),
-            ("확인", "Проверка"),
-            ("백업", "Резервное копирование"),
-            ("실패", "Сбой"),
-            ("성공", "Успешно"),
-            ("버전", "Версия"),
-            ("있음", "Есть"),
-            ("없음", "Нет"),
-        ],
-        Japanese => &[
-            ("데이터 초기화", "データ初期化"),
-            ("중국 내수롬", "中国版ROM"),
-            ("국가 코드", "国コード"),
-            ("다시 시도", "再試行"),
-            ("감지 실패", "検出失敗"),
-            ("감지 완료", "検出完了"),
-            ("업데이트", "更新"),
-            ("감지 중", "検出中"),
-            ("글로벌롬", "グローバルROM"),
-            ("재부팅", "再起動"),
-            ("플래싱", "フラッシュ"),
-            ("모델명", "モデル名"),
-            ("플랫폼", "プラットフォーム"),
-            ("오류", "エラー"),
-            ("완료", "完了"),
-            ("경고", "警告"),
-            ("안내", "案内"),
-            ("작업", "作業"),
-            ("기기", "端末"),
-            ("설치", "インストール"),
-            ("복구", "復旧"),
-            ("로그", "ログ"),
-            ("선택", "選択"),
-            ("취소", "キャンセル"),
-            ("확인", "確認"),
-            ("백업", "バックアップ"),
-            ("실패", "失敗"),
-            ("성공", "成功"),
-            ("버전", "バージョン"),
-            ("있음", "あり"),
-            ("없음", "なし"),
-        ],
-        TraditionalChinese => &[
-            ("데이터 초기화", "資料初始化"),
-            ("중국 내수롬", "中國版 ROM"),
-            ("국가 코드", "國家代碼"),
-            ("다시 시도", "重試"),
-            ("감지 실패", "偵測失敗"),
-            ("감지 완료", "偵測完成"),
-            ("업데이트", "更新"),
-            ("감지 중", "偵測中"),
-            ("글로벌롬", "全球版 ROM"),
-            ("재부팅", "重新啟動"),
-            ("플래싱", "刷入"),
-            ("모델명", "型號"),
-            ("플랫폼", "平台"),
-            ("오류", "錯誤"),
-            ("완료", "完成"),
-            ("경고", "警告"),
-            ("안내", "提示"),
-            ("작업", "工作"),
-            ("기기", "裝置"),
-            ("설치", "安裝"),
-            ("복구", "修復"),
-            ("로그", "日誌"),
-            ("선택", "選擇"),
-            ("취소", "取消"),
-            ("확인", "確認"),
-            ("백업", "備份"),
-            ("실패", "失敗"),
-            ("성공", "成功"),
-            ("버전", "版本"),
-            ("있음", "有"),
-            ("없음", "無"),
-        ],
-        Vietnamese => &[
-            ("데이터 초기화", "Xóa dữ liệu"),
-            ("중국 내수롬", "ROM Trung Quốc"),
-            ("국가 코드", "Mã quốc gia"),
-            ("다시 시도", "Thử lại"),
-            ("감지 실패", "Không phát hiện được"),
-            ("감지 완료", "Đã phát hiện"),
-            ("업데이트", "Cập nhật"),
-            ("감지 중", "Đang phát hiện"),
-            ("글로벌롬", "ROM toàn cầu"),
-            ("재부팅", "Khởi động lại"),
-            ("플래싱", "Flash"),
-            ("모델명", "Tên mẫu"),
-            ("플랫폼", "Nền tảng"),
-            ("오류", "Lỗi"),
-            ("완료", "Hoàn tất"),
-            ("경고", "Cảnh báo"),
-            ("안내", "Hướng dẫn"),
-            ("작업", "Tác vụ"),
-            ("기기", "Thiết bị"),
-            ("설치", "Cài đặt"),
-            ("복구", "Khôi phục"),
-            ("로그", "Nhật ký"),
-            ("선택", "Chọn"),
-            ("취소", "Hủy"),
-            ("확인", "Kiểm tra"),
-            ("백업", "Sao lưu"),
-            ("실패", "Thất bại"),
-            ("성공", "Thành công"),
-            ("버전", "Phiên bản"),
-            ("있음", "Có"),
-            ("없음", "Không"),
-        ],
-        Greek => &[
-            ("데이터 초기화", "Διαγραφή δεδομένων"),
-            ("중국 내수롬", "κινεζική ROM"),
-            ("국가 코드", "Κωδικός χώρας"),
-            ("다시 시도", "Δοκιμάστε ξανά"),
-            ("감지 실패", "Αποτυχία εντοπισμού"),
-            ("감지 완료", "Εντοπισμός ολοκληρώθηκε"),
-            ("업데이트", "Ενημέρωση"),
-            ("감지 중", "Εντοπισμός"),
-            ("글로벌롬", "παγκόσμια ROM"),
-            ("재부팅", "Επανεκκίνηση"),
-            ("플래싱", "Flash"),
-            ("모델명", "Μοντέλο"),
-            ("플랫폼", "Πλατφόρμα"),
-            ("오류", "Σφάλμα"),
-            ("완료", "Ολοκληρώθηκε"),
-            ("경고", "Προειδοποίηση"),
-            ("안내", "Οδηγίες"),
-            ("작업", "Εργασία"),
-            ("기기", "Συσκευή"),
-            ("설치", "Εγκατάσταση"),
-            ("복구", "Ανάκτηση"),
-            ("로그", "Αρχείο καταγραφής"),
-            ("선택", "Επιλογή"),
-            ("취소", "Ακύρωση"),
-            ("확인", "Έλεγχος"),
-            ("백업", "Αντίγραφο ασφαλείας"),
-            ("실패", "Αποτυχία"),
-            ("성공", "Επιτυχία"),
-            ("버전", "Έκδοση"),
-            ("있음", "Ναι"),
-            ("없음", "Όχι"),
-        ],
-        Hindi => &[
-            ("데이터 초기화", "डेटा रीसेट"),
-            ("중국 내수롬", "चाइना ROM"),
-            ("국가 코드", "देश कोड"),
-            ("다시 시도", "फिर कोशिश करें"),
-            ("감지 실패", "पता लगाने में विफल"),
-            ("감지 완료", "पता लग गया"),
-            ("업데이트", "अपडेट"),
-            ("감지 중", "पता लगाया जा रहा है"),
-            ("글로벌롬", "ग्लोबल ROM"),
-            ("재부팅", "रीबूट"),
-            ("플래싱", "फ्लैशिंग"),
-            ("모델명", "मॉडल"),
-            ("플랫폼", "प्लेटफ़ॉर्म"),
-            ("오류", "त्रुटि"),
-            ("완료", "पूर्ण"),
-            ("경고", "चेतावनी"),
-            ("안내", "मार्गदर्शन"),
-            ("작업", "कार्य"),
-            ("기기", "डिवाइस"),
-            ("설치", "इंस्टॉल"),
-            ("복구", "रिकवरी"),
-            ("로그", "लॉग"),
-            ("선택", "चयन"),
-            ("취소", "रद्द"),
-            ("확인", "जाँच"),
-            ("백업", "बैकअप"),
-            ("실패", "विफल"),
-            ("성공", "सफल"),
-            ("버전", "संस्करण"),
-            ("있음", "है"),
-            ("없음", "नहीं"),
-        ],
-        Georgian => &[
-            ("데이터 초기화", "მონაცემების წაშლა"),
-            ("중국 내수롬", "ჩინური ROM"),
-            ("국가 코드", "ქვეყნის კოდი"),
-            ("다시 시도", "სცადეთ ხელახლა"),
-            ("감지 실패", "ვერ მოიძებნა"),
-            ("감지 완료", "აღმოჩენა დასრულდა"),
-            ("업데이트", "განახლება"),
-            ("감지 중", "მიმდინარეობს აღმოჩენა"),
-            ("글로벌롬", "გლობალური ROM"),
-            ("재부팅", "გადატვირთვა"),
-            ("플래싱", "ფლეშინგი"),
-            ("모델명", "მოდელი"),
-            ("플랫폼", "პლატფორმა"),
-            ("오류", "შეცდომა"),
-            ("완료", "დასრულდა"),
-            ("경고", "გაფრთხილება"),
-            ("안내", "მითითება"),
-            ("작업", "სამუშაო"),
-            ("기기", "მოწყობილობა"),
-            ("설치", "დაყენება"),
-            ("복구", "აღდგენა"),
-            ("로그", "ჟურნალი"),
-            ("선택", "არჩევა"),
-            ("취소", "გაუქმება"),
-            ("확인", "შემოწმება"),
-            ("백업", "სარეზერვო ასლი"),
-            ("실패", "ვერ შესრულდა"),
-            ("성공", "წარმატება"),
-            ("버전", "ვერსია"),
-            ("있음", "არის"),
-            ("없음", "არ არის"),
-        ],
-        Dutch => &[
-            ("데이터 초기화", "Gegevens wissen"),
-            ("중국 내수롬", "China-ROM"),
-            ("국가 코드", "Landcode"),
-            ("다시 시도", "Probeer opnieuw"),
-            ("감지 실패", "Detectie mislukt"),
-            ("감지 완료", "Detectie voltooid"),
-            ("업데이트", "Update"),
-            ("감지 중", "Bezig met detecteren"),
-            ("글로벌롬", "Global ROM"),
-            ("재부팅", "Opnieuw opstarten"),
-            ("플래싱", "Flashen"),
-            ("모델명", "Model"),
-            ("플랫폼", "Platform"),
-            ("오류", "Fout"),
-            ("완료", "Voltooid"),
-            ("경고", "Waarschuwing"),
-            ("안내", "Informatie"),
-            ("작업", "Taak"),
-            ("기기", "Apparaat"),
-            ("설치", "Installatie"),
-            ("복구", "Herstel"),
-            ("로그", "Log"),
-            ("선택", "Selecteren"),
-            ("취소", "Annuleren"),
-            ("확인", "Controleren"),
-            ("백업", "Back-up"),
-            ("실패", "Mislukt"),
-            ("성공", "Geslaagd"),
-            ("버전", "Versie"),
-            ("있음", "Ja"),
-            ("없음", "Nee"),
-        ],
-        Arabic => &[
-            ("데이터 초기화", "مسح البيانات"),
-            ("중국 내수롬", "روم الصين"),
-            ("국가 코드", "رمز البلد"),
-            ("다시 시도", "حاول مرة أخرى"),
-            ("감지 실패", "فشل الاكتشاف"),
-            ("감지 완료", "اكتمل الاكتشاف"),
-            ("업데이트", "تحديث"),
-            ("감지 중", "جارٍ الاكتشاف"),
-            ("글로벌롬", "روم عالمي"),
-            ("재부팅", "إعادة التشغيل"),
-            ("플래싱", "تفليش"),
-            ("모델명", "الطراز"),
-            ("플랫폼", "النظام الأساسي"),
-            ("오류", "خطأ"),
-            ("완료", "اكتمل"),
-            ("경고", "تحذير"),
-            ("안내", "إرشاد"),
-            ("작업", "مهمة"),
-            ("기기", "الجهاز"),
-            ("설치", "تثبيت"),
-            ("복구", "استرداد"),
-            ("로그", "سجل"),
-            ("선택", "تحديد"),
-            ("취소", "إلغاء"),
-            ("확인", "تحقق"),
-            ("백업", "نسخ احتياطي"),
-            ("실패", "فشل"),
-            ("성공", "نجاح"),
-            ("버전", "الإصدار"),
-            ("있음", "موجود"),
-            ("없음", "غير موجود"),
-        ],
-        Spanish => &[
-            ("데이터 초기화", "Borrar datos"),
-            ("중국 내수롬", "ROM china"),
-            ("국가 코드", "Código de país"),
-            ("다시 시도", "Inténtalo de nuevo"),
-            ("감지 실패", "Error de detección"),
-            ("감지 완료", "Detección completada"),
-            ("업데이트", "Actualización"),
-            ("감지 중", "Detectando"),
-            ("글로벌롬", "ROM global"),
-            ("재부팅", "Reinicio"),
-            ("플래싱", "Flasheo"),
-            ("모델명", "Modelo"),
-            ("플랫폼", "Plataforma"),
-            ("오류", "Error"),
-            ("완료", "Completado"),
-            ("경고", "Advertencia"),
-            ("안내", "Guía"),
-            ("작업", "Tarea"),
-            ("기기", "Dispositivo"),
-            ("설치", "Instalación"),
-            ("복구", "Recuperación"),
-            ("로그", "Registro"),
-            ("선택", "Seleccionar"),
-            ("취소", "Cancelar"),
-            ("확인", "Comprobar"),
-            ("백업", "Copia de seguridad"),
-            ("실패", "Error"),
-            ("성공", "Correcto"),
-            ("버전", "Versión"),
-            ("있음", "Sí"),
-            ("없음", "No"),
-        ],
-        Korean => &[],
     }
 }
 
@@ -4049,12 +859,12 @@ fn main() -> iced::Result {
     }
 
     let _ = lpmbox_core::app_paths::ensure_runtime_directories();
+    load_lpm_font();
 
     iced::application(App::new, App::update, App::view)
         .subscription(App::subscription)
         .theme(App::theme)
         .title("LPMBox")
-        .font(INTER_FONT_BYTES)
         .default_font(lpm_font())
         .window(window::Settings {
             size: Size::new(WINDOW_WIDTH, WINDOW_HEIGHT),
@@ -4068,84 +878,33 @@ fn main() -> iced::Result {
         .run()
 }
 
-fn lpm_translate_exact_stage6(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    Some(match key {
-        "image 폴더 선택" => lpm_lang_text(lang, "Select image folder", "Выбор папки image", "imageフォルダー選択", "選擇 image 資料夾", "Chọn thư mục image", "Επιλογή φακέλου image", "image फ़ोल्डर चुनें", "image საქაღალდის არჩევა", "image-map selecteren", "اختيار مجلد image", "Seleccionar carpeta image"),
-        "image 폴더 선택됨: {}" => lpm_lang_text(lang, "Image folder selected: {}", "Папка image выбрана: {}", "imageフォルダーを選択しました: {}", "已選擇 image 資料夾：{}", "Đã chọn thư mục image: {}", "Επιλέχθηκε φάκελος image: {}", "image फ़ोल्डर चुना गया: {}", "არჩეულია image საქაღალდე: {}", "image-map geselecteerd: {}", "تم اختيار مجلد image: {}", "Carpeta image seleccionada: {}"),
-        "image 폴더 선택이 취소되었습니다." => lpm_lang_text(lang, "Image folder selection was canceled.", "Выбор папки image отменён.", "imageフォルダーの選択がキャンセルされました。", "已取消選擇 image 資料夾。", "Đã hủy chọn thư mục image.", "Η επιλογή φακέλου image ακυρώθηκε.", "image फ़ोल्डर चयन रद्द किया गया।", "image საქაღალდის არჩევა გაუქმდა.", "Selectie van image-map geannuleerd.", "تم إلغاء اختيار مجلد image.", "Se canceló la selección de la carpeta image."),
-        "flash.xml / scatter / DA 파일이 포함된 image 폴더를 선택해주세요." => lpm_lang_text(lang, "Select the image folder that contains flash.xml, scatter, and DA files.", "Выберите папку image, содержащую flash.xml, scatter и DA-файлы.", "flash.xml、scatter、DAファイルを含むimageフォルダーを選択してください。", "請選擇包含 flash.xml、scatter、DA 檔案的 image 資料夾。", "Chọn thư mục image có flash.xml, scatter và tệp DA.", "Επιλέξτε τον φάκελο image που περιέχει flash.xml, scatter και αρχεία DA.", "flash.xml, scatter और DA फ़ाइलों वाला image फ़ोल्डर चुनें।", "აირჩიეთ image საქაღალდე, რომელიც შეიცავს flash.xml, scatter და DA ფაილებს.", "Selecteer de image-map met flash.xml-, scatter- en DA-bestanden.", "اختر مجلد image الذي يحتوي على flash.xml وscatter وملفات DA.", "Seleccione la carpeta image que contiene flash.xml, scatter y archivos DA."),
-        "MTK 드라이버 설치" => lpm_lang_text(lang, "Install MTK driver", "Установка драйвера MTK", "MTKドライバーをインストール", "安裝 MTK 驅動程式", "Cài đặt driver MTK", "Εγκατάσταση οδηγού MTK", "MTK ड्राइवर इंस्टॉल करें", "MTK დრაივერის ინსტალაცია", "MTK-stuurprogramma installeren", "تثبيت برنامج تشغيل MTK", "Instalar controlador MTK"),
-        "MTK 드라이버 설치 실패: {err}" => lpm_lang_text(lang, "MTK driver installation failed: {err}", "Ошибка установки драйвера MTK: {err}", "MTKドライバーのインストールに失敗しました: {err}", "MTK 驅動程式安裝失敗：{err}", "Cài đặt driver MTK thất bại: {err}", "Η εγκατάσταση οδηγού MTK απέτυχε: {err}", "MTK ड्राइवर इंस्टॉल विफल: {err}", "MTK დრაივერის ინსტალაცია ვერ მოხერხდა: {err}", "Installatie van MTK-stuurprogramma mislukt: {err}", "فشل تثبيت برنامج تشغيل MTK: {err}", "Error al instalar el controlador MTK: {err}"),
-        "MTK 드라이버 설치 파일 준비 실패: {err}" => lpm_lang_text(lang, "Failed to prepare the MTK driver installer: {err}", "Не удалось подготовить установщик драйвера MTK: {err}", "MTKドライバーインストーラーの準備に失敗しました: {err}", "MTK 驅動程式安裝檔準備失敗：{err}", "Chuẩn bị tệp cài đặt driver MTK thất bại: {err}", "Αποτυχία προετοιμασίας εγκαταστάτη οδηγού MTK: {err}", "MTK ड्राइवर इंस्टॉलर तैयार करने में विफल: {err}", "MTK დრაივერის ინსტალერის მომზადება ვერ მოხერხდა: {err}", "Voorbereiden van MTK-driverinstallatie mislukt: {err}", "فشل تجهيز مثبت برنامج تشغيل MTK: {err}", "Error al preparar el instalador del controlador MTK: {err}"),
-        "OTA 비활성화" => lpm_lang_text(lang, "OTA disable", "Отключение OTA", "OTA無効化", "停用 OTA", "Tắt OTA", "Απενεργοποίηση OTA", "OTA निष्क्रिय करें", "OTA გამორთვა", "OTA uitschakelen", "تعطيل OTA", "Desactivar OTA"),
-        "OTA 활성화" => lpm_lang_text(lang, "OTA enable", "Включение OTA", "OTA有効化", "啟用 OTA", "Bật OTA", "Ενεργοποίηση OTA", "OTA सक्षम करें", "OTA ჩართვა", "OTA inschakelen", "تفعيل OTA", "Activar OTA"),
-        "ROW 업데이트" => lpm_lang_text(lang, "ROW update", "Обновление ROW", "ROWアップデート", "ROW 更新", "Cập nhật ROW", "Ενημέρωση ROW", "ROW अपडेट", "ROW განახლება", "ROW-update", "تحديث ROW", "Actualización ROW"),
-        "ROM 타입" => lpm_lang_text(lang, "ROM type", "Тип ROM", "ROMタイプ", "ROM 類型", "Loại ROM", "Τύπος ROM", "ROM प्रकार", "ROM ტიპი", "ROM-type", "نوع الروم", "Tipo de ROM"),
-        "LPMBOX에서 지원하지 않는 image 폴더입니다." => lpm_lang_text(lang, "This image folder is not supported by LPMBOX.", "Эта папка image не поддерживается LPMBOX.", "このimageフォルダーはLPMBOXでサポートされていません。", "LPMBOX 不支援此 image 資料夾。", "Thư mục image này không được LPMBOX hỗ trợ.", "Αυτός ο φάκελος image δεν υποστηρίζεται από το LPMBOX.", "यह image फ़ोल्डर LPMBOX द्वारा समर्थित नहीं है।", "ეს image საქაღალდე LPMBOX-ის მიერ არ არის მხარდაჭერილი.", "Deze image-map wordt niet ondersteund door LPMBOX.", "مجلد image هذا غير مدعوم من LPMBOX.", "Esta carpeta image no es compatible con LPMBOX."),
-        "[Error] 1) 데이터 케이블을 PC 후면에 연결한 뒤 다시 시도해주세요. (노트북은 상관 없음)" => lpm_lang_text(lang, "[Error] 1) Connect the data cable to a rear USB port on the PC and try again. (Not required for laptops)", "[Error] 1) Подключите кабель данных к заднему USB-порту ПК и повторите. (Для ноутбуков не требуется)", "[Error] 1) データケーブルをPC背面のUSBポートに接続してから再試行してください。（ノートPCは不要）", "[Error] 1) 請將資料線連接到桌機後方 USB 連接埠後重試。（筆電不需要）", "[Error] 1) Cắm cáp dữ liệu vào cổng USB phía sau PC rồi thử lại. (Laptop không cần)", "[Error] 1) Συνδέστε το καλώδιο δεδομένων στην πίσω θύρα USB του PC και δοκιμάστε ξανά. (Δεν χρειάζεται για laptop)", "[Error] 1) डेटा केबल को PC के पीछे वाले USB पोर्ट में लगाकर फिर प्रयास करें। (लैपटॉप के लिए आवश्यक नहीं)", "[Error] 1) მონაცემთა კაბელი შეაერთეთ PC-ის უკანა USB პორტში და სცადეთ თავიდან. (ლეპტოპისთვის საჭირო არ არის)", "[Error] 1) Sluit de datakabel aan op een USB-poort aan de achterkant van de pc en probeer opnieuw. (Niet nodig voor laptops)", "[Error] 1) وصّل كابل البيانات بمنفذ USB الخلفي في الكمبيوتر ثم حاول مجددًا. (غير مطلوب للحواسيب المحمولة)", "[Error] 1) Conecte el cable de datos al puerto USB trasero del PC e inténtelo de nuevo. (No aplica para portátiles)"),
-        "[Error] 2) LPMBOX QnA에 설명드린 케이블로 시도해주세요." => lpm_lang_text(lang, "[Error] 2) Try using the cable recommended in the LPMBOX Q&A.", "[Error] 2) Попробуйте кабель, рекомендованный в Q&A LPMBOX.", "[Error] 2) LPMBOX Q&Aで案内したケーブルで試してください。", "[Error] 2) 請使用 LPMBOX Q&A 中建議的線材嘗試。", "[Error] 2) Hãy thử bằng cáp được khuyến nghị trong Q&A LPMBOX.", "[Error] 2) Δοκιμάστε με το καλώδιο που προτείνεται στο LPMBOX Q&A.", "[Error] 2) LPMBOX Q&A में बताए गए केबल से प्रयास करें।", "[Error] 2) სცადეთ LPMBOX Q&A-ში რეკომენდებული კაბელით.", "[Error] 2) Probeer het met de kabel die in de LPMBOX Q&A wordt aanbevolen.", "[Error] 2) جرّب الكابل الموصى به في أسئلة وأجوبة LPMBOX.", "[Error] 2) Pruebe con el cable recomendado en las preguntas frecuentes de LPMBOX."),
-        "[Error] 3) 케이블 PC 후면 연결, 설명한 케이블로 시도했음에도 실패할 경우 다른 PC 또는 노트북으로 시도해주세요." => lpm_lang_text(lang, "[Error] 3) If it still fails after using the rear USB port and the recommended cable, try another PC or laptop.", "[Error] 3) Если ошибка остаётся после заднего USB-порта и рекомендованного кабеля, попробуйте другой ПК или ноутбук.", "[Error] 3) 背面USBポートと推奨ケーブルでも失敗する場合は、別のPCまたはノートPCで試してください。", "[Error] 3) 若已使用後方 USB 與建議線材仍失敗，請改用其他 PC 或筆電。", "[Error] 3) Nếu vẫn lỗi sau khi dùng cổng USB phía sau và cáp khuyến nghị, hãy thử PC hoặc laptop khác.", "[Error] 3) Αν αποτύχει ακόμα με πίσω USB και προτεινόμενο καλώδιο, δοκιμάστε άλλο PC ή laptop.", "[Error] 3) पीछे वाले USB पोर्ट और बताए गए केबल के बाद भी विफल हो, तो दूसरे PC या laptop से प्रयास करें।", "[Error] 3) თუ უკანა USB პორტით და რეკომენდებული კაბელითაც ვერ მოხერხდა, სცადეთ სხვა PC ან ლეპტოპი.", "[Error] 3) Als het nog steeds mislukt met de achterste USB-poort en aanbevolen kabel, probeer een andere pc of laptop.", "[Error] 3) إذا استمر الفشل بعد استخدام منفذ USB الخلفي والكابل الموصى به، جرّب كمبيوترًا أو حاسوبًا محمولًا آخر.", "[Error] 3) Si sigue fallando con el puerto USB trasero y el cable recomendado, pruebe otro PC o portátil."),
-        "[OTA] OTA(업데이트) 비활성화 작업을 시작합니다." => lpm_lang_text(lang, "[OTA] Starting OTA update disable task.", "[OTA] Запуск отключения OTA-обновлений.", "[OTA] OTA（アップデート）無効化作業を開始します。", "[OTA] 開始停用 OTA 更新工作。", "[OTA] Bắt đầu tác vụ tắt cập nhật OTA.", "[OTA] Εκκίνηση εργασίας απενεργοποίησης OTA.", "[OTA] OTA अपडेट निष्क्रिय करने का कार्य शुरू हो रहा है।", "[OTA] OTA განახლების გამორთვის ამოცანა იწყება.", "[OTA] OTA-update uitschakelen wordt gestart.", "[OTA] بدء مهمة تعطيل تحديث OTA.", "[OTA] Iniciando tarea para desactivar OTA."),
-        "[OTA] OTA(업데이트) 활성화 작업을 시작합니다." => lpm_lang_text(lang, "[OTA] Starting OTA update enable task.", "[OTA] Запуск включения OTA-обновлений.", "[OTA] OTA（アップデート）有効化作業を開始します。", "[OTA] 開始啟用 OTA 更新工作。", "[OTA] Bắt đầu tác vụ bật cập nhật OTA.", "[OTA] Εκκίνηση εργασίας ενεργοποίησης OTA.", "[OTA] OTA अपडेट सक्षम करने का कार्य शुरू हो रहा है।", "[OTA] OTA განახლების ჩართვის ამოცანა იწყება.", "[OTA] OTA-update inschakelen wordt gestart.", "[OTA] بدء مهمة تفعيل تحديث OTA.", "[OTA] Iniciando tarea para activar OTA."),
-        "[Update] 새로운 업데이트 파일을 감지했습니다." => lpm_lang_text(lang, "[Update] A new update file was detected.", "[Update] Обнаружен новый файл обновления.", "[Update] 新しいアップデートファイルを検出しました。", "[Update] 已偵測到新的更新檔案。", "[Update] Đã phát hiện tệp cập nhật mới.", "[Update] Εντοπίστηκε νέο αρχείο ενημέρωσης.", "[Update] नई अपडेट फ़ाइल मिली है।", "[Update] აღმოჩენილია ახალი განახლების ფაილი.", "[Update] Nieuw updatebestand gedetecteerd.", "[Update] تم اكتشاف ملف تحديث جديد.", "[Update] Se detectó un nuevo archivo de actualización."),
-        "[Update] 업데이트 확인 실패: {err}" => lpm_lang_text(lang, "[Update] Update check failed: {err}", "[Update] Ошибка проверки обновлений: {err}", "[Update] アップデート確認に失敗しました: {err}", "[Update] 更新檢查失敗：{err}", "[Update] Kiểm tra cập nhật thất bại: {err}", "[Update] Ο έλεγχος ενημέρωσης απέτυχε: {err}", "[Update] अपडेट जांच विफल: {err}", "[Update] განახლების შემოწმება ვერ მოხერხდა: {err}", "[Update] Controleren op updates mislukt: {err}", "[Update] فشل التحقق من التحديث: {err}", "[Update] Error al buscar actualizaciones: {err}"),
-        "[Update] 이미 최신 버전을 사용 중입니다: LPMBox {}" => lpm_lang_text(lang, "[Update] You are already using the latest version: LPMBox {}", "[Update] Вы уже используете последнюю версию: LPMBox {}", "[Update] すでに最新バージョンを使用しています: LPMBox {}", "[Update] 您已使用最新版本：LPMBox {}", "[Update] Bạn đang dùng phiên bản mới nhất: LPMBox {}", "[Update] Χρησιμοποιείτε ήδη την πιο πρόσφατη έκδοση: LPMBox {}", "[Update] आप पहले से नवीनतम संस्करण उपयोग कर रहे हैं: LPMBox {}", "[Update] თქვენ უკვე იყენებთ უახლეს ვერსიას: LPMBox {}", "[Update] U gebruikt al de nieuwste versie: LPMBox {}", "[Update] أنت تستخدم أحدث إصدار بالفعل: LPMBox {}", "[Update] Ya está usando la última versión: LPMBox {}"),
-        "[설정] 프로그램 언어를 선택했습니다: {language}" => lpm_lang_text(lang, "[Settings] Program language selected: {language}", "[Настройки] Выбран язык программы: {language}", "[設定] プログラム言語を選択しました: {language}", "[設定] 已選擇程式語言：{language}", "[Cài đặt] Đã chọn ngôn ngữ chương trình: {language}", "[Ρυθμίσεις] Επιλέχθηκε γλώσσα προγράμματος: {language}", "[सेटिंग्स] प्रोग्राम भाषा चुनी गई: {language}", "[პარამეტრები] არჩეულია პროგრამის ენა: {language}", "[Instellingen] Programmataal geselecteerd: {language}", "[الإعدادات] تم اختيار لغة البرنامج: {language}", "[Configuración] Idioma del programa seleccionado: {language}"),
-        "[설정] 언어 설정 파일 경로: {}" => lpm_lang_text(lang, "[Settings] Language setting file path: {}", "[Настройки] Путь к файлу настройки языка: {}", "[設定] 言語設定ファイルのパス: {}", "[設定] 語言設定檔路徑：{}", "[Cài đặt] Đường dẫn tệp cài đặt ngôn ngữ: {}", "[Ρυθμίσεις] Διαδρομή αρχείου ρύθμισης γλώσσας: {}", "[सेटिंग्स] भाषा सेटिंग फ़ाइल पथ: {}", "[პარამეტრები] ენის პარამეტრის ფაილის ბილიკი: {}", "[Instellingen] Pad van taalinstellingenbestand: {}", "[الإعدادات] مسار ملف إعداد اللغة: {}", "[Configuración] Ruta del archivo de idioma: {}"),
-        "proinfo 백업을 시작합니다." => lpm_lang_text(lang, "Starting proinfo backup.", "Запуск резервного копирования proinfo.", "proinfoバックアップを開始します。", "開始 proinfo 備份。", "Bắt đầu sao lưu proinfo.", "Έναρξη αντιγράφου proinfo.", "proinfo बैकअप शुरू हो रहा है।", "proinfo სარეზერვოს შექმნა იწყება.", "proinfo-back-up wordt gestart.", "بدء نسخ proinfo احتياطيًا.", "Iniciando copia de proinfo."),
-        "proinfo 파티션 추출 중..." => lpm_lang_text(lang, "Extracting the proinfo partition...", "Извлечение раздела proinfo...", "proinfoパーティションを抽出中...", "正在擷取 proinfo 分割區...", "Đang trích xuất phân vùng proinfo...", "Εξαγωγή διαμερίσματος proinfo...", "proinfo partition निकाला जा रहा है...", "მიმდინარეობს proinfo დანაყოფის ამოღება...", "proinfo-partitie wordt geëxtraheerd...", "جارٍ استخراج قسم proinfo...", "Extrayendo la partición proinfo..."),
-        "scatter XML 파싱: 성공 / root: {} / size: {} bytes" => lpm_lang_text(lang, "scatter XML parsing: success / root: {} / size: {} bytes", "Анализ scatter XML: успешно / root: {} / размер: {} bytes", "scatter XML解析: 成功 / root: {} / size: {} bytes", "scatter XML 解析：成功 / root：{} / 大小：{} bytes", "Phân tích scatter XML: thành công / root: {} / size: {} bytes", "Ανάλυση scatter XML: επιτυχία / root: {} / μέγεθος: {} bytes", "scatter XML parsing: सफल / root: {} / size: {} bytes", "scatter XML parsing: წარმატება / root: {} / size: {} bytes", "scatter XML parseren: geslaagd / root: {} / grootte: {} bytes", "تحليل scatter XML: نجاح / root: {} / size: {} bytes", "Análisis de scatter XML: correcto / root: {} / tamaño: {} bytes"),
-        "partition 목록 읽기: 성공 / {}개" => lpm_lang_text(lang, "partition list read: success / {} items", "Чтение списка partition: успешно / {} шт.", "partition一覧読み取り: 成功 / {}件", "讀取 partition 清單：成功 / {} 個", "Đọc danh sách partition: thành công / {} mục", "Ανάγνωση λίστας partition: επιτυχία / {} στοιχεία", "partition सूची पढ़ना: सफल / {} आइटम", "partition სიის წაკითხვა: წარმატება / {} ელემენტი", "partition-lijst lezen: geslaagd / {} items", "قراءة قائمة partition: نجاح / {} عناصر", "Lectura de lista partition: correcta / {} elementos"),
-        "partition 상세 정보 읽기: 성공 / {}개" => lpm_lang_text(lang, "partition detail read: success / {} items", "Чтение сведений partition: успешно / {} шт.", "partition詳細読み取り: 成功 / {}件", "讀取 partition 詳細：成功 / {} 個", "Đọc chi tiết partition: thành công / {} mục", "Ανάγνωση λεπτομερειών partition: επιτυχία / {} στοιχεία", "partition विवरण पढ़ना: सफल / {} आइटम", "partition დეტალების წაკითხვა: წარმატება / {} ელემენტი", "partitiondetails lezen: geslaagd / {} items", "قراءة تفاصيل partition: نجاح / {} عناصر", "Lectura de detalles partition: correcta / {} elementos"),
-        "patch plan 생성: 성공 / {}개" => lpm_lang_text(lang, "patch plan creation: success / {} items", "Создание patch plan: успешно / {} шт.", "patch plan作成: 成功 / {}件", "建立 patch plan：成功 / {} 個", "Tạo patch plan: thành công / {} mục", "Δημιουργία patch plan: επιτυχία / {} στοιχεία", "patch plan बनाना: सफल / {} आइटम", "patch plan-ის შექმნა: წარმატება / {} ელემენტი", "patch plan maken: geslaagd / {} items", "إنشاء patch plan: نجاح / {} عناصر", "Creación de patch plan: correcta / {} elementos"),
-        "patch plan 적용: 성공 / {}개" => lpm_lang_text(lang, "patch plan application: success / {} items", "Применение patch plan: успешно / {} шт.", "patch plan適用: 成功 / {}件", "套用 patch plan：成功 / {} 個", "Áp dụng patch plan: thành công / {} mục", "Εφαρμογή patch plan: επιτυχία / {} στοιχεία", "patch plan लागू करना: सफल / {} आइटम", "patch plan-ის გამოყენება: წარმატება / {} ელემენტი", "patch plan toepassen: geslaagd / {} items", "تطبيق patch plan: نجاح / {} عناصر", "Aplicación de patch plan: correcta / {} elementos"),
-        "다른 버전 파일로 다시 시도해 주세요." => lpm_lang_text(lang, "Try again with a different version file.", "Повторите с файлом другой версии.", "別のバージョンのファイルで再試行してください。", "請使用其他版本檔案重試。", "Thử lại với tệp phiên bản khác.", "Δοκιμάστε ξανά με αρχείο άλλης έκδοσης.", "दूसरे संस्करण की फ़ाइल से फिर प्रयास करें।", "სხვა ვერსიის ფაილით სცადეთ თავიდან.", "Probeer opnieuw met een ander versiebestand.", "حاول مرة أخرى بملف إصدار آخر.", "Inténtelo con un archivo de otra versión."),
-        "{} 후 다시 시도해주세요." => lpm_lang_text(lang, "Try again after {}.", "Повторите после: {}.", "{}の後に再試行してください。", "請在 {} 後重試。", "Thử lại sau khi {}.", "Δοκιμάστε ξανά μετά από: {}.", "{} के बाद फिर प्रयास करें।", "სცადეთ თავიდან ამის შემდეგ: {}.", "Probeer opnieuw na {}.", "حاول مرة أخرى بعد {}.", "Inténtelo de nuevo después de {}."),
-        "성공 / {}개 모두 통과" => lpm_lang_text(lang, "Success / all {} passed", "Успешно / все {} пройдены", "成功 / {}件すべて通過", "成功 / {} 個全部通過", "Thành công / tất cả {} mục đã qua", "Επιτυχία / πέρασαν και τα {}", "सफल / सभी {} पास", "წარმატება / ყველა {} გავიდა", "Geslaagd / alle {} geslaagd", "نجاح / اجتازت كل العناصر {}", "Correcto / todos los {} aprobados"),
-        "실패 / 통과 {}개 / 실패 {}개" => lpm_lang_text(lang, "Failed / passed {} / failed {}", "Ошибка / пройдено {} / ошибок {}", "失敗 / 通過 {}件 / 失敗 {}件", "失敗 / 通過 {} 個 / 失敗 {} 個", "Thất bại / đạt {} / lỗi {}", "Αποτυχία / πέρασαν {} / απέτυχαν {}", "विफल / पास {} / विफल {}", "ვერ შესრულდა / გავიდა {} / ვერ გავიდა {}", "Mislukt / geslaagd {} / mislukt {}", "فشل / نجح {} / فشل {}", "Error / aprobados {} / fallidos {}"),
-        "선택된 image 폴더" => lpm_lang_text(lang, "Selected image folder", "Выбранная папка image", "選択されたimageフォルダー", "已選擇的 image 資料夾", "Thư mục image đã chọn", "Επιλεγμένος φάκελος image", "चुना गया image फ़ोल्डर", "არჩეული image საქაღალდე", "Geselecteerde image-map", "مجلد image المحدد", "Carpeta image seleccionada"),
-        "올바른 image 폴더를\n선택해주세요." => lpm_lang_text(lang, "Please select a valid image folder.", "Выберите правильную папку image.", "正しいimageフォルダーを選択してください。", "請選擇正確的 image 資料夾。", "Vui lòng chọn đúng thư mục image.", "Επιλέξτε σωστό φάκελο image.", "कृपया सही image फ़ोल्डर चुनें।", "გთხოვთ აირჩიოთ სწორი image საქაღალდე.", "Selecteer een geldige image-map.", "يرجى اختيار مجلد image صحيح.", "Seleccione una carpeta image válida."),
-        "펌웨어 검사 작업 스레드 오류: {err}" => lpm_lang_text(lang, "Firmware check worker thread error: {err}", "Ошибка потока проверки прошивки: {err}", "ファームウェア検査ワーカースレッドエラー: {err}", "韌體檢查工作執行緒錯誤：{err}", "Lỗi luồng kiểm tra firmware: {err}", "Σφάλμα νήματος ελέγχου firmware: {err}", "फर्मवेयर जांच worker thread error: {err}", "Firmware შემოწმების worker thread შეცდომა: {err}", "Fout in firmwarecontrolethread: {err}", "خطأ في مؤشر ترابط فحص firmware: {err}", "Error del hilo de comprobación de firmware: {err}"),
-        "펌웨어 버전, 플랫폼, 모델명, 필수 partition 유효성, MTK 드라이버 설치 유/무를 검사합니다." => lpm_lang_text(lang, "Check firmware version, platform, model name, required partition validity, and MTK driver installation status.", "Проверка версии прошивки, платформы, модели, обязательных partition и установки драйвера MTK.", "ファームウェアバージョン、プラットフォーム、モデル名、必須partitionの有効性、MTKドライバーの有無を確認します。", "檢查韌體版本、平台、型號、必要 partition 有效性與 MTK 驅動程式安裝狀態。", "Kiểm tra phiên bản firmware, nền tảng, model, partition bắt buộc và trạng thái cài driver MTK.", "Έλεγχος έκδοσης firmware, πλατφόρμας, μοντέλου, υποχρεωτικών partition και εγκατάστασης οδηγού MTK.", "फर्मवेयर संस्करण, प्लेटफ़ॉर्म, मॉडल नाम, आवश्यक partition और MTK driver स्थिति जांचें।", "შემოწმდება firmware ვერსია, პლატფორმა, მოდელი, აუცილებელი partition და MTK დრაივერი.", "Controleert firmwareversie, platform, modelnaam, vereiste partition en MTK-driverstatus.", "التحقق من إصدار firmware والمنصة والطراز وصلاحية partition المطلوبة وحالة تثبيت برنامج تشغيل MTK.", "Comprueba versión de firmware, plataforma, modelo, partition obligatorias y estado del controlador MTK."),
-        "필수 partition 상세: {}" => lpm_lang_text(lang, "Required partition details: {}", "Сведения об обязательных partition: {}", "必須partition詳細: {}", "必要 partition 詳細：{}", "Chi tiết partition bắt buộc: {}", "Λεπτομέρειες απαιτούμενων partition: {}", "आवश्यक partition विवरण: {}", "აუცილებელი partition დეტალები: {}", "Details van vereiste partition: {}", "تفاصيل partition المطلوبة: {}", "Detalles de partition obligatorias: {}"),
-        "{} (실제 값과 다를 수 있음)" => lpm_lang_text(lang, "{} (may differ from the actual value)", "{} (может отличаться от фактического значения)", "{}（実際の値と異なる場合があります）", "{}（可能與實際值不同）", "{} (có thể khác giá trị thực tế)", "{} (μπορεί να διαφέρει από την πραγματική τιμή)", "{} (वास्तविक मान से भिन्न हो सकता है)", "{} (შეიძლება განსხვავდებოდეს რეალური მნიშვნელობისგან)", "{} (kan afwijken van de werkelijke waarde)", "{} (قد يختلف عن القيمة الفعلية)", "{} (puede diferir del valor real)"),
-        "PreLoader 포트 감지 실패: 30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}" => lpm_lang_text(lang, "PreLoader port detection failed: MediaTek PreLoader USB VCOM port was not found within 30 seconds. Detected strings: {}", "Ошибка обнаружения порта PreLoader: порт MediaTek PreLoader USB VCOM не найден за 30 секунд. Обнаруженные строки: {}", "PreLoaderポート検出失敗: 30秒以内にMediaTek PreLoader USB VCOMポートが見つかりませんでした。検出文字列: {}", "PreLoader 連接埠偵測失敗：30 秒內找不到 MediaTek PreLoader USB VCOM 連接埠。偵測字串：{}", "Phát hiện cổng PreLoader thất bại: không tìm thấy MediaTek PreLoader USB VCOM trong 30 giây. Chuỗi phát hiện: {}", "Αποτυχία εντοπισμού θύρας PreLoader: δεν βρέθηκε MediaTek PreLoader USB VCOM σε 30 δευτερόλεπτα. Συμβολοσειρές: {}", "PreLoader पोर्ट पता लगाने में विफल: 30 सेकंड में MediaTek PreLoader USB VCOM पोर्ट नहीं मिला। पता चले strings: {}", "PreLoader პორტის აღმოჩენა ვერ მოხერხდა: 30 წამში MediaTek PreLoader USB VCOM პორტი ვერ მოიძებნა. აღმოჩენილი სტრიქონები: {}", "PreLoader-poortdetectie mislukt: MediaTek PreLoader USB VCOM-poort niet gevonden binnen 30 seconden. Gedetecteerde strings: {}", "فشل اكتشاف منفذ PreLoader: لم يتم العثور على MediaTek PreLoader USB VCOM خلال 30 ثانية. السلاسل المكتشفة: {}", "Error al detectar puerto PreLoader: no se encontró MediaTek PreLoader USB VCOM en 30 segundos. Cadenas detectadas: {}"),
-        _ => return None,
-    })
-}
-
-fn lpm_translate_stage6_phrasewise(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !content.chars().any(|c| ('가'..='힣').contains(&c)) {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage6_phrase_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage6_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Russian => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Japanese => &[("1단계", "ステップ1"), ("2단계", "ステップ2"), ("3단계", "ステップ3"), ("4단계", "ステップ4"), ("5단계", "ステップ5"), ("6단계", "ステップ6"), ("7단계", "ステップ7"), ("8단계", "ステップ8"), ("제한 시간 30초", "制限時間30秒"), ("30초", "30秒"), ("감지 문자열", "検出文字列"), ("성공", "成功"), ("실패", "失敗"), ("완료", "完了"), ("개", "件"), ("경고", "警告"), ("오류", "エラー"), ("현재", "現在"), ("최신", "最新"), ("기준", "基準"), ("설정", "設定"), ("국가 코드 재설정", "国コード再設定"), ("ROM 옵션", "ROMオプション"), ("OTA(업데이트)", "OTAアップデート"), ("펌웨어", "ファームウェア"), ("업데이트", "アップデート"), ("루틴", "ルーチン"), ("버전", "バージョン"), ("모델명", "モデル名"), ("플랫폼", "プラットフォーム"), ("필수", "必須"), ("검사합니다", "確認します"), ("검사를 시작합니다", "確認を開始します"), ("확인", "確認"), ("선택이", "選択が"), ("취소되었습니다", "キャンセルされました"), ("선택됨", "選択済み"), ("선택", "選択"), ("폴더", "フォルダー"), ("파일", "ファイル"), ("작업", "作業"), ("드라이버 설치", "ドライバーインストール"), ("드라이버", "ドライバー"), ("포트 감지", "ポート検出"), ("감지 중", "検出中"), ("감지 완료", "検出完了"), ("감지 실패", "検出失敗"), ("다시 시도해주세요", "再試行してください"), ("시도해주세요", "試してください"), ("작업 로그", "作業ログ"), ("저장합니다", "保存します"), ("저장", "保存"), ("경로", "パス"), ("열기 실패", "開くのに失敗"), ("백업", "バックアップ"), ("수정한", "修正した"), ("선택한", "選択した"), ("감지된", "検出された"), ("올바른", "正しい"), ("재선택", "再選択"), ("재시도", "再試行"), ("충전", "充電"), ("이상", "以上"), ("후", "後"), ("실제 값과 다를 수 있음", "実際の値と異なる場合があります"), ("내수롬", "中国版ROM"), ("글로벌롬", "グローバルROM")],
-        TraditionalChinese => &[("1단계", "步驟 1"), ("2단계", "步驟 2"), ("3단계", "步驟 3"), ("4단계", "步驟 4"), ("5단계", "步驟 5"), ("6단계", "步驟 6"), ("7단계", "步驟 7"), ("8단계", "步驟 8"), ("제한 시간 30초", "限制時間 30 秒"), ("30초", "30 秒"), ("감지 문자열", "偵測字串"), ("성공", "成功"), ("실패", "失敗"), ("완료", "完成"), ("개", "個"), ("경고", "警告"), ("오류", "錯誤"), ("현재", "目前"), ("최신", "最新"), ("기준", "依據"), ("설정", "設定"), ("국가 코드 재설정", "國家代碼重設"), ("ROM 옵션", "ROM 選項"), ("OTA(업데이트)", "OTA 更新"), ("펌웨어", "韌體"), ("업데이트", "更新"), ("루틴", "流程"), ("버전", "版本"), ("모델명", "型號"), ("플랫폼", "平台"), ("필수", "必要"), ("검사합니다", "檢查"), ("검사를 시작합니다", "開始檢查"), ("확인", "確認"), ("선택이", "選擇"), ("취소되었습니다", "已取消"), ("선택됨", "已選擇"), ("선택", "選擇"), ("폴더", "資料夾"), ("파일", "檔案"), ("작업", "工作"), ("드라이버 설치", "驅動程式安裝"), ("드라이버", "驅動程式"), ("포트 감지", "連接埠偵測"), ("감지 중", "偵測中"), ("감지 완료", "偵測完成"), ("감지 실패", "偵測失敗"), ("다시 시도해주세요", "請重試"), ("시도해주세요", "請嘗試"), ("작업 로그", "工作日誌"), ("저장합니다", "儲存"), ("저장", "儲存"), ("경로", "路徑"), ("열기 실패", "開啟失敗"), ("백업", "備份"), ("수정한", "已修改的"), ("선택한", "已選擇的"), ("감지된", "已偵測的"), ("올바른", "正確的"), ("재선택", "重新選擇"), ("재시도", "重試"), ("충전", "充電"), ("이상", "以上"), ("후", "後"), ("실제 값과 다를 수 있음", "可能與實際值不同"), ("내수롬", "中國版 ROM"), ("글로벌롬", "全球版 ROM")],
-        Vietnamese => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Greek => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Hindi => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Georgian => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Dutch => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Arabic => &[("1단계", "Step 1"), ("2단계", "Step 2"), ("3단계", "Step 3"), ("4단계", "Step 4"), ("5단계", "Step 5"), ("6단계", "Step 6"), ("7단계", "Step 7"), ("8단계", "Step 8"), ("제한 시간 30초", "timeout 30 seconds"), ("30초", "30 seconds"), ("감지 문자열", "detected strings"), ("성공", "success"), ("실패", "failed"), ("완료", "completed"), ("개 모두 통과", " items passed"), ("개", " items"), ("경고", "warnings"), ("오류", "errors"), ("현재", "current"), ("최신", "latest"), ("기준", "source"), ("설정", "Settings"), ("국가 코드 재설정", "Country Code Reset"), ("ROM 옵션", "ROM Options"), ("OTA(업데이트)", "OTA update"), ("비활성화 작업을 시작합니다", "disable task is starting"), ("활성화 작업을 시작합니다", "enable task is starting"), ("펌웨어", "firmware"), ("업데이트", "update"), ("루틴", "routine"), ("버전", "version"), ("모델명", "model name"), ("플랫폼", "platform"), ("필수", "required"), ("유효성", "validity"), ("유/무", "status"), ("검사합니다", "check"), ("검사를 시작합니다", "check is starting"), ("확인", "check"), ("선택이", "selection"), ("취소되었습니다", "was canceled"), ("선택됨", "selected"), ("선택", "select"), ("폴더", "folder"), ("파일", "file"), ("작업", "task"), ("드라이버 설치", "driver installation"), ("드라이버", "driver"), ("포트 감지", "port detection"), ("감지 중", "detecting"), ("감지 완료", "detected"), ("감지 실패", "detection failed"), ("후면", "rear"), ("노트북", "laptop"), ("상관 없음", "not applicable"), ("데이터 케이블", "data cable"), ("연결한 뒤", "after connecting"), ("다시 시도해주세요", "try again"), ("설명드린 케이블", "recommended cable"), ("시도해주세요", "try"), ("다른 PC 또는 노트북", "another PC or laptop"), ("작업 로그", "task log"), ("저장합니다", "saving"), ("저장", "save"), ("경로", "path"), ("열기 실패", "open failed"), ("페이지", "page"), ("릴리즈", "release"), ("이전 로그", "previous logs"), ("화면 렌더링 성능", "screen rendering performance"), ("생략되었습니다", "omitted"), ("전체 내용", "full contents"), ("로그 저장", "saving the log"), ("백업", "backup"), ("수정한", "modified"), ("선택한", "selected"), ("감지된", "detected"), ("연결한 기기", "connected device"), ("올바른", "valid"), ("재선택", "select again"), ("재시도", "retry"), ("충전", "charge"), ("이상", "or more"), ("후", "after"), ("실제 값과 다를 수 있음", "may differ from the actual value"), ("내수롬", "China ROM"), ("글로벌롬", "Global ROM")],
-        Spanish => &[("1단계", "Paso 1"), ("2단계", "Paso 2"), ("3단계", "Paso 3"), ("4단계", "Paso 4"), ("5단계", "Paso 5"), ("6단계", "Paso 6"), ("7단계", "Paso 7"), ("8단계", "Paso 8"), ("제한 시간 30초", "límite de 30 segundos"), ("30초", "30 segundos"), ("감지 문자열", "cadenas detectadas"), ("성공", "correcto"), ("실패", "fallido"), ("완료", "completado"), ("개", " elementos"), ("경고", "advertencias"), ("오류", "errores"), ("현재", "actual"), ("최신", "último"), ("기준", "origen"), ("설정", "Configuración"), ("국가 코드 재설정", "Restablecer código de país"), ("ROM 옵션", "Opciones ROM"), ("OTA(업데이트)", "Actualización OTA"), ("펌웨어", "firmware"), ("업데이트", "actualización"), ("루틴", "rutina"), ("버전", "versión"), ("모델명", "modelo"), ("플랫폼", "plataforma"), ("필수", "obligatorio"), ("검사합니다", "comprueba"), ("검사를 시작합니다", "inicia la comprobación"), ("확인", "comprobar"), ("선택이", "selección"), ("취소되었습니다", "se canceló"), ("선택됨", "seleccionado"), ("선택", "seleccionar"), ("폴더", "carpeta"), ("파일", "archivo"), ("작업", "tarea"), ("드라이버 설치", "instalación del controlador"), ("드라이버", "controlador"), ("포트 감지", "detección de puerto"), ("감지 중", "detectando"), ("감지 완료", "detectado"), ("감지 실패", "detección fallida"), ("다시 시도해주세요", "inténtelo de nuevo"), ("시도해주세요", "intente"), ("작업 로그", "registro de tarea"), ("저장합니다", "guardar"), ("저장", "guardar"), ("경로", "ruta"), ("열기 실패", "error al abrir"), ("백업", "copia"), ("수정한", "modificado"), ("선택한", "seleccionado"), ("감지된", "detectado"), ("올바른", "válido"), ("재선택", "volver a seleccionar"), ("재시도", "reintentar"), ("충전", "cargar"), ("이상", "o más"), ("후", "después"), ("실제 값과 다를 수 있음", "puede diferir del valor real"), ("내수롬", "ROM china"), ("글로벌롬", "ROM global")],
-        Korean => &[],
-    }
-}
-
 fn lpm_window_icon() -> Option<window::Icon> {
     window::icon::from_file_data(APP_ICON_PNG_BYTES, Some(image_crate::ImageFormat::Png)).ok()
+}
+
+#[derive(Debug, Clone)]
+enum CnRomLookupState {
+    InProgress,
+    Fetched(lpmbox_device::lenovo_cn_rom::LenovoCnRomPackage),
+    Failed,
+}
+
+fn load_lpm_font() {
+    use iced::advanced::graphics::text::{cosmic_text::fontdb, font_system};
+
+    let Ok(mut fonts) = font_system().write() else {
+        return;
+    };
+    let db = fonts.raw().db_mut();
+    for id in db.load_font_source(fontdb::Source::Binary(std::sync::Arc::new(NOTO_SANS_KR_FONT_BYTES))) {
+        let Some(face) = db.face(id).cloned() else {
+            continue;
+        };
+        for weight in [fontdb::Weight::NORMAL, fontdb::Weight::BOLD] {
+            db.push_face_info(fontdb::FaceInfo { weight, ..face.clone() });
+        }
+        db.remove_face(id);
+    }
 }
 
 fn lpm_font() -> Font {
@@ -4170,6 +929,7 @@ struct App {
 
     cn_rom_popup_open: bool,
     cn_rom_password_copied: bool,
+    cn_rom_lookup: std::collections::HashMap<&'static str, CnRomLookupState>,
     donate_popup: Option<&'static str>,
     donate_prompted_after_success: bool,
 
@@ -4177,8 +937,10 @@ struct App {
     rom_firmware_error: Option<String>,
     rom_mtk_driver_installed: Option<bool>,
     rom_mtk_driver_error: Option<String>,
-    rom_vc_runtime_status: Option<lpmbox_device::VcRuntimeStatus>,
-    rom_vc_runtime_error: Option<String>,
+    vc_runtime_missing: Vec<&'static str>,
+    vc_runtime_popup_open: bool,
+    mtk_driver_popup_closed: bool,
+    install_error: Option<String>,
 
     live_rx: Option<Receiver<ProinfoLiveEvent>>,
     progress_line_indices: HashMap<String, usize>,
@@ -4203,7 +965,8 @@ struct App {
     rom_option_target: Option<RomSlideTarget>,
     running_rom_target: Option<RomSlideTarget>,
     rom_option_data_wipe: bool,
-    rom_option_data_wipe_locked: bool,
+    rom_old_firmware_checked: bool,
+    rom_old_firmware_accepted: bool,
     rom_option_country_code: Option<String>,
     rom_country_popup_open: bool,
     rom_country_draft: Option<String>,
@@ -4260,6 +1023,7 @@ struct App {
     rom_selected_country_code: Option<&'static str>,
     rom_country_code_search: String,
     additional_country_reset_pending: bool,
+    pending_country_reset: Option<String>,
     partition_wizard: Option<PartitionWizard>,
     settings_language: LanguageOption,
     appearance: Appearance,
@@ -4300,8 +1064,7 @@ struct RomFirmwareCheckResult {
     firmware: FirmwareInfo,
     mtk_driver_installed: Option<bool>,
     mtk_driver_error: Option<String>,
-    vc_runtime_status: Option<lpmbox_device::VcRuntimeStatus>,
-    vc_runtime_error: Option<String>,
+    vc_runtime_missing: Vec<&'static str>,
 }
 
 #[derive(Debug, Clone)]
@@ -4336,334 +1099,6 @@ enum NavPage {
     About,
 }
 
-fn lpm_translate_exact_stage5(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    use LanguageOption::*;
-    let tr = |s: &'static str| -> Option<&'static str> { Some(s) };
-    match key {
-        "저장된 언어 설정" => match lang { English => tr("saved language setting"), Russian => tr("сохранённая настройка языка"), Japanese => tr("保存された言語設定"), TraditionalChinese => tr("已儲存的語言設定"), Vietnamese => tr("cài đặt ngôn ngữ đã lưu"), Greek => tr("αποθηκευμένη ρύθμιση γλώσσας"), Hindi => tr("सहेजी गई भाषा सेटिंग"), Georgian => tr("შენახული ენის პარამეტრი"), Dutch => tr("opgeslagen taalinstelling"), Arabic => tr("إعداد اللغة المحفوظ"), Spanish => tr("configuración de idioma guardada"), Korean => None },
-        "Windows OS 언어" => match lang { English => tr("Windows OS language"), Russian => tr("язык Windows"), Japanese => tr("Windows OSの言語"), TraditionalChinese => tr("Windows 作業系統語言"), Vietnamese => tr("ngôn ngữ Windows"), Greek => tr("γλώσσα των Windows"), Hindi => tr("Windows OS भाषा"), Georgian => tr("Windows OS-ის ენა"), Dutch => tr("Windows OS-taal"), Arabic => tr("لغة نظام Windows"), Spanish => tr("idioma de Windows"), Korean => None },
-        "기본값 English" => match lang { English => tr("default English"), Russian => tr("English по умолчанию"), Japanese => tr("既定のEnglish"), TraditionalChinese => tr("預設 English"), Vietnamese => tr("English mặc định"), Greek => tr("προεπιλογή English"), Hindi => tr("डिफ़ॉल्ट English"), Georgian => tr("ნაგულისხმევი English"), Dutch => tr("standaard English"), Arabic => tr("English الافتراضي"), Spanish => tr("English predeterminado"), Korean => None },
-        "유지" => match lang { English => tr("Keep"), Russian => tr("Сохранить"), Japanese => tr("維持"), TraditionalChinese => tr("保留"), Vietnamese => tr("Giữ"), Greek => tr("Διατήρηση"), Hindi => tr("रखें"), Georgian => tr("შენარჩუნება"), Dutch => tr("Behouden"), Arabic => tr("احتفاظ"), Spanish => tr("Mantener"), Korean => None },
-        "초기화" => match lang { English => tr("Wipe"), Russian => tr("Сброс"), Japanese => tr("初期化"), TraditionalChinese => tr("清除"), Vietnamese => tr("Xóa"), Greek => tr("Διαγραφή"), Hindi => tr("वाइप"), Georgian => tr("გასუფთავება"), Dutch => tr("Wissen"), Arabic => tr("مسح"), Spanish => tr("Borrar"), Korean => None },
-        "있음" => match lang { English => tr("Yes"), Russian => tr("Есть"), Japanese => tr("あり"), TraditionalChinese => tr("有"), Vietnamese => tr("Có"), Greek => tr("Ναι"), Hindi => tr("हाँ"), Georgian => tr("დიახ"), Dutch => tr("Ja"), Arabic => tr("نعم"), Spanish => tr("Sí"), Korean => None },
-        "없음" => match lang { English => tr("No"), Russian => tr("Нет"), Japanese => tr("なし"), TraditionalChinese => tr("無"), Vietnamese => tr("Không"), Greek => tr("Όχι"), Hindi => tr("नहीं"), Georgian => tr("არა"), Dutch => tr("Nee"), Arabic => tr("لا"), Spanish => tr("No"), Korean => None },
-        "성공" => match lang { English => tr("Success"), Russian => tr("Успешно"), Japanese => tr("成功"), TraditionalChinese => tr("成功"), Vietnamese => tr("Thành công"), Greek => tr("Επιτυχία"), Hindi => tr("सफल"), Georgian => tr("წარმატება"), Dutch => tr("Geslaagd"), Arabic => tr("نجاح"), Spanish => tr("Correcto"), Korean => None },
-        "실패" => match lang { English => tr("Failed"), Russian => tr("Ошибка"), Japanese => tr("失敗"), TraditionalChinese => tr("失敗"), Vietnamese => tr("Thất bại"), Greek => tr("Αποτυχία"), Hindi => tr("विफल"), Georgian => tr("ვერ მოხერხდა"), Dutch => tr("Mislukt"), Arabic => tr("فشل"), Spanish => tr("Error"), Korean => None },
-        "사용 가능" => match lang { English => tr("Available"), Russian => tr("Доступно"), Japanese => tr("使用可能"), TraditionalChinese => tr("可用"), Vietnamese => tr("Có thể dùng"), Greek => tr("Διαθέσιμο"), Hindi => tr("उपलब्ध"), Georgian => tr("ხელმისაწვდომია"), Dutch => tr("Beschikbaar"), Arabic => tr("متاح"), Spanish => tr("Disponible"), Korean => None },
-        "사용 불가" => match lang { English => tr("Unavailable"), Russian => tr("Недоступно"), Japanese => tr("使用不可"), TraditionalChinese => tr("不可用"), Vietnamese => tr("Không thể dùng"), Greek => tr("Μη διαθέσιμο"), Hindi => tr("उपलब्ध नहीं"), Georgian => tr("მიუწვდომელია"), Dutch => tr("Niet beschikbaar"), Arabic => tr("غير متاح"), Spanish => tr("No disponible"), Korean => None },
-        "적용됨" => match lang { English => tr("Applied"), Russian => tr("Применено"), Japanese => tr("適用済み"), TraditionalChinese => tr("已套用"), Vietnamese => tr("Đã áp dụng"), Greek => tr("Εφαρμόστηκε"), Hindi => tr("लागू"), Georgian => tr("გამოყენებულია"), Dutch => tr("Toegepast"), Arabic => tr("تم التطبيق"), Spanish => tr("Aplicado"), Korean => None },
-        "미적용" => match lang { English => tr("Not applied"), Russian => tr("Не применено"), Japanese => tr("未適用"), TraditionalChinese => tr("未套用"), Vietnamese => tr("Chưa áp dụng"), Greek => tr("Δεν εφαρμόστηκε"), Hindi => tr("लागू नहीं"), Georgian => tr("არ არის გამოყენებული"), Dutch => tr("Niet toegepast"), Arabic => tr("غير مطبق"), Spanish => tr("No aplicado"), Korean => None },
-        "누락 있음" => match lang { English => tr("Missing items"), Russian => tr("Есть отсутствующие элементы"), Japanese => tr("不足あり"), TraditionalChinese => tr("有缺漏"), Vietnamese => tr("Có mục bị thiếu"), Greek => tr("Υπάρχουν ελλείψεις"), Hindi => tr("कुछ गायब है"), Georgian => tr("არის გამოტოვებული ელემენტები"), Dutch => tr("Ontbrekende items"), Arabic => tr("توجد عناصر مفقودة"), Spanish => tr("Faltan elementos"), Korean => None },
-        "원본 flash.xml:" => match lang { English => tr("Original flash.xml:"), Russian => tr("Исходный flash.xml:"), Japanese => tr("元のflash.xml:"), TraditionalChinese => tr("原始 flash.xml:"), Vietnamese => tr("flash.xml gốc:"), Greek => tr("Αρχικό flash.xml:"), Hindi => tr("मूल flash.xml:"), Georgian => tr("ორიგინალი flash.xml:"), Dutch => tr("Originele flash.xml:"), Arabic => tr("flash.xml الأصلي:"), Spanish => tr("flash.xml original:"), Korean => None },
-        "원본 scatter:" => match lang { English => tr("Original scatter:"), Russian => tr("Исходный scatter:"), Japanese => tr("元のscatter:"), TraditionalChinese => tr("原始 scatter:"), Vietnamese => tr("scatter gốc:"), Greek => tr("Αρχικό scatter:"), Hindi => tr("मूल scatter:"), Georgian => tr("ორიგინალი scatter:"), Dutch => tr("Originele scatter:"), Arabic => tr("scatter الأصلي:"), Spanish => tr("scatter original:"), Korean => None },
-        "작업 flash.xml:" => match lang { English => tr("Work flash.xml:"), Russian => tr("Рабочий flash.xml:"), Japanese => tr("作業用flash.xml:"), TraditionalChinese => tr("工作 flash.xml:"), Vietnamese => tr("flash.xml làm việc:"), Greek => tr("flash.xml εργασίας:"), Hindi => tr("कार्य flash.xml:"), Georgian => tr("სამუშაო flash.xml:"), Dutch => tr("Werk flash.xml:"), Arabic => tr("flash.xml للعمل:"), Spanish => tr("flash.xml de trabajo:"), Korean => None },
-        "작업 scatter.xml:" => match lang { English => tr("Work scatter.xml:"), Russian => tr("Рабочий scatter.xml:"), Japanese => tr("作業用scatter.xml:"), TraditionalChinese => tr("工作 scatter.xml:"), Vietnamese => tr("scatter.xml làm việc:"), Greek => tr("scatter.xml εργασίας:"), Hindi => tr("कार्य scatter.xml:"), Georgian => tr("სამუშაო scatter.xml:"), Dutch => tr("Werk scatter.xml:"), Arabic => tr("scatter.xml للعمل:"), Spanish => tr("scatter.xml de trabajo:"), Korean => None },
-        "DA 파일:" => match lang { English => tr("DA file:"), Russian => tr("Файл DA:"), Japanese => tr("DAファイル:"), TraditionalChinese => tr("DA 檔案:"), Vietnamese => tr("Tệp DA:"), Greek => tr("Αρχείο DA:"), Hindi => tr("DA फ़ाइल:"), Georgian => tr("DA ფაილი:"), Dutch => tr("DA-bestand:"), Arabic => tr("ملف DA:"), Spanish => tr("Archivo DA:"), Korean => None },
-        "중국" => match lang { English => tr("China"), Russian => tr("Китай"), Japanese => tr("中国"), TraditionalChinese => tr("中國"), Vietnamese => tr("Trung Quốc"), Greek => tr("Κίνα"), Hindi => tr("चीन"), Georgian => tr("ჩინეთი"), Dutch => tr("China"), Arabic => tr("الصين"), Spanish => tr("China"), Korean => None },
-        "내수" => match lang { English => tr("domestic"), Russian => tr("внутренний"), Japanese => tr("中国国内版"), TraditionalChinese => tr("內銷"), Vietnamese => tr("nội địa"), Greek => tr("εγχώριο"), Hindi => tr("घरेलू"), Georgian => tr("შიდა ბაზრის"), Dutch => tr("binnenlands"), Arabic => tr("محلي"), Spanish => tr("doméstico"), Korean => None },
-        "글로벌" => match lang { English => tr("global"), Russian => tr("глобальный"), Japanese => tr("グローバル"), TraditionalChinese => tr("全球版"), Vietnamese => tr("quốc tế"), Greek => tr("παγκόσμιο"), Hindi => tr("ग्लोबल"), Georgian => tr("გლობალური"), Dutch => tr("globaal"), Arabic => tr("عالمي"), Spanish => tr("global"), Korean => None },
-        _ => None,
-    }
-}
-
-fn lpm_translate_stage5_phrasewise(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !content.chars().any(|c| ('가'..='힣').contains(&c)) {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage5_phrase_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage5_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("[설정] 초기 언어 설정", "[Settings] Initial language"),
-            ("[설정] 언어 설정 파일 경로", "[Settings] Language setting file path"),
-            ("[설정] 언어 설정 파일에 저장했습니다", "[Settings] Saved to the language setting file"),
-            ("[프로그램] 펌웨어 다운로드 링크 열기 실패", "[Program] Failed to open the firmware download link"),
-            ("[설정] 개발자 유튜브 링크 열기 실패", "[Settings] Failed to open the developer YouTube link"),
-            ("[설정] 후원하기 링크 열기 실패", "[Settings] Failed to open the sponsorship link"),
-            ("[설정] 피드백 링크 열기 실패", "[Settings] Failed to open the feedback link"),
-            ("[추가 옵션] 국가 코드를 선택했습니다", "[Additional Options] Selected country code"),
-            ("[ROM 옵션] 국가 코드를 선택했습니다", "[ROM Options] Selected country code"),
-            ("[추가 옵션] 국가 코드 재설정 국가 코드를 선택합니다", "[Additional Options] Select a country code for country code reset"),
-            ("[국가 코드 재설정] 국가 코드 재설정 작업을 시작합니다", "[Country Code Reset] Starting country code reset"),
-            ("[국가 코드 재설정] 먼저 ROM 작업에서 image 폴더를 선택해주세요", "[Country Code Reset] Select an image folder from ROM Tasks first"),
-            ("[국가 코드 재설정] proinfo 파티션만 플래싱하려면", "[Country Code Reset] To flash only the proinfo partition,"),
-            ("[Update] 최신 LPMBox 릴리즈를 확인합니다", "[Update] Checking the latest LPMBox release"),
-            ("[Update] 새 LPMBox 버전을 찾았습니다", "[Update] Found a new LPMBox version"),
-            ("[Update] 대시보드에 업데이트 안내 창을 표시합니다", "[Update] Showing the update notice on the dashboard"),
-            ("[Update] 이미 최신 버전을 사용 중입니다", "[Update] You are already using the latest version"),
-            ("[Update] 수동 확인을 위해 GitHub Releases 페이지를 엽니다", "[Update] Opening the GitHub Releases page for manual check"),
-            ("[Update] 이번 업데이트 안내를 다음에 다시 확인합니다", "[Update] This update notice will be checked again later"),
-            ("펌웨어 정보 및 설치 환경 검사를 시작합니다", "Starting firmware information and installation environment check"),
-            ("image 폴더 선택이 취소되었습니다", "Image folder selection was canceled"),
-            ("image 폴더 선택됨", "Image folder selected"),
-            ("펌웨어 검사 작업 스레드 오류", "Firmware check worker thread error"),
-            ("대시보드 갱신 작업 스레드 오류", "Dashboard refresh worker thread error"),
-            ("작업이 비정상적으로 종료되었습니다", "The task ended abnormally"),
-            ("작업 로그 자동 저장 실패", "Failed to automatically save the task log"),
-            ("텍스트 파일 저장 실패", "Failed to save the text file"),
-            ("텍스트 파일을", "Saving the text file to"),
-            ("작업 로그를", "Saving the task log to"),
-            ("저장합니다", ""),
-            ("기기 연결이 끊겼습니다", "The device was disconnected"),
-            ("기기가 다시 감지되었습니다", "The device was detected again"),
-            ("기기가 연결되어 있지 않아 실행할 수 없습니다", "Cannot run because the device is not connected"),
-            ("기기가 연결되어 있지 않아 설치를 실행할 수 없습니다", "Cannot install because the device is not connected"),
-            ("기기가 PRC(중국 내수롬)이므로 불가능 합니다", "Unavailable because the device is PRC (China ROM)"),
-            ("PRC(중국 내수롬) 업데이트는 지원하지 않습니다", "PRC (China ROM) update is not supported"),
-            ("ROW(글로벌롬) 업데이트로 진행해 주세요", "Proceed with ROW (Global ROM) update"),
-            ("기기에 배터리가 부족합니다", "The device battery is too low"),
-            ("연결한 기기", "Connected device"),
-            ("배터리 잔량", "Battery level"),
-            ("가동 시간", "Uptime"),
-            ("펌웨어 유형", "Firmware type"),
-            ("유효성 검사", "Validation"),
-            ("확인 필요", "Needs check"),
-            ("확인 불가", "Cannot verify"),
-            ("펌웨어 검사 결과", "Firmware check result"),
-            ("올바른 image 폴더를", "Select the correct image folder"),
-            ("올바른 image 폴더 재선택", "Reselect the correct image folder"),
-            ("다른 버전 파일로 재시도", "Retry with another version file"),
-            ("올바른 기기 연결", "Connect the correct device"),
-            ("기기에 맞는 image 폴더를 선택", "Select an image folder matching the device"),
-            ("25% 이상 충전 후 다시 시도", "Charge to at least 25% and try again"),
-            ("해주세요", ""),
-            ("다음 단계로 진행해주세요", "Proceed to the next step"),
-            ("PRC ↔ ROW 설치 루틴", "PRC ↔ ROW install routine"),
-            ("중국 내수롬과 글로벌롬을 자유롭게 변경 가능", "Switch freely between China ROM and Global ROM"),
-            ("데이터 초기화가 필수이기 때문에", "Because data wipe is required,"),
-            ("시작하기 전 데이터 백업 후 진행해주세요", "Back up your data before starting"),
-            ("ROW(글로벌롬) 업데이트 루틴", "ROW (Global ROM) update routine"),
-            ("글로벌롬 펌웨어 버전을 업데이트합니다", "Update the Global ROM firmware version"),
-            ("기기에 설치된 버전보다 낮을 경우/초기화 O", "If lower than the installed version / wipe required"),
-            ("기기에 설치된 버전보다 높은 경우/초기화 X", "If higher than the installed version / no wipe"),
-            ("기기 복구 루틴", "Device recovery routine"),
-            ("펌웨어 설치 실패", "firmware installation failure"),
-            ("기기를 복구합니다", "recover the device"),
-            ("활성화 할 경우 기기를 초기화 합니다", "When enabled, the device will be wiped"),
-            ("기기에 국가 코드를 변경합니다", "Change the country code on the device"),
-            ("감지된 국가 코드", "Detected country code"),
-            ("선택한 국가 코드", "Selected country code"),
-            ("image 폴더 롬", "Image folder ROM"),
-            ("기기에 설치된 롬", "Installed device ROM"),
-            ("현재", "Current"),
-            ("최신", "Latest"),
-            ("새로운 버전을 감지했습니다", "Detected a new version"),
-            ("취소", "Cancel"),
-            ("드라이버 설치를 해주세요", "Please install the driver"),
-            ("기기 재시작", "device restart"),
-            ("기기를 재시작합니다", "Restarting the device"),
-            ("안정성을 위해 5초 대기", "Waiting 5 seconds for stability"),
-            ("국가 코드 변경을 위해 proinfo 파티션을 백업합니다", "Backing up proinfo to change the country code"),
-            ("사용자가 선택한 국가 코드", "User-selected country code"),
-            ("proinfo에 국가 코드를 변경합니다", "Changing the country code in proinfo"),
-            ("proinfo 국가 코드 변경 완료", "proinfo country code change completed"),
-            ("proinfo 국가 코드 확인 완료", "proinfo country code check completed"),
-            ("올바르지 않은 국가 코드입니다", "Invalid country code"),
-            ("국가 코드 토큰을 찾지 못했습니다", "Could not find a country code token"),
-            ("기기에", "On the device,"),
-            ("설치합니다", "install"),
-            ("버전을 업데이트 합니다", "update the version"),
-            ("데이터 유지 여부", "Keep data"),
-            ("필요 여부", "Required"),
-            ("경고", "warning"),
-            ("오류", "error"),
-            ("누락", "missing"),
-            ("통과", "passed"),
-            ("모두 통과", "all passed"),
-        ],
-        Japanese => &[
-            ("[설정] 초기 언어 설정", "[設定] 初期言語"), ("[설정] 언어 설정 파일 경로", "[設定] 言語設定ファイルのパス"), ("[설정] 언어 설정 파일에 저장했습니다", "[設定] 言語設定ファイルに保存しました"),
-            ("이미 작업이 진행 중입니다", "すでに作業が進行中です"), ("펌웨어 정보 및 설치 환경 검사를 시작합니다", "ファームウェア情報とインストール環境の検査を開始します"), ("image 폴더 선택이 취소되었습니다", "imageフォルダーの選択がキャンセルされました"), ("image 폴더 선택됨", "imageフォルダーが選択されました"),
-            ("작업이 비정상적으로 종료되었습니다", "作業が異常終了しました"), ("기기 연결이 끊겼습니다", "デバイスの接続が切断されました"), ("기기가 다시 감지되었습니다", "デバイスが再検出されました"), ("기기가 연결되어 있지 않아 실행할 수 없습니다", "デバイスが接続されていないため実行できません"),
-            ("펌웨어 검사 실패", "ファームウェア検査失敗"), ("확인 필요", "確認が必要"), ("확인 불가", "確認不可"), ("연결한 기기", "接続したデバイス"), ("배터리 잔량", "バッテリー残量"), ("가동 시간", "稼働時間"), ("펌웨어 유형", "ファームウェア種類"), ("유효성 검사", "妥当性検査"),
-            ("PRC ↔ ROW 설치 루틴", "PRC ↔ ROWインストールルーチン"), ("ROW(글로벌롬) 업데이트 루틴", "ROW（グローバルROM）更新ルーチン"), ("기기 복구 루틴", "デバイス復旧ルーチン"), ("데이터 초기화가 필수", "データ初期化が必須"), ("데이터 백업", "データのバックアップ"),
-            ("감지된 국가 코드", "検出された国コード"), ("선택한 국가 코드", "選択した国コード"), ("image 폴더 롬", "imageフォルダーROM"), ("기기에 설치된 롬", "デバイスにインストール済みのROM"), ("취소", "キャンセル"),
-            ("proinfo 국가 코드 변경", "proinfo国コード変更"), ("proinfo 국가 코드 확인", "proinfo国コード確認"), ("올바르지 않은 국가 코드입니다", "正しくない国コードです"), ("통과", "通過"), ("누락", "不足"), ("오류", "エラー"), ("경고", "警告")
-        ],
-        TraditionalChinese => &[
-            ("[설정] 초기 언어 설정", "[設定] 初始語言"), ("[설정] 언어 설정 파일 경로", "[設定] 語言設定檔路徑"), ("[설정] 언어 설정 파일에 저장했습니다", "[設定] 已儲存到語言設定檔"),
-            ("이미 작업이 진행 중입니다", "已有工作正在進行"), ("펌웨어 정보 및 설치 환경 검사를 시작합니다", "開始檢查韌體資訊與安裝環境"), ("image 폴더 선택이 취소되었습니다", "已取消選擇 image 資料夾"), ("image 폴더 선택됨", "已選擇 image 資料夾"),
-            ("작업이 비정상적으로 종료되었습니다", "工作異常結束"), ("기기 연결이 끊겼습니다", "裝置連線已中斷"), ("기기가 다시 감지되었습니다", "已重新偵測到裝置"), ("기기가 연결되어 있지 않아 실행할 수 없습니다", "裝置未連接，無法執行"),
-            ("펌웨어 검사 실패", "韌體檢查失敗"), ("확인 필요", "需要確認"), ("확인 불가", "無法確認"), ("연결한 기기", "已連接裝置"), ("배터리 잔량", "電池電量"), ("가동 시간", "運作時間"), ("펌웨어 유형", "韌體類型"), ("유효성 검사", "有效性檢查"),
-            ("PRC ↔ ROW 설치 루틴", "PRC ↔ ROW 安裝流程"), ("ROW(글로벌롬) 업데이트 루틴", "ROW（全球版 ROM）更新流程"), ("기기 복구 루틴", "裝置修復流程"), ("데이터 초기화가 필수", "必須清除資料"), ("데이터 백업", "備份資料"),
-            ("감지된 국가 코드", "偵測到的國家代碼"), ("선택한 국가 코드", "選擇的國家代碼"), ("image 폴더 롬", "image 資料夾 ROM"), ("기기에 설치된 롬", "裝置已安裝 ROM"), ("취소", "取消"),
-            ("proinfo 국가 코드 변경", "變更 proinfo 國家代碼"), ("proinfo 국가 코드 확인", "確認 proinfo 國家代碼"), ("올바르지 않은 국가 코드입니다", "國家代碼不正確"), ("통과", "通過"), ("누락", "缺少"), ("오류", "錯誤"), ("경고", "警告")
-        ],
-        Spanish => &[
-            ("[설정] 초기 언어 설정", "[Configuración] Idioma inicial"), ("[설정] 언어 설정 파일 경로", "[Configuración] Ruta del archivo de idioma"), ("[설정] 언어 설정 파일에 저장했습니다", "[Configuración] Guardado en el archivo de idioma"),
-            ("이미 작업이 진행 중입니다", "Ya hay una tarea en curso"), ("펌웨어 정보 및 설치 환경 검사를 시작합니다", "Iniciando la comprobación de firmware y entorno"), ("image 폴더 선택이 취소되었습니다", "Selección de carpeta image cancelada"), ("image 폴더 선택됨", "Carpeta image seleccionada"),
-            ("작업이 비정상적으로 종료되었습니다", "La tarea terminó de forma anormal"), ("기기 연결이 끊겼습니다", "El dispositivo se desconectó"), ("기기가 다시 감지되었습니다", "El dispositivo se detectó de nuevo"), ("기기가 연결되어 있지 않아 실행할 수 없습니다", "No se puede ejecutar porque el dispositivo no está conectado"),
-            ("펌웨어 검사 실패", "Error de comprobación de firmware"), ("확인 필요", "Requiere revisión"), ("확인 불가", "No se puede verificar"), ("연결한 기기", "Dispositivo conectado"), ("배터리 잔량", "Batería restante"), ("가동 시간", "Tiempo activo"), ("펌웨어 유형", "Tipo de firmware"), ("유효성 검사", "Validación"),
-            ("PRC ↔ ROW 설치 루틴", "Rutina de instalación PRC ↔ ROW"), ("ROW(글로벌롬) 업데이트 루틴", "Rutina de actualización ROW (ROM global)"), ("기기 복구 루틴", "Rutina de recuperación del dispositivo"), ("데이터 초기화가 필수", "El borrado de datos es obligatorio"), ("데이터 백업", "copia de seguridad de datos"),
-            ("감지된 국가 코드", "Código de país detectado"), ("선택한 국가 코드", "Código de país seleccionado"), ("image 폴더 롬", "ROM de la carpeta image"), ("기기에 설치된 롬", "ROM instalada en el dispositivo"), ("취소", "Cancelar"),
-            ("proinfo 국가 코드 변경", "Cambiar código de país en proinfo"), ("proinfo 국가 코드 확인", "Verificar código de país en proinfo"), ("올바르지 않은 국가 코드입니다", "Código de país no válido"), ("통과", "aprobado"), ("누락", "faltante"), ("오류", "error"), ("경고", "advertencia")
-        ],
-        Russian => &[("이미 작업이 진행 중입니다", "Задача уже выполняется"), ("펌웨어 검사 실패", "Ошибка проверки прошивки"), ("확인 필요", "Требуется проверка"), ("확인 불가", "Невозможно проверить"), ("취소", "Отмена"), ("통과", "пройдено"), ("누락", "отсутствует"), ("오류", "ошибка"), ("경고", "предупреждение"), ("기기 연결이 끊겼습니다", "Устройство отключено"), ("작업이 비정상적으로 종료되었습니다", "Задача завершилась некорректно")],
-        Vietnamese => &[("이미 작업이 진행 중입니다", "Một tác vụ đang chạy"), ("펌웨어 검사 실패", "Kiểm tra firmware thất bại"), ("확인 필요", "Cần kiểm tra"), ("확인 불가", "Không thể xác minh"), ("취소", "Hủy"), ("통과", "đạt"), ("누락", "thiếu"), ("오류", "lỗi"), ("경고", "cảnh báo"), ("기기 연결이 끊겼습니다", "Thiết bị đã ngắt kết nối"), ("작업이 비정상적으로 종료되었습니다", "Tác vụ kết thúc bất thường")],
-        Greek => &[("이미 작업이 진행 중입니다", "Μια εργασία εκτελείται ήδη"), ("펌웨어 검사 실패", "Αποτυχία ελέγχου firmware"), ("확인 필요", "Απαιτείται έλεγχος"), ("확인 불가", "Δεν είναι δυνατή η επαλήθευση"), ("취소", "Άκυρο"), ("통과", "πέρασε"), ("누락", "λείπει"), ("오류", "σφάλμα"), ("경고", "προειδοποίηση"), ("기기 연결이 끊겼습니다", "Η συσκευή αποσυνδέθηκε"), ("작업이 비정상적으로 종료되었습니다", "Η εργασία τερματίστηκε μη κανονικά")],
-        Hindi => &[("이미 작업이 진행 중입니다", "एक कार्य पहले से चल रहा है"), ("펌웨어 검사 실패", "Firmware जांच विफल"), ("확인 필요", "जांच आवश्यक"), ("확인 불가", "सत्यापित नहीं किया जा सकता"), ("취소", "रद्द करें"), ("통과", "पास"), ("누락", "गुम"), ("오류", "त्रुटि"), ("경고", "चेतावनी"), ("기기 연결이 끊겼습니다", "डिवाइस डिस्कनेक्ट हो गया"), ("작업이 비정상적으로 종료되었습니다", "कार्य असामान्य रूप से समाप्त हुआ")],
-        Georgian => &[("이미 작업이 진행 중입니다", "ამოცანა უკვე მიმდინარეობს"), ("펌웨어 검사 실패", "Firmware-ის შემოწმება ვერ მოხერხდა"), ("확인 필요", "საჭიროა შემოწმება"), ("확인 불가", "ვერ მოწმდება"), ("취소", "გაუქმება"), ("통과", "გაიარა"), ("누락", "აკლია"), ("오류", "შეცდომა"), ("경고", "გაფრთხილება"), ("기기 연결이 끊겼습니다", "მოწყობილობა გაითიშა"), ("작업이 비정상적으로 종료되었습니다", "ამოცანა არასწორად დასრულდა")],
-        Dutch => &[("이미 작업이 진행 중입니다", "Er is al een taak bezig"), ("펌웨어 검사 실패", "Firmwarecontrole mislukt"), ("확인 필요", "Controle vereist"), ("확인 불가", "Kan niet worden gecontroleerd"), ("취소", "Annuleren"), ("통과", "geslaagd"), ("누락", "ontbreekt"), ("오류", "fout"), ("경고", "waarschuwing"), ("기기 연결이 끊겼습니다", "Het apparaat is losgekoppeld"), ("작업이 비정상적으로 종료되었습니다", "De taak is abnormaal beëindigd")],
-        Arabic => &[("이미 작업이 진행 중입니다", "هناك مهمة قيد التنفيذ بالفعل"), ("펌웨어 검사 실패", "فشل فحص firmware"), ("확인 필요", "يتطلب التحقق"), ("확인 불가", "لا يمكن التحقق"), ("취소", "إلغاء"), ("통과", "نجح"), ("누락", "مفقود"), ("오류", "خطأ"), ("경고", "تحذير"), ("기기 연결이 끊겼습니다", "تم فصل الجهاز"), ("작업이 비정상적으로 종료되었습니다", "انتهت المهمة بشكل غير طبيعي")],
-        _ => &[],
-    }
-}
-
-fn lpm_translate_exact_stage4(lang: LanguageOption, key: &str) -> Option<&'static str> {
-    use LanguageOption::*;
-    let en = |s: &'static str| -> Option<&'static str> { Some(s) };
-    match key {
-        "대시 보드" => match lang { English => en("Dashboard"), Russian => en("Панель управления"), Japanese => en("ダッシュボード"), TraditionalChinese => en("控制面板"), Vietnamese => en("Bảng điều khiển"), Greek => en("Πίνακας ελέγχου"), Hindi => en("डैशबोर्ड"), Georgian => en("დაფა"), Dutch => en("Dashboard"), Arabic => en("لوحة التحكم"), Spanish => en("Panel"), Korean => None },
-        "현재 image 폴더" => match lang { English => en("Current image folder"), Russian => en("Текущая папка image"), Japanese => en("現在のimageフォルダー"), TraditionalChinese => en("目前的 image 資料夾"), Vietnamese => en("Thư mục image hiện tại"), Greek => en("Τρέχων φάκελος image"), Hindi => en("वर्तमान image फ़ोल्डर"), Georgian => en("მიმდინარე image საქაღალდე"), Dutch => en("Huidige image-map"), Arabic => en("مجلد image الحالي"), Spanish => en("Carpeta image actual"), Korean => None },
-        "선택된 image 폴더 없음" => match lang { English => en("No image folder selected"), Russian => en("Папка image не выбрана"), Japanese => en("imageフォルダーが選択されていません"), TraditionalChinese => en("尚未選擇 image 資料夾"), Vietnamese => en("Chưa chọn thư mục image"), Greek => en("Δεν έχει επιλεγεί φάκελος image"), Hindi => en("कोई image फ़ोल्डर चयनित नहीं"), Georgian => en("image საქაღალდე არჩეული არ არის"), Dutch => en("Geen image-map geselecteerd"), Arabic => en("لم يتم اختيار مجلد image"), Spanish => en("No se seleccionó carpeta image"), Korean => None },
-        "LPMBox image 폴더 선택" => match lang { English => en("Select LPMBox image folder"), Russian => en("Выберите папку image LPMBox"), Japanese => en("LPMBox imageフォルダーを選択"), TraditionalChinese => en("選擇 LPMBox image 資料夾"), Vietnamese => en("Chọn thư mục image LPMBox"), Greek => en("Επιλέξτε φάκελο image LPMBox"), Hindi => en("LPMBox image फ़ोल्डर चुनें"), Georgian => en("აირჩიეთ LPMBox image საქაღალდე"), Dutch => en("Selecteer LPMBox image-map"), Arabic => en("اختر مجلد image الخاص بـ LPMBox"), Spanish => en("Seleccionar carpeta image de LPMBox"), Korean => None },
-        "먼저 image 폴더를 선택해주세요." => match lang { English => en("Please select the image folder first."), Russian => en("Сначала выберите папку image."), Japanese => en("先にimageフォルダーを選択してください。"), TraditionalChinese => en("請先選擇 image 資料夾。"), Vietnamese => en("Vui lòng chọn thư mục image trước."), Greek => en("Επιλέξτε πρώτα τον φάκελο image."), Hindi => en("पहले image फ़ोल्डर चुनें।"), Georgian => en("ჯერ აირჩიეთ image საქაღალდე."), Dutch => en("Selecteer eerst de image-map."), Arabic => en("يرجى اختيار مجلد image أولاً."), Spanish => en("Seleccione primero la carpeta image."), Korean => None },
-        "이미 작업이 진행 중입니다." => match lang { English => en("A task is already in progress."), Russian => en("Задача уже выполняется."), Japanese => en("すでに作業が進行中です。"), TraditionalChinese => en("已有工作正在進行。"), Vietnamese => en("Một tác vụ đang chạy."), Greek => en("Μια εργασία βρίσκεται ήδη σε εξέλιξη."), Hindi => en("एक कार्य पहले से चल रहा है।"), Georgian => en("ამოცანა უკვე მიმდინარეობს."), Dutch => en("Er is al een taak bezig."), Arabic => en("هناك مهمة قيد التنفيذ بالفعل."), Spanish => en("Ya hay una tarea en curso."), Korean => None },
-        "작업 중" => match lang { English => en("Working"), Russian => en("Выполняется"), Japanese => en("作業中"), TraditionalChinese => en("作業中"), Vietnamese => en("Đang xử lý"), Greek => en("Σε εξέλιξη"), Hindi => en("कार्य जारी"), Georgian => en("მიმდინარეობს"), Dutch => en("Bezig"), Arabic => en("جارٍ العمل"), Spanish => en("Trabajando"), Korean => None },
-        "대기 중" => match lang { English => en("Idle"), Russian => en("Ожидание"), Japanese => en("待機中"), TraditionalChinese => en("待機中"), Vietnamese => en("Đang chờ"), Greek => en("Αναμονή"), Hindi => en("प्रतीक्षा में"), Georgian => en("მოლოდინი"), Dutch => en("Wachten"), Arabic => en("في الانتظار"), Spanish => en("En espera"), Korean => None },
-        "로그가 없습니다." => match lang { English => en("No logs."), Russian => en("Журнал пуст."), Japanese => en("ログはありません。"), TraditionalChinese => en("沒有日誌。"), Vietnamese => en("Không có nhật ký."), Greek => en("Δεν υπάρχουν καταγραφές."), Hindi => en("कोई लॉग नहीं है।"), Georgian => en("ჟურნალი ცარიელია."), Dutch => en("Geen logs."), Arabic => en("لا توجد سجلات."), Spanish => en("No hay registros."), Korean => None },
-        "검색 결과가 없습니다." => match lang { English => en("No search results."), Russian => en("Нет результатов поиска."), Japanese => en("検索結果がありません。"), TraditionalChinese => en("沒有搜尋結果。"), Vietnamese => en("Không có kết quả tìm kiếm."), Greek => en("Δεν υπάρχουν αποτελέσματα."), Hindi => en("कोई खोज परिणाम नहीं है।"), Georgian => en("ძიების შედეგები არ არის."), Dutch => en("Geen zoekresultaten."), Arabic => en("لا توجد نتائج بحث."), Spanish => en("No hay resultados."), Korean => None },
-        "국가 코드 또는 국가명 검색" => match lang { English => en("Search country code or country name"), Russian => en("Поиск кода или названия страны"), Japanese => en("国コードまたは国名を検索"), TraditionalChinese => en("搜尋國家代碼或國家名稱"), Vietnamese => en("Tìm mã quốc gia hoặc tên quốc gia"), Greek => en("Αναζήτηση κωδικού ή ονόματος χώρας"), Hindi => en("देश कोड या देश का नाम खोजें"), Georgian => en("მოძებნეთ ქვეყნის კოდი ან სახელი"), Dutch => en("Zoek landcode of landnaam"), Arabic => en("ابحث عن رمز الدولة أو اسمها"), Spanish => en("Buscar código o nombre de país"), Korean => None },
-        "올바른 image 폴더로 다시 시도해 주세요." => match lang { English => en("Try again with a valid image folder."), Russian => en("Повторите с правильной папкой image."), Japanese => en("正しいimageフォルダーで再試行してください。"), TraditionalChinese => en("請使用正確的 image 資料夾重試。"), Vietnamese => en("Thử lại với thư mục image hợp lệ."), Greek => en("Δοκιμάστε ξανά με σωστό φάκελο image."), Hindi => en("सही image फ़ोल्डर के साथ फिर कोशिश करें।"), Georgian => en("სწორი image საქაღალდით სცადეთ თავიდან."), Dutch => en("Probeer opnieuw met een geldige image-map."), Arabic => en("حاول مرة أخرى باستخدام مجلد image صحيح."), Spanish => en("Inténtelo de nuevo con una carpeta image válida."), Korean => None },
-        "올바른 기기를 연결해주세요." => match lang { English => en("Connect the correct device."), Russian => en("Подключите правильное устройство."), Japanese => en("正しいデバイスを接続してください。"), TraditionalChinese => en("請連接正確的裝置。"), Vietnamese => en("Kết nối đúng thiết bị."), Greek => en("Συνδέστε τη σωστή συσκευή."), Hindi => en("सही डिवाइस कनेक्ट करें।"), Georgian => en("შეაერთეთ სწორი მოწყობილობა."), Dutch => en("Sluit het juiste apparaat aan."), Arabic => en("وصّل الجهاز الصحيح."), Spanish => en("Conecte el dispositivo correcto."), Korean => None },
-        "25% 이상 충전 후 다시 시도해주세요." => match lang { English => en("Charge to at least 25% and try again."), Russian => en("Зарядите минимум до 25% и повторите."), Japanese => en("25%以上充電してから再試行してください。"), TraditionalChinese => en("請充電至 25% 以上後重試。"), Vietnamese => en("Sạc ít nhất 25% rồi thử lại."), Greek => en("Φορτίστε τουλάχιστον στο 25% και δοκιμάστε ξανά."), Hindi => en("कम से कम 25% चार्ज करके फिर कोशिश करें।"), Georgian => en("დატენეთ მინიმუმ 25%-მდე და სცადეთ თავიდან."), Dutch => en("Laad tot minimaal 25% en probeer opnieuw."), Arabic => en("اشحن إلى 25% على الأقل ثم حاول مرة أخرى."), Spanish => en("Cargue al menos al 25% e inténtelo de nuevo."), Korean => None },
-        "다른 버전 파일로 다시 시도해 주세요." => match lang { English => en("Try again with a different version file."), Russian => en("Повторите с файлом другой версии."), Japanese => en("別のバージョンのファイルで再試行してください。"), TraditionalChinese => en("請使用其他版本檔案重試。"), Vietnamese => en("Thử lại với tệp phiên bản khác."), Greek => en("Δοκιμάστε ξανά με αρχείο άλλης έκδοσης."), Hindi => en("दूसरे version file के साथ फिर कोशिश करें।"), Georgian => en("სხვა ვერსიის ფაილით სცადეთ თავიდან."), Dutch => en("Probeer opnieuw met een ander versiebestand."), Arabic => en("حاول مرة أخرى بملف إصدار آخر."), Spanish => en("Inténtelo con un archivo de otra versión."), Korean => None },
-        _ => None,
-    }
-}
-
-fn lpm_translate_stage4_phrasewise(lang: LanguageOption, content: String) -> String {
-    if lang.is_korean() || !content.chars().any(|c| ('가'..='힣').contains(&c)) {
-        return content;
-    }
-
-    let mut out = content;
-    for (from, to) in lpm_stage4_phrase_pairs(lang) {
-        out = out.replace(from, to);
-    }
-    out
-}
-
-fn lpm_stage4_phrase_pairs(lang: LanguageOption) -> &'static [(&'static str, &'static str)] {
-    use LanguageOption::*;
-    match lang {
-        English => &[
-            ("ADB 기기 감지 및 기기 정보 확인", "ADB device detection and device information check"),
-            ("image 폴더 검사 및 플래싱 준비", "image folder check and flashing preparation"),
-            ("image 폴더 기본 검사", "basic image folder check"),
-            ("Flash Plan 준비 및 작업용 scatter/xml 생성", "Flash Plan preparation and work scatter/xml creation"),
-            ("current slot A 설정", "set current slot A"),
-            ("MediaTek PreLoader 포트 감지", "MediaTek PreLoader port detection"),
-            ("SPFlashToolV6 ROM 설치", "SPFlashToolV6 ROM installation"),
-            ("SPFlashToolV6 proinfo 파티션만 플래싱", "SPFlashToolV6 proinfo-only flashing"),
-            ("국가 코드 재설정용 재부팅", "reboot for country code reset"),
-            ("proinfo 백업 및 선택한 국가 코드로 수정", "proinfo backup and patch with the selected country code"),
-            ("proinfo 전용 Flash Plan 준비", "proinfo-only Flash Plan preparation"),
-            ("수정한 proinfo 플래싱용 재부팅", "reboot for flashing the patched proinfo"),
-            ("설치 금지 펌웨어입니다", "This firmware is blocked"),
-            ("기기 복구 준비 실패", "device recovery preparation failed"),
-            ("국가 코드 재설정 실패", "country code reset failed"),
-            ("OTA(업데이트) 비활성화 실패", "OTA update disable failed"),
-            ("OTA(업데이트) 활성화 실패", "OTA update enable failed"),
-            ("USB 디버깅 활성화", "enable USB debugging"),
-            ("개발자 옵션", "Developer options"),
-            ("잠금 해제", "unlock"),
-            ("메세지 창 왼쪽 중간 체크 박스 체크", "check the checkbox in the middle-left of the message window"),
-            ("오른쪽 하단", "bottom right"),
-            ("허용", "Allow"),
-            ("기기를 감지하고 있습니다", "detecting the device"),
-            ("기기 감지 완료", "device detected"),
-            ("기기 감지 실패", "device detection failed"),
-            ("기기 감지 중", "detecting device"),
-            ("재시작 요청 완료", "restart request completed"),
-            ("재시작 요청 실패", "restart request failed"),
-            ("안정화를 위해", "for stabilization"),
-            ("대기합니다", "waiting"),
-            ("대기 완료", "wait complete"),
-            ("설정 적용 실패", "settings apply failed"),
-            ("패키지 비활성화 확인 필요", "package disable needs confirmation"),
-            ("패키지 활성화 확인 필요", "package enable needs confirmation"),
-            ("패키지 복원 확인 필요", "package restore needs confirmation"),
-            ("기기에 설치된 ROM 타입", "ROM type installed on the device"),
-            ("상태를 확인해주세요", "please check the status"),
-            ("USB ADB 권한 요청/감지 중", "requesting/detecting USB ADB authorization"),
-            ("ADB unauthorized 상태입니다", "ADB is unauthorized"),
-            ("외부 adb server가 USB ADB 인터페이스를 점유 중입니다", "an external adb server is occupying the USB ADB interface"),
-            ("USB ADB 기기를 찾지 못했습니다", "USB ADB device not found"),
-            ("ADB 기기 감지 시간 초과", "ADB device detection timed out"),
-            ("ADB USB 직접 연결 실패", "direct ADB USB connection failed"),
-            ("Fastboot USB 인터페이스 열기 실패", "failed to open Fastboot USB interface"),
-            ("Fastboot 명령 실패", "Fastboot command failed"),
-            ("Fastboot 응답이 너무 짧습니다", "Fastboot response is too short"),
-            ("MTK 드라이버 파일 준비", "MTK driver file preparation"),
-            ("MTK 드라이버 설치 파일 준비", "MTK driver installer preparation"),
-            ("MTK 드라이버 설치 감지 완료", "MTK driver installation detected"),
-            ("설치 창을 완료한 뒤 다시 시도해주세요", "finish the installer window and try again"),
-            ("다운로드 HTTP 오류", "download HTTP error"),
-            ("파일 크기가 0입니다", "file size is 0"),
-            ("ZIP 열기 실패", "failed to open ZIP"),
-            ("ZIP 항목 읽기 실패", "failed to read ZIP entry"),
-            ("관리자 권한 확인 창에서 취소되었습니다", "was cancelled at the administrator permission prompt"),
-            ("상위 root 경로를 찾지 못했습니다", "could not find the parent root path"),
-            ("모델과 플랫폼 정보가 일치하지 않습니다", "model and platform information do not match"),
-            ("flash.xml scatter 경로가 손상되었습니다", "flash.xml scatter path is corrupted"),
-            ("항목을 찾지 못했습니다", "entry not found"),
-            ("값이 비어 있습니다", "value is empty"),
-            ("필수 partition 누락", "required partition missing"),
-            ("데이터 유지", "keep data"),
-            ("데이터 초기화", "wipe data"),
-            ("proinfo는 비활성화합니다", "proinfo is disabled"),
-            ("userdata를 다운로드 대상으로 유지합니다", "keep userdata as a download target"),
-            ("userdata를 반드시 비활성화하여 데이터를 유지합니다", "disable userdata to preserve data"),
-            ("proinfo만 다운로드 대상으로 활성화합니다", "enable only proinfo as a download target"),
-            ("파티션을 모두 다운로드 대상으로 활성화합니다", "enable all partitions as download targets"),
-            ("공식 SPFlashToolV6 다운로드 실패", "official SPFlashToolV6 download failed"),
-            ("내장 SPFlashToolV6 추출", "built-in SPFlashToolV6 extraction"),
-            ("필수 파일이 없습니다", "required files are missing"),
-            ("파일을 찾을 수 없습니다", "file not found"),
-            ("지원하지 않는 모델입니다", "unsupported model"),
-            ("펌웨어 폴더가 올바르지 않습니다", "firmware folder is invalid"),
-            ("차단된 펌웨어 버전입니다", "blocked firmware version"),
-            ("scatter 복호화에 실패했습니다", "scatter decryption failed"),
-            ("XML 파싱에 실패했습니다", "XML parsing failed"),
-            ("I/O 오류", "I/O error"),
-            ("알 수 없는 응답", "unknown response"),
-            ("사용 하지 않음", "not used"),
-            ("차단 필요", "blocking required"),
-            ("차단 완료", "blocked"),
-            ("사용 중", "in use"),
-            ("감지됨", "detected"),
-            ("Windows 전용 감지", "Windows-only detection"),
-            ("제한 시간 초과", "timeout"),
-            ("읽기 실패", "read failed"),
-            ("쓰기 실패", "write failed"),
-            ("너무 작습니다", "too small"),
-            ("잘못되었습니다", "invalid"),
-            ("파싱 실패", "parse failed"),
-            ("음수입니다", "is negative"),
-            ("범위가 잘못되었습니다", "range is invalid"),
-        ],
-        Russian => &[("이미 작업이 진행 중입니다", "Задача уже выполняется"), ("알 수 없음", "Неизвестно"), ("감지 전", "До обнаружения"), ("기기 감지", "Обнаружение устройства"), ("설정 적용", "Применение настройки"), ("패키지 비활성화", "Отключение пакета"), ("패키지 활성화", "Включение пакета"), ("패키지 복원", "Восстановление пакета"), ("기기 복구", "Восстановление устройства"), ("국가 코드 재설정", "Сброс кода страны"), ("PreLoader 포트 감지", "Обнаружение порта PreLoader"), ("프로그램 업데이트", "Обновление программы")],
-        Japanese => &[("이미 작업이 진행 중입니다", "すでに作業が進行中です"), ("알 수 없음", "不明"), ("감지 전", "検出前"), ("기기 감지", "デバイス検出"), ("설정 적용", "設定適用"), ("패키지 비활성화", "パッケージ無効化"), ("패키지 활성화", "パッケージ有効化"), ("패키지 복원", "パッケージ復元"), ("기기 복구", "デバイス復旧"), ("국가 코드 재설정", "国コードリセット"), ("PreLoader 포트 감지", "PreLoaderポート検出"), ("프로그램 업데이트", "プログラム更新")],
-        TraditionalChinese => &[("이미 작업이 진행 중입니다", "已有工作正在進行"), ("알 수 없음", "未知"), ("감지 전", "偵測前"), ("기기 감지", "裝置偵測"), ("설정 적용", "套用設定"), ("패키지 비활성화", "停用套件"), ("패키지 활성화", "啟用套件"), ("패키지 복원", "還原套件"), ("기기 복구", "裝置修復"), ("국가 코드 재설정", "重設國家代碼"), ("PreLoader 포트 감지", "偵測 PreLoader 連接埠"), ("프로그램 업데이트", "程式更新")],
-        Vietnamese => &[("이미 작업이 진행 중입니다", "Một tác vụ đang chạy"), ("알 수 없음", "Không rõ"), ("감지 전", "Chưa phát hiện"), ("기기 감지", "Phát hiện thiết bị"), ("설정 적용", "Áp dụng cài đặt"), ("패키지 비활성화", "Tắt gói"), ("패키지 활성화", "Bật gói"), ("패키지 복원", "Khôi phục gói"), ("기기 복구", "Khôi phục thiết bị"), ("국가 코드 재설정", "Đặt lại mã quốc gia"), ("PreLoader 포트 감지", "Phát hiện cổng PreLoader"), ("프로그램 업데이트", "Cập nhật chương trình")],
-        Greek => &[("이미 작업이 진행 중입니다", "Μια εργασία βρίσκεται ήδη σε εξέλιξη"), ("알 수 없음", "Άγνωστο"), ("감지 전", "Πριν τον εντοπισμό"), ("기기 감지", "Εντοπισμός συσκευής"), ("설정 적용", "Εφαρμογή ρύθμισης"), ("패키지 비활성화", "Απενεργοποίηση πακέτου"), ("패키지 활성화", "Ενεργοποίηση πακέτου"), ("패키지 복원", "Επαναφορά πακέτου"), ("기기 복구", "Ανάκτηση συσκευής"), ("국가 코드 재설정", "Επαναφορά κωδικού χώρας"), ("PreLoader 포트 감지", "Εντοπισμός θύρας PreLoader"), ("프로그램 업데이트", "Ενημέρωση προγράμματος")],
-        Hindi => &[("이미 작업이 진행 중입니다", "एक कार्य पहले से चल रहा है"), ("알 수 없음", "अज्ञात"), ("감지 전", "पता लगाने से पहले"), ("기기 감지", "डिवाइस पहचान"), ("설정 적용", "सेटिंग लागू"), ("패키지 비활성화", "पैकेज निष्क्रिय"), ("패키지 활성화", "पैकेज सक्रिय"), ("패키지 복원", "पैकेज बहाल"), ("기기 복구", "डिवाइस रिकवरी"), ("국가 코드 재설정", "देश कोड रीसेट"), ("PreLoader 포트 감지", "PreLoader पोर्ट पहचान"), ("프로그램 업데이트", "प्रोग्राम अपडेट")],
-        Georgian => &[("이미 작업이 진행 중입니다", "ამოცანა უკვე მიმდინარეობს"), ("알 수 없음", "უცნობია"), ("감지 전", "აღმოჩენამდე"), ("기기 감지", "მოწყობილობის აღმოჩენა"), ("설정 적용", "პარამეტრის გამოყენება"), ("패키지 비활성화", "პაკეტის გამორთვა"), ("패키지 활성화", "პაკეტის ჩართვა"), ("패키지 복원", "პაკეტის აღდგენა"), ("기기 복구", "მოწყობილობის აღდგენა"), ("국가 코드 재설정", "ქვეყნის კოდის გადაყენება"), ("PreLoader 포트 감지", "PreLoader პორტის აღმოჩენა"), ("프로그램 업데이트", "პროგრამის განახლება")],
-        Dutch => &[("이미 작업이 진행 중입니다", "Er is al een taak bezig"), ("알 수 없음", "Onbekend"), ("감지 전", "Vóór detectie"), ("기기 감지", "Apparaatdetectie"), ("설정 적용", "Instelling toepassen"), ("패키지 비활성화", "Pakket uitschakelen"), ("패키지 활성화", "Pakket inschakelen"), ("패키지 복원", "Pakket herstellen"), ("기기 복구", "Apparaatherstel"), ("국가 코드 재설정", "Landcode resetten"), ("PreLoader 포트 감지", "PreLoader-poortdetectie"), ("프로그램 업데이트", "Programma-update")],
-        Arabic => &[("이미 작업이 진행 중입니다", "هناك مهمة قيد التنفيذ"), ("알 수 없음", "غير معروف"), ("감지 전", "قبل الاكتشاف"), ("기기 감지", "اكتشاف الجهاز"), ("설정 적용", "تطبيق الإعداد"), ("패키지 비활성화", "تعطيل الحزمة"), ("패키지 활성화", "تفعيل الحزمة"), ("패키지 복원", "استعادة الحزمة"), ("기기 복구", "استرداد الجهاز"), ("국가 코드 재설정", "إعادة تعيين رمز الدولة"), ("PreLoader 포트 감지", "اكتشاف منفذ PreLoader"), ("프로그램 업데이트", "تحديث البرنامج")],
-        Spanish => &[("이미 작업이 진행 중입니다", "Ya hay una tarea en curso"), ("알 수 없음", "Desconocido"), ("감지 전", "Antes de detectar"), ("기기 감지", "Detección del dispositivo"), ("설정 적용", "Aplicar ajuste"), ("패키지 비활성화", "Desactivar paquete"), ("패키지 활성화", "Activar paquete"), ("패키지 복원", "Restaurar paquete"), ("기기 복구", "Recuperación del dispositivo"), ("국가 코드 재설정", "Restablecer código de país"), ("PreLoader 포트 감지", "Detección del puerto PreLoader"), ("프로그램 업데이트", "Actualización del programa")],
-        Korean => &[],
-    }
-}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RomSlideTarget {
     Install,
@@ -6077,14 +2512,15 @@ enum Message {
     FirmwareChecked(Result<RomFirmwareCheckResult, String>),
 
     DashboardRefreshTick,
-    DashboardLoaded(Result<DashboardSnapshot, String>),
+    DashboardLoaded((bool, Result<DashboardSnapshot, String>)),
     DashboardModelTimeoutTick,
 
     StartConvertWipe,
     StartRowUpdateKeepData,
     StartReinstallWipe,
     InstallMtkDriver,
-    InstallVcRuntime,
+    InstallVcRuntime(&'static str),
+    CloseVcRuntimePopup,
     DrainLiveEvents,
     FollowWorkHistory,
     ExportLog,
@@ -6117,6 +2553,8 @@ enum Message {
     RomCountryConfirm,
     DisclaimerToggled(bool),
     DisclaimerConfirm,
+    RomOldFirmwareToggled(bool),
+    RomOldFirmwareConfirm,
     DisclaimerExit,
     KillExternalAdbServer,
     ExternalAdbKillFinished(Result<(), String>),
@@ -6126,6 +2564,10 @@ enum Message {
     OpenCnRomPopup,
     CloseCnRomPopup,
     OpenCnRomDownloadUrl(&'static str),
+    CnRomFetchFinished(
+        &'static str,
+        std::result::Result<lpmbox_device::lenovo_cn_rom::LenovoCnRomPackage, String>,
+    ),
     CopyToClipboard(String),
     ClearCnRomCopiedState,
     OpenQna,
@@ -6239,6 +2681,36 @@ impl App {
         let (initial_language, initial_language_source) = initial_language_option_with_source();
         set_active_language_option(initial_language);
 
+        let loading_frames = map_in_threads(
+            LOADING_PROGRESS_FRAME_BYTES,
+            load_loading_progress_active_dot_png,
+        );
+        let [
+            [rom_install_icon_handle, rom_install_icon_dark_handle],
+            [rom_update_icon_handle, rom_update_icon_dark_handle],
+            [folder_select_icon_handle, folder_select_icon_dark_handle],
+            [folder_check_icon_handle, folder_check_icon_dark_handle],
+            [tablet_check_icon_handle, tablet_check_icon_dark_handle],
+            [tablet_x_icon_handle, tablet_x_icon_dark_handle],
+            [tablet_fix_icon_handle, tablet_fix_icon_dark_handle],
+        ] = map_in_threads(
+            [
+                (ROM_INSTALL_ICON_BYTES, 150),
+                (ROM_UPDATE_ICON_BYTES, 150),
+                (FOLDER_SELECT_ICON_BYTES, 96),
+                (FOLDER_CHECK_ICON_BYTES, 96),
+                (TABLET_CHECK_ICON_BYTES, 92),
+                (TABLET_X_ICON_BYTES, 92),
+                (TABLET_FIX_ICON_BYTES, 92),
+            ],
+            |(bytes, size)| {
+                [
+                    smooth_png_handle(bytes, size, size),
+                    dark_outline_png_handle(bytes, size, size),
+                ]
+            },
+        );
+
     let mut app = Self {
         image_dir: None,
         busy: false,
@@ -6250,6 +2722,7 @@ impl App {
 
         cn_rom_popup_open: false,
         cn_rom_password_copied: false,
+        cn_rom_lookup: std::collections::HashMap::new(),
         donate_popup: None,
         donate_prompted_after_success: false,
 
@@ -6257,8 +2730,10 @@ impl App {
         rom_firmware_error: None,
         rom_mtk_driver_installed: None,
         rom_mtk_driver_error: None,
-        rom_vc_runtime_status: None,
-        rom_vc_runtime_error: None,
+        vc_runtime_missing: Vec::new(),
+        vc_runtime_popup_open: false,
+        mtk_driver_popup_closed: false,
+        install_error: None,
 
         live_rx: None,
         progress_line_indices: HashMap::new(),
@@ -6283,7 +2758,8 @@ impl App {
         rom_option_target: None,
         running_rom_target: None,
         rom_option_data_wipe: true,
-        rom_option_data_wipe_locked: true,
+        rom_old_firmware_checked: false,
+        rom_old_firmware_accepted: false,
         rom_option_country_code: None,
         rom_country_popup_open: false,
         rom_country_draft: None,
@@ -6298,20 +2774,20 @@ impl App {
         model_tb375_handle: iced::widget::image::Handle::from_bytes(MODEL_TB375FC_IMAGE_BYTES.to_vec()),
         model_tb365_handle: iced::widget::image::Handle::from_bytes(MODEL_TB365FC_IMAGE_BYTES.to_vec()),
         model_tb335_handle: iced::widget::image::Handle::from_bytes(MODEL_TB335FC_IMAGE_BYTES.to_vec()),
-        rom_install_icon_handle: smooth_png_handle(ROM_INSTALL_ICON_BYTES, 150, 150),
-        rom_install_icon_dark_handle: dark_outline_png_handle(ROM_INSTALL_ICON_BYTES, 150, 150),
-        rom_update_icon_handle: smooth_png_handle(ROM_UPDATE_ICON_BYTES, 150, 150),
-        rom_update_icon_dark_handle: dark_outline_png_handle(ROM_UPDATE_ICON_BYTES, 150, 150),
-        folder_select_icon_handle: smooth_png_handle(FOLDER_SELECT_ICON_BYTES, 96, 96),
-        folder_select_icon_dark_handle: dark_outline_png_handle(FOLDER_SELECT_ICON_BYTES, 96, 96),
-        folder_check_icon_handle: smooth_png_handle(FOLDER_CHECK_ICON_BYTES, 96, 96),
-        folder_check_icon_dark_handle: dark_outline_png_handle(FOLDER_CHECK_ICON_BYTES, 96, 96),
-        tablet_check_icon_handle: smooth_png_handle(TABLET_CHECK_ICON_BYTES, 92, 92),
-        tablet_check_icon_dark_handle: dark_outline_png_handle(TABLET_CHECK_ICON_BYTES, 92, 92),
-        tablet_x_icon_handle: smooth_png_handle(TABLET_X_ICON_BYTES, 92, 92),
-        tablet_x_icon_dark_handle: dark_outline_png_handle(TABLET_X_ICON_BYTES, 92, 92),
-        tablet_fix_icon_handle: smooth_png_handle(TABLET_FIX_ICON_BYTES, 92, 92),
-        tablet_fix_icon_dark_handle: dark_outline_png_handle(TABLET_FIX_ICON_BYTES, 92, 92),
+        rom_install_icon_handle,
+        rom_install_icon_dark_handle,
+        rom_update_icon_handle,
+        rom_update_icon_dark_handle,
+        folder_select_icon_handle,
+        folder_select_icon_dark_handle,
+        folder_check_icon_handle,
+        folder_check_icon_dark_handle,
+        tablet_check_icon_handle,
+        tablet_check_icon_dark_handle,
+        tablet_x_icon_handle,
+        tablet_x_icon_dark_handle,
+        tablet_fix_icon_handle,
+        tablet_fix_icon_dark_handle,
         warning_icon_handle: smooth_png_handle(WARNING_ICON_BYTES, 96, 96),
         nav_home_handle: smooth_png_handle(NAV_HOME_ICON_BYTES, 21, 21),
         nav_refresh_handle: smooth_png_handle(NAV_REFRESH_ICON_BYTES, 21, 21),
@@ -6336,8 +2812,8 @@ impl App {
             (NavPage::Settings, light_nav_png_handle(NAV_SETTINGS_ICON_BYTES,21,21)),
             (NavPage::About, light_nav_png_handle(NAV_LPMBOX_INFO_ICON_BYTES,21,21)),
         ],
-        loading_progress_handles: build_loading_progress_handles(false),
-        loading_progress_dark_handles: build_loading_progress_handles(true),
+        loading_progress_handles: build_loading_progress_handles(&loading_frames, false),
+        loading_progress_dark_handles: build_loading_progress_handles(&loading_frames, true),
 
         rom_install_hover_since: None,
         rom_update_hover_since: None,
@@ -6352,6 +2828,7 @@ impl App {
         rom_selected_country_code: None,
         rom_country_code_search: String::new(),
         additional_country_reset_pending: false,
+        pending_country_reset: None,
         partition_wizard: None,
         settings_language: initial_language,
         appearance: Appearance::load(),
@@ -6586,6 +3063,17 @@ Message::DisclaimerConfirm => {
     }
     Task::none()
 }
+Message::RomOldFirmwareToggled(value) => {
+    self.rom_old_firmware_checked = value;
+    Task::none()
+}
+Message::RomOldFirmwareConfirm => {
+    if self.rom_old_firmware_checked {
+        self.rom_old_firmware_accepted = true;
+        self.push_log("[Image] 구버전 펌웨어의 위험을 확인하고 계속 진행했습니다.");
+    }
+    Task::none()
+}
 Message::DisclaimerExit => {
     if self.busy {
         self.push_log("작업이 진행 중이어서 프로그램을 종료할 수 없습니다. 작업이 끝날 때까지 기다려 주세요.");
@@ -6625,11 +3113,12 @@ Message::DashboardRefreshTick => {
     Task::perform(load_dashboard_snapshot_worker(), Message::DashboardLoaded)
 }
 
-Message::DashboardLoaded(result) => {
+Message::DashboardLoaded((external_adb_server_active, result)) => {
     self.dashboard_refreshing = false;
-    self.external_adb_server_active = lpmbox_device::adb_server_running();
+    self.external_adb_server_active = external_adb_server_active;
 
     let was_device_unknown = lpm_is_unknown_text(&self.dashboard_info.product_device);
+    let previous_firmware = self.dashboard_info.firmware_version.clone();
 
     match result {
         Ok(snapshot) => {
@@ -6673,6 +3162,10 @@ Message::DashboardLoaded(result) => {
     }
 
 let now_device_unknown = lpm_is_unknown_text(&self.dashboard_info.product_device);
+
+if self.dashboard_info.firmware_version != previous_firmware {
+    self.reset_old_firmware_consent();
+}
 
 self.return_to_rom_image_info_after_device_state_changed(
     was_device_unknown,
@@ -6799,7 +3292,7 @@ Message::RomBackToRoutineSelect => {
 }
 
 Message::RomToggleDataWipe => {
-    if !self.rom_option_data_wipe_locked {
+    if !self.rom_option_wipe_forced() {
         self.rom_option_data_wipe = !self.rom_option_data_wipe;
     }
 
@@ -6954,7 +3447,7 @@ Message::OpenDownloadsFolder => {
     let path = lpmbox_core::app_paths::tool_download_dir();
     match std::fs::create_dir_all(&path).and_then(|_| open::that(&path).map_err(std::io::Error::other)) {
         Ok(_) => {},
-        Err(err) => self.push_log(format!("[Settings] Unable to open download folder: {err}")),
+        Err(err) => self.push_log(format!("[설정] 다운로드 폴더 열기 실패: {err}")),
     }
     Task::none()
 }
@@ -6962,19 +3455,19 @@ Message::OpenLogFolder => {
     let path = lpmbox_core::app_paths::log_dir();
     match std::fs::create_dir_all(&path).and_then(|_| open::that(&path).map_err(std::io::Error::other)) {
         Ok(_) => {},
-        Err(err) => self.push_log(format!("[Settings] Unable to open logs folder: {err}")),
+        Err(err) => self.push_log(format!("[설정] 로그 폴더 열기 실패: {err}")),
     }
     Task::none()
 }
 Message::OpenSourceRepository => {
     if let Err(err) = open::that("https://github.com/dwas-KR/LPMBox") {
-        self.push_log(format!("[Link] Unable to open LPMBox source: {err}"));
+        self.push_log(format!("[설정] LPMBox GitHub 링크 열기 실패: {err}"));
     }
     Task::none()
 }
 Message::OpenLTBoxRepository => {
     if let Err(err) = open::that("https://github.com/jjhitel/LTBox") {
-        self.push_log(format!("[Link] Unable to open LTBox reference: {err}"));
+        self.push_log(format!("[설정] LTBox GitHub 링크 열기 실패: {err}"));
     }
     Task::none()
 }
@@ -7035,7 +3528,7 @@ Message::AdditionalOpenCountryReset => {
     self.rom_country_code_modal_open = true;
     self.rom_country_code_search.clear();
     self.additional_country_reset_pending = true;
-    self.push_log("[추가 옵션] 국가 코드 재설정 국가 코드를 선택합니다.");
+    self.push_log("[추가 옵션] 재설정할 국가 코드를 선택합니다.");
     Task::none()
 }
 
@@ -7104,18 +3597,64 @@ Message::OpenFirmwareDownload => {
 Message::OpenCnRomPopup => {
     self.cn_rom_popup_open = true;
     self.cn_rom_password_copied = false;
-    Task::none()
+    self.cn_rom_lookup.clear();
+    Task::batch(cn_rom_catalog::CATALOG.iter().map(|entry| {
+        self.cn_rom_lookup
+            .insert(entry.model, CnRomLookupState::InProgress);
+        Task::perform(
+            async move {
+                tokio::task::spawn_blocking(move || {
+                    lpmbox_device::lenovo_cn_rom::fetch_latest_cn_rom(entry.model, entry.mtm)
+                })
+                .await
+                .unwrap_or_else(|err| Err(err.to_string()))
+            },
+            move |result| Message::CnRomFetchFinished(entry.model, result),
+        )
+    }))
 }
 
 Message::CloseCnRomPopup => {
     self.cn_rom_popup_open = false;
     self.cn_rom_password_copied = false;
+    self.cn_rom_lookup.clear();
     Task::none()
 }
 
-Message::OpenCnRomDownloadUrl(url) => {
-    if let Err(err) = open::that(url) {
-        self.push_log(format!("[프로그램] PRC(중국 내수롬) 다운로드 링크 열기 실패: {err}"));
+Message::OpenCnRomDownloadUrl(model) => {
+    let url = match self.cn_rom_lookup.get(model) {
+        Some(CnRomLookupState::Fetched(latest)) => latest.download_url.clone(),
+        _ => cn_rom_catalog::CATALOG
+            .iter()
+            .find(|entry| entry.model == model)
+            .map(|entry| entry.download_url.to_string())
+            .unwrap_or_default(),
+    };
+    self.push_log(format!("[프로그램] {model} CN ROM 다운로드 링크 열기: {url}"));
+    if let Err(err) = open::that(&url) {
+        self.push_log(format!(
+            "[프로그램] PRC(중국 내수롬) 다운로드 링크 열기 실패: {err}"
+        ));
+    }
+    Task::none()
+}
+
+Message::CnRomFetchFinished(model, result) => {
+    match result {
+        Ok(pkg) => {
+            self.push_log(format!(
+                "[프로그램] {model} 최신 CN ROM 조회 완료: {}",
+                pkg.version
+            ));
+            self.cn_rom_lookup
+                .insert(model, CnRomLookupState::Fetched(pkg));
+        }
+        Err(err) => {
+            self.push_log(format!(
+                "[프로그램] {model} 최신 CN ROM 조회 실패 ({err}) — LPMBox에 저장된 버전의 링크를 사용합니다."
+            ));
+            self.cn_rom_lookup.insert(model, CnRomLookupState::Failed);
+        }
     }
     Task::none()
 }
@@ -7283,14 +3822,14 @@ Message::DismissProgramUpdateNotice => {
 Message::SettingsThemeSelected(theme) => {
     self.appearance.theme = theme;
     if let Err(err) = self.appearance.save() {
-        self.push_log(format!("[Settings] Unable to save theme: {err}"));
+        self.push_log(format!("[설정] 테마 저장 실패: {err}"));
     }
     Task::none()
 }
 Message::SettingsAccentSelected(accent) => {
     self.appearance.accent = accent;
     if let Err(err) = self.appearance.save() {
-        self.push_log(format!("[Settings] Unable to save accent: {err}"));
+        self.push_log(format!("[설정] 색상 저장 실패: {err}"));
     }
     Task::none()
 }
@@ -7305,14 +3844,14 @@ Message::CancelCacheCleanup => {
 Message::ConfirmCacheCleanup => {
     self.cache_cleanup_confirmation_open = false;
     if self.busy {
-        self.push_log("[Settings] Cannot clear downloads while an operation is active");
+        self.push_log("[설정] 작업 중에는 다운로드 캐시를 정리할 수 없습니다.");
     } else {
         let root = lpmbox_core::app_paths::tool_download_dir();
         match cache_cleanup::clean_transient_downloads(&root) {
             Ok(report) => self.push_log(format!(
-                "[Settings] Removed {} incomplete download fragments ({} bytes). Firmware ZIP files preserved.",
+                "[설정] 완료되지 않은 다운로드 파일 {}개를 정리했습니다 ({} bytes). 펌웨어 ZIP 파일은 유지했습니다.",
                 report.files_removed, report.bytes_freed)),
-            Err(err) => self.push_log(format!("[Settings] Download cache cleanup failed: {err}")),
+            Err(err) => self.push_log(format!("[설정] 다운로드 캐시 정리 실패: {err}")),
         }
     }
     Task::none()
@@ -7336,14 +3875,14 @@ Message::CancelSavedLogCleanup => {
 Message::ConfirmSavedLogCleanup => {
     self.log_cleanup_confirmation_open = false;
     if self.busy {
-        self.push_log("[Settings] Cannot delete saved logs while an operation is active");
+        self.push_log("[설정] 작업 중에는 저장된 로그를 삭제할 수 없습니다.");
     } else {
         let root = lpmbox_core::app_paths::log_dir();
         match log_cleanup::remove_lpmbox_logs(&root, &root.join("diagnostics")) {
             Ok(report) => self.push_log(format!(
-                "[Settings] Removed {} LPMBox log files ({} bytes). Other files and backups preserved.",
+                "[설정] LPMBox 로그 파일 {}개를 삭제했습니다 ({} bytes). 다른 파일과 백업은 유지했습니다.",
                 report.files_removed, report.bytes_freed)),
-            Err(err) => self.push_log(format!("[Settings] Log cleanup failed: {err}")),
+            Err(err) => self.push_log(format!("[설정] 로그 삭제 실패: {err}")),
         }
     }
     Task::none()
@@ -7425,6 +3964,7 @@ Message::SidebarAnimTick => {
                     return Task::none();
                 }
 
+                self.pending_country_reset = None;
                 let dialog_title = lpm_translate_owned("LPMBox image 폴더 선택".to_string());
                 Task::perform(
                     async move {
@@ -7439,10 +3979,16 @@ Message::SidebarAnimTick => {
             }
 
             Message::ImageFolderPicked(picked) => {
+                let pending_country_reset = self.pending_country_reset.take();
                 let Some(folder) = picked else {
                     self.push_log("image 폴더 선택이 취소되었습니다.");
                     return Task::none();
                 };
+
+                if self.busy {
+                    self.push_log("이미 작업이 진행 중입니다.");
+                    return Task::none();
+                }
 
                 let folder = match resolve_image_folder_selection(&folder) {
                     Ok(image) => image,
@@ -7454,18 +4000,16 @@ Message::SidebarAnimTick => {
                         return Task::none();
                     }
                 };
+                self.pending_country_reset = pending_country_reset;
                 self.image_dir = Some(folder.clone());
                 self.rom_firmware_info = None;
                 self.rom_firmware_error = None;
                 self.rom_mtk_driver_installed = None;
                 self.rom_mtk_driver_error = None;
-                self.rom_vc_runtime_status = None;
-                self.rom_vc_runtime_error = None;
                 self.rom_show_routine_select = false;
                 self.rom_option_target = None;
                 self.running_rom_target = None;
                 self.rom_option_data_wipe = true;
-                self.rom_option_data_wipe_locked = true;
                 self.rom_option_country_code = None;
                 self.rom_country_popup_open = false;
                 self.rom_country_code_modal_open = false;
@@ -7497,8 +4041,6 @@ Message::SidebarAnimTick => {
                 self.rom_firmware_error = None;
                 self.rom_mtk_driver_installed = None;
                 self.rom_mtk_driver_error = None;
-                self.rom_vc_runtime_status = None;
-                self.rom_vc_runtime_error = None;
                 self.rom_show_routine_select = false;
                 self.reset_rom_check_loading_stack();
 
@@ -7510,13 +4052,17 @@ Message::SidebarAnimTick => {
             Message::FirmwareChecked(result) => {
                 self.busy = false;
                 self.reset_rom_check_loading_stack();
+                self.reset_old_firmware_consent();
+                let pending_country_reset = self.pending_country_reset.take();
 
                 match result {
                     Ok(check) => {
                         self.rom_mtk_driver_installed = check.mtk_driver_installed;
                         self.rom_mtk_driver_error = check.mtk_driver_error;
-                        self.rom_vc_runtime_status = check.vc_runtime_status;
-                        self.rom_vc_runtime_error = check.vc_runtime_error;
+                        self.vc_runtime_popup_open = !check.vc_runtime_missing.is_empty();
+                        self.vc_runtime_missing = check.vc_runtime_missing;
+                        self.mtk_driver_popup_closed = false;
+                        self.install_error = None;
 
                         let info = check.firmware;
 
@@ -7527,6 +4073,10 @@ Message::SidebarAnimTick => {
 
                         if self.rom_mtk_driver_installed == Some(false) {
                             self.start_mtk_driver_package_prepare_if_needed();
+                        } else if let Some(country_code) = pending_country_reset
+                            && !self.vc_runtime_popup_open
+                        {
+                            return self.start_country_reset_flow(country_code);
                         }
                     }
 
@@ -7555,10 +4105,7 @@ Message::SidebarAnimTick => {
                     return Task::none();
                 }
 
-                if prc_blocks_row_install(
-                    &self.dashboard_info.firmware_version,
-                    self.rom_firmware_info.as_ref().and_then(|i| i.version.as_deref()),
-                ) {
+                if self.rom_old_firmware_blocked() {
                     self.push_log(
                         "software fix에서 다운로드받은 최신 버전 펌웨어 파일로 시도해주세요",
                     );
@@ -7614,10 +4161,7 @@ thread::spawn(move || {
             return Task::none();
         }
 
-        if prc_blocks_row_install(
-            &self.dashboard_info.firmware_version,
-            self.rom_firmware_info.as_ref().and_then(|i| i.version.as_deref()),
-        ) {
+        if self.rom_old_firmware_blocked() {
             self.push_log(
                 "software fix에서 다운로드받은 최신 버전 펌웨어 파일로 시도해주세요",
             );
@@ -7644,7 +4188,14 @@ thread::spawn(move || {
             self.rom_firmware_info.as_ref(),
         );
         self.push_log(routine_version_log);
-        self.push_log("2번 옵션을 시작합니다: ROW(글로벌) 펌웨어 업데이트 [데이터 유지]");
+
+        let mode = if self.rom_option_data_wipe || self.rom_option_wipe_forced() {
+            self.push_log("2번 옵션을 시작합니다: ROW(글로벌) 펌웨어 업데이트 [데이터 초기화]");
+            InstallMode::RowUpdateWipe
+        } else {
+            self.push_log("2번 옵션을 시작합니다: ROW(글로벌) 펌웨어 업데이트 [데이터 유지]");
+            InstallMode::RowUpdateKeepData
+        };
 
 let selected_country_code = self.rom_option_country_code.clone();
 
@@ -7652,7 +4203,7 @@ let (tx, rx) = mpsc::channel::<ProinfoLiveEvent>();
 self.live_rx = Some(rx);
 
 thread::spawn(move || {
-    run_flash_flow(InstallMode::RowUpdateKeepData, image_dir, selected_country_code, tx);
+    run_flash_flow(mode, image_dir, selected_country_code, tx);
 });
 
         Task::none()
@@ -7673,10 +4224,7 @@ Message::StartReinstallWipe => {
         return Task::none();
     }
 
-    if prc_blocks_row_install(
-        &self.dashboard_info.firmware_version,
-        self.rom_firmware_info.as_ref().and_then(|i| i.version.as_deref()),
-    ) {
+    if self.rom_old_firmware_blocked() {
         self.push_log(
             "software fix에서 다운로드받은 최신 버전 펌웨어 파일로 시도해주세요",
         );
@@ -7735,7 +4283,7 @@ Message::StartReinstallWipe => {
                 Task::none()
             }
 
-            Message::InstallVcRuntime => {
+            Message::InstallVcRuntime(arch) => {
                 if self.busy {
                     self.push_log("이미 작업이 진행 중입니다.");
                     return Task::none();
@@ -7743,15 +4291,20 @@ Message::StartReinstallWipe => {
 
                 self.reset_flow_progress();
 
-                self.push_log("[Runtime] Microsoft Visual C++ x86/x64 런타임 설치를 시작합니다.");
+                self.push_log(format!("[Runtime] Microsoft Visual C++ {arch} 런타임 설치를 시작합니다."));
 
                 let (tx, rx) = mpsc::channel::<ProinfoLiveEvent>();
                 self.live_rx = Some(rx);
 
                 thread::spawn(move || {
-                    run_vc_runtime_install_flow(tx);
+                    run_vc_runtime_install_flow(arch, tx);
                 });
 
+                Task::none()
+            }
+
+            Message::CloseVcRuntimePopup => {
+                self.vc_runtime_popup_open = false;
                 Task::none()
             }
 
@@ -7848,6 +4401,7 @@ Message::StartReinstallWipe => {
 
             Message::ClearLog => {
                 self.log_lines.clear();
+                self.runtime_log_start_index = 0;
                 self.progress_line_indices.clear();
                 self.active_spinners.clear();
                 self.spinner_tick = 0;
@@ -8102,8 +4656,8 @@ fn view(&self) -> Element<'_, Message> {
     if self.rom_country_popup_open {
         layers.push(self.rom_country_popup_view());
     }
-    if self.rom_should_show_vc_runtime_popup() {
-        layers.push(self.rom_vc_runtime_popup_view());
+    if self.vc_runtime_popup_open && !self.busy {
+        layers.push(self.vc_runtime_popup_view());
     } else if self.rom_should_show_mtk_driver_popup() {
         layers.push(self.rom_mtk_driver_popup_view());
     }
@@ -8195,17 +4749,13 @@ fn sidebar_anim_target(&self) -> f32 {
 }
 
 fn rom_image_folder_select_panel(&self) -> Element<'_, Message> {
-    let prc_block = self.rom_firmware_info.as_ref().and_then(|info| {
-        if prc_blocks_row_install(&self.dashboard_info.firmware_version, info.version.as_deref()) {
-            let ver = info.version.as_deref().unwrap_or("").trim_end_matches("_ST").to_string();
-            Some((ver, info.model.clone()))
-        } else {
-            None
-        }
-    });
+    let old_firmware = self
+        .rom_firmware_info
+        .as_ref()
+        .filter(|_| self.rom_old_firmware_blocked());
 
-    let content: Element<'_, Message> = if let Some((ver, model)) = prc_block {
-        column![self.rom_select_folder_card(), self.rom_prc_block_panel(&ver, &model)]
+    let content: Element<'_, Message> = if let Some(info) = old_firmware {
+        column![self.rom_select_folder_card(), self.rom_old_firmware_panel(info)]
             .spacing(14)
             .width(Length::Fill)
             .align_x(iced::Alignment::Center)
@@ -8253,7 +4803,7 @@ fn rom_select_folder_card(&self) -> Element<'_, Message> {
             text("image 폴더를 선택해주세요.")
                 .size(13)
                 .font(lpm_font())
-                .width(Length::Fill)
+                .width(Length::Fixed(280.0))
                 .align_x(iced::alignment::Horizontal::Center)
                 .wrapping(iced::widget::text::Wrapping::Word),
         ]
@@ -8347,7 +4897,7 @@ let loading_image = iced::widget::image(loading_handle)
         column![
             loading_image,
 
-            text("펌웨어 버전, 플랫폼, 모델명, 필수 partition 유효성, MTK 드라이버 및 Microsoft Visual C++ 런타임 설치 유/무를 검사합니다.")
+            text("펌웨어 버전, 플랫폼, 모델명, 필수 partition 유효성, MTK 드라이버 및 Microsoft Visual C++ 런타임 설치 유무를 검사합니다.")
                 .size(12)
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
@@ -8411,7 +4961,12 @@ fn rom_image_info_dashboard_panel(
     _image_dir_text: String,
 ) -> Element<'static, Message> {
     let validation_state = self.lpm_rom_folder_validation_state(info);
-    let can_go_next = validation_state.can_continue();
+    let can_go_next = LpmRomFolderValidationState {
+        mtk_driver_missing: false,
+        vc_runtime_missing: false,
+        ..validation_state
+    }
+    .can_continue();
 
     let folder_problem = validation_state.image_model_bad || validation_state.blocked_firmware;
     let connected_problem = validation_state.connected_device_unknown
@@ -8649,7 +5204,11 @@ fn rom_image_info_dashboard_panel(
         .width(Length::Fixed(bottom_button_width))
         .height(Length::Fixed(48.0))
         .padding(0.0)
-        .on_press(Message::RomProceedToRoutine)
+        .on_press(if validation_state.can_continue() {
+            Message::RomProceedToRoutine
+        } else {
+            Message::CheckFirmware
+        })
         .into()
     } else {
         button(
@@ -8811,11 +5370,6 @@ let battery_low = self
 
 let blocked_firmware = info.blocked_firmware_check.blocked;
 let mtk_driver_missing = self.rom_mtk_driver_installed == Some(false);
-let vc_runtime_missing = self.rom_vc_runtime_error.is_some()
-    || self
-        .rom_vc_runtime_status
-        .map(|status| !status.all_installed())
-        .unwrap_or(false);
 
 LpmRomFolderValidationState {
     image_model_bad,
@@ -8825,7 +5379,7 @@ LpmRomFolderValidationState {
     battery_low,
     blocked_firmware,
     mtk_driver_missing,
-    vc_runtime_missing,
+    vc_runtime_missing: !self.vc_runtime_missing.is_empty(),
 }
 }
 
@@ -8858,33 +5412,33 @@ fn lpm_rom_folder_validation_issue_lines(
         lines.push(match lang {
             LanguageOption::Korean => "선택한 image 폴더의 펌웨어 버전에 심각한 버그가 있습니다.",
             LanguageOption::English => "The firmware version in the selected image folder has a serious bug.",
-            LanguageOption::Russian => "В версии прошивки в выбранной папке image есть серьёзная ошибка.",
+            LanguageOption::Russian => "Версия прошивки в выбранной папке image содержит серьёзную ошибку.",
             LanguageOption::Japanese => "選択したimageフォルダーのファームウェアバージョンには重大な不具合があります。",
             LanguageOption::TraditionalChinese => "已選擇的 image 資料夾中的韌體版本存在嚴重錯誤。",
             LanguageOption::Vietnamese => "Phiên bản firmware trong thư mục image đã chọn có lỗi nghiêm trọng.",
             LanguageOption::Greek => "Η έκδοση firmware στον επιλεγμένο φάκελο image έχει σοβαρό σφάλμα.",
-            LanguageOption::Hindi => "चयनित image फ़ोल्डर की firmware संस्करण में गंभीर त्रुटि है।",
-            LanguageOption::Georgian => "არჩეულ image საქაღალდეში არსებული firmware ვერსია სერიოზულ შეცდომას შეიცავს.",
+            LanguageOption::Hindi => "चयनित image फ़ोल्डर के फ़र्मवेयर संस्करण में गंभीर त्रुटि है।",
+            LanguageOption::Georgian => "არჩეული image საქაღალდის firmware-ის ვერსიას სერიოზული ხარვეზი აქვს.",
             LanguageOption::Dutch => "De firmwareversie in de geselecteerde image-map bevat een ernstige fout.",
-            LanguageOption::Arabic => "إصدار firmware داخل مجلد image المحدد يحتوي على خطأ خطير.",
+            LanguageOption::Arabic => "يحتوي إصدار البرنامج الثابت في مجلد image المحدد على خلل خطير.",
             LanguageOption::Spanish => "La versión de firmware de la carpeta image seleccionada tiene un error grave.",
         }.to_string());
     }
 
     if state.connected_device_unknown {
         lines.push(match lang {
-            LanguageOption::Korean => "기기가 연결되어 있지 않거나 ADB가 감지되지 않습니다.\n1) 케이블을 PC 후면 USB 포트에 꽂아주세요. 노트북은 상관 없습니다.\n2) 올바른 데이터 케이블을 사용해주세요. Q&A를 참고하세요.",
+            LanguageOption::Korean => "기기가 연결되어 있지 않거나 ADB가 감지되지 않습니다.\n1) 케이블을 PC 후면 USB 포트에 꽂아주세요. 노트북은 상관없습니다.\n2) 올바른 데이터 케이블을 사용해주세요. Q&A를 참고하세요.",
             LanguageOption::English => "The device is not connected or ADB was not detected.\n1) Connect the cable to a rear USB port on the PC. This is not required for laptops.\n2) Use a proper data cable. See the Q&A.",
-            LanguageOption::Russian => "Устройство не подключено или ADB не обнаружен.\n1) Подключите кабель к заднему USB-порту ПК. Для ноутбуков это не требуется.\n2) Используйте подходящий кабель передачи данных. См. Q&A.",
-            LanguageOption::Japanese => "端末が接続されていないか、ADBが検出されていません。\n1) ケーブルをPC背面のUSBポートに接続してください。ノートPCの場合は不要です。\n2) 適切なデータケーブルを使用してください。Q&Aを参照してください。",
-            LanguageOption::TraditionalChinese => "裝置未連接，或未偵測到 ADB。\n1) 請將線材接到桌機後方 USB 連接埠。筆電不需要這樣做。\n2) 請使用正確的資料傳輸線。請參考 Q&A。",
+            LanguageOption::Russian => "Устройство не подключено, или ADB не обнаружен.\n1) Подключите кабель к USB-порту на задней панели ПК. На ноутбуке подойдёт любой порт.\n2) Используйте кабель, который поддерживает передачу данных. Подробнее — в Q&A.",
+            LanguageOption::Japanese => "端末が接続されていないか、ADBが検出されません。\n1) USBケーブルをPC背面のUSBポートに接続してください。ノートPCの場合はどのポートでもかまいません。\n2) データ転送に対応したUSBケーブルを使用してください。詳しくはQ&Aをご覧ください。",
+            LanguageOption::TraditionalChinese => "裝置未連接，或未偵測到 ADB。\n1) 請將 USB 線插入桌機後方的 USB 連接埠。筆電可使用任一連接埠。\n2) 請使用支援資料傳輸的 USB 線。詳情請參閱 Q&A。",
             LanguageOption::Vietnamese => "Thiết bị chưa được kết nối hoặc không phát hiện được ADB.\n1) Hãy cắm cáp vào cổng USB phía sau PC. Không cần thực hiện với laptop.\n2) Hãy dùng cáp dữ liệu phù hợp. Xem Q&A.",
-            LanguageOption::Greek => "Η συσκευή δεν είναι συνδεδεμένη ή δεν εντοπίστηκε ADB.\n1) Συνδέστε το καλώδιο σε πίσω θύρα USB του PC. Δεν απαιτείται για laptop.\n2) Χρησιμοποιήστε σωστό καλώδιο δεδομένων. Δείτε το Q&A.",
+            LanguageOption::Greek => "Η συσκευή δεν είναι συνδεδεμένη ή δεν εντοπίστηκε ADB.\n1) Συνδέστε το καλώδιο σε πίσω θύρα USB του υπολογιστή. Δεν απαιτείται για laptop.\n2) Χρησιμοποιήστε κατάλληλο καλώδιο δεδομένων. Δείτε το Q&A.",
             LanguageOption::Hindi => "डिवाइस कनेक्ट नहीं है या ADB नहीं मिला।\n1) केबल को PC के पीछे वाले USB पोर्ट में लगाएँ। लैपटॉप के लिए यह ज़रूरी नहीं है।\n2) सही डेटा केबल का उपयोग करें। Q&A देखें।",
-            LanguageOption::Georgian => "მოწყობილობა დაკავშირებული არ არის ან ADB ვერ მოიძებნა.\n1) კაბელი შეაერთეთ PC-ის უკანა USB პორტში. ლეპტოპისთვის ეს საჭირო არ არის.\n2) გამოიყენეთ სწორი მონაცემთა კაბელი. იხილეთ Q&A.",
+            LanguageOption::Georgian => "მოწყობილობა დაკავშირებული არ არის ან ADB ვერ აღმოჩნდა.\n1) კაბელი შეაერთეთ PC-ის უკანა USB პორტში. ლეპტოპისთვის ეს საჭირო არ არის.\n2) გამოიყენეთ კაბელი, რომელიც მონაცემთა გადაცემას უჭერს მხარს. იხილეთ Q&A.",
             LanguageOption::Dutch => "Het apparaat is niet aangesloten of ADB is niet gedetecteerd.\n1) Sluit de kabel aan op een USB-poort aan de achterkant van de pc. Dit is niet nodig bij laptops.\n2) Gebruik een geschikte datakabel. Zie de Q&A.",
-            LanguageOption::Arabic => "الجهاز غير متصل أو لم يتم اكتشاف ADB.\n1) وصّل الكابل بمنفذ USB الخلفي في الكمبيوتر. لا يلزم ذلك مع أجهزة اللابتوب.\n2) استخدم كابل بيانات مناسبًا. راجع Q&A.",
-            LanguageOption::Spanish => "El dispositivo no está conectado o no se detectó ADB.\n1) Conecte el cable a un puerto USB trasero del PC. No es necesario en portátiles.\n2) Use un cable de datos adecuado. Consulte las Q&A.",
+            LanguageOption::Arabic => "الجهاز غير متصل أو لم يتم اكتشاف ADB.\n1) وصّل الكابل بمنفذ USB خلفي في الكمبيوتر. في الكمبيوتر المحمول يمكنك استخدام أي منفذ.\n2) استخدم كابل بيانات مناسبًا. راجع Q&A.",
+            LanguageOption::Spanish => "El dispositivo no está conectado o no se detectó ADB.\n1) Conecte el cable a un puerto USB trasero del PC. No es necesario en portátiles.\n2) Use un cable de datos adecuado. Consulte la sección Q&A.",
         }.to_string());
     } else if state.connected_device_bad {
         let device = lpm_clean_display_value(&self.dashboard_info.product_device);
@@ -8895,9 +5449,9 @@ fn lpm_rom_folder_validation_issue_lines(
             LanguageOption::Russian => format!("Подключённое устройство ({device}) нельзя использовать с LPMBox."),
             LanguageOption::Japanese => format!("接続した端末（{device}）ではLPMBoxを使用できません。"),
             LanguageOption::TraditionalChinese => format!("已連接裝置（{device}）無法使用 LPMBox。"),
-            LanguageOption::Vietnamese => format!("Thiết bị đã kết nối ({device}) không thể sử dụng LPMBox."),
-            LanguageOption::Greek => format!("Η συνδεδεμένη συσκευή ({device}) δεν μπορεί να χρησιμοποιήσει το LPMBox."),
-            LanguageOption::Hindi => format!("कनेक्टेड डिवाइस ({device}) पर LPMBox का उपयोग नहीं किया जा सकता।"),
+            LanguageOption::Vietnamese => format!("Không thể dùng LPMBox với thiết bị đang kết nối ({device})."),
+            LanguageOption::Greek => format!("Η συνδεδεμένη συσκευή ({device}) δεν μπορεί να χρησιμοποιηθεί με το LPMBox."),
+            LanguageOption::Hindi => format!("कनेक्ट किए गए डिवाइस ({device}) पर LPMBox का उपयोग नहीं किया जा सकता।"),
             LanguageOption::Georgian => format!("დაკავშირებულ მოწყობილობაზე ({device}) LPMBox-ის გამოყენება შეუძლებელია."),
             LanguageOption::Dutch => format!("Het aangesloten apparaat ({device}) kan niet met LPMBox worden gebruikt."),
             LanguageOption::Arabic => format!("لا يمكن استخدام LPMBox مع الجهاز المتصل ({device})."),
@@ -8911,11 +5465,11 @@ fn lpm_rom_folder_validation_issue_lines(
             LanguageOption::Korean => format!("연결한 기기({device})와 선택한 image 폴더({image})가 호환되지 않습니다."),
             LanguageOption::English => format!("The connected device ({device}) is not compatible with the selected image folder ({image})."),
             LanguageOption::Russian => format!("Подключённое устройство ({device}) несовместимо с выбранной папкой image ({image})."),
-            LanguageOption::Japanese => format!("接続した端末（{device}）と選択したimageフォルダー（{image}）は互換性がありません。"),
+            LanguageOption::Japanese => format!("接続した端末（{device}）と選択したimageフォルダー（{image}）には互換性がありません。"),
             LanguageOption::TraditionalChinese => format!("已連接裝置（{device}）與已選擇的 image 資料夾（{image}）不相容。"),
             LanguageOption::Vietnamese => format!("Thiết bị đã kết nối ({device}) không tương thích với thư mục image đã chọn ({image})."),
             LanguageOption::Greek => format!("Η συνδεδεμένη συσκευή ({device}) δεν είναι συμβατή με τον επιλεγμένο φάκελο image ({image})."),
-            LanguageOption::Hindi => format!("कनेक्टेड डिवाइस ({device}) चयनित image फ़ोल्डर ({image}) के साथ संगत नहीं है।"),
+            LanguageOption::Hindi => format!("कनेक्ट किया गया डिवाइस ({device}) चयनित image फ़ोल्डर ({image}) के साथ संगत नहीं है।"),
             LanguageOption::Georgian => format!("დაკავშირებული მოწყობილობა ({device}) არჩეულ image საქაღალდესთან ({image}) თავსებადი არ არის."),
             LanguageOption::Dutch => format!("Het aangesloten apparaat ({device}) is niet compatibel met de geselecteerde image-map ({image})."),
             LanguageOption::Arabic => format!("الجهاز المتصل ({device}) غير متوافق مع مجلد image المحدد ({image})."),
@@ -8942,19 +5496,19 @@ fn lpm_rom_folder_validation_issue_lines(
 
     if state.vc_runtime_missing {
         lines.push(match lang {
-            LanguageOption::Korean => "Microsoft Visual C++ x86/x64 런타임 설치가 필요합니다.",
-            LanguageOption::English => "Microsoft Visual C++ x86/x64 Runtime installation is required.",
-            LanguageOption::Russian => "Требуется установка среды выполнения Microsoft Visual C++ x86/x64.",
-            LanguageOption::Japanese => "Microsoft Visual C++ x86/x64 ランタイムのインストールが必要です。",
-            LanguageOption::TraditionalChinese => "需要安裝 Microsoft Visual C++ x86/x64 執行階段。",
-            LanguageOption::Vietnamese => "Cần cài đặt Microsoft Visual C++ Runtime x86/x64.",
-            LanguageOption::Greek => "Απαιτείται εγκατάσταση του Microsoft Visual C++ Runtime x86/x64.",
-            LanguageOption::Hindi => "Microsoft Visual C++ x86/x64 Runtime इंस्टॉल करना आवश्यक है।",
-            LanguageOption::Georgian => "საჭიროა Microsoft Visual C++ x86/x64 Runtime-ის დაყენება.",
-            LanguageOption::Dutch => "Installatie van Microsoft Visual C++ Runtime x86/x64 is vereist.",
-            LanguageOption::Arabic => "يلزم تثبيت Microsoft Visual C++ Runtime لإصداري x86 وx64.",
-            LanguageOption::Spanish => "Se requiere instalar Microsoft Visual C++ Runtime x86/x64.",
-        }.to_string());
+            LanguageOption::Korean => "Microsoft Visual C++ {arch} 런타임 설치가 필요합니다.",
+            LanguageOption::English => "Microsoft Visual C++ {arch} Runtime installation is required.",
+            LanguageOption::Russian => "Требуется установка среды выполнения Microsoft Visual C++ {arch}.",
+            LanguageOption::Japanese => "Microsoft Visual C++ {arch} ランタイムのインストールが必要です。",
+            LanguageOption::TraditionalChinese => "需要安裝 Microsoft Visual C++ {arch} 執行階段。",
+            LanguageOption::Vietnamese => "Cần cài đặt Microsoft Visual C++ Runtime {arch}.",
+            LanguageOption::Greek => "Απαιτείται εγκατάσταση του Microsoft Visual C++ Runtime {arch}.",
+            LanguageOption::Hindi => "Microsoft Visual C++ {arch} Runtime इंस्टॉल करना आवश्यक है।",
+            LanguageOption::Georgian => "საჭიროა Microsoft Visual C++ {arch} Runtime-ის დაყენება.",
+            LanguageOption::Dutch => "Installatie van Microsoft Visual C++ Runtime {arch} is vereist.",
+            LanguageOption::Arabic => "يلزم تثبيت Microsoft Visual C++ {arch} Runtime.",
+            LanguageOption::Spanish => "Se requiere instalar Microsoft Visual C++ Runtime {arch}.",
+        }.replace("{arch}", &self.vc_runtime_missing.join(" / ")));
     }
 
     if state.mtk_driver_missing {
@@ -8968,10 +5522,14 @@ fn lpm_rom_folder_validation_issue_lines(
             LanguageOption::Greek => "Απαιτείται εγκατάσταση του προγράμματος οδήγησης MTK.",
             LanguageOption::Hindi => "MTK ड्राइवर इंस्टॉलेशन आवश्यक है।",
             LanguageOption::Georgian => "საჭიროა MTK დრაივერის დაყენება.",
-            LanguageOption::Dutch => "Installatie van de MTK-driver is vereist.",
+            LanguageOption::Dutch => "Installatie van het MTK-stuurprogramma is vereist.",
             LanguageOption::Arabic => "يلزم تثبيت تعريف MTK.",
             LanguageOption::Spanish => "Se requiere instalar el controlador MTK.",
         }.to_string());
+    }
+
+    if state.vc_runtime_missing || state.mtk_driver_missing {
+        lines.extend(self.install_error.clone().map(lpm_translate_owned));
     }
 
     lines
@@ -8988,10 +5546,10 @@ fn lpm_rom_folder_validation_action_text(
         actions.push(match lang {
             LanguageOption::Korean => "올바른 image 폴더를 다시 선택",
             LanguageOption::English => "reselect the correct image folder",
-            LanguageOption::Russian => "выберите правильную папку image повторно",
+            LanguageOption::Russian => "заново выберите правильную папку image",
             LanguageOption::Japanese => "正しいimageフォルダーを再選択",
             LanguageOption::TraditionalChinese => "重新選擇正確的 image 資料夾",
-            LanguageOption::Vietnamese => "chọn lại thư mục image đúng",
+            LanguageOption::Vietnamese => "chọn lại đúng thư mục image",
             LanguageOption::Greek => "επιλέξτε ξανά τον σωστό φάκελο image",
             LanguageOption::Hindi => "सही image फ़ोल्डर फिर से चुनें",
             LanguageOption::Georgian => "ხელახლა აირჩიეთ სწორი image საქაღალდე",
@@ -9005,14 +5563,14 @@ fn lpm_rom_folder_validation_action_text(
         actions.push(match lang {
             LanguageOption::Korean => "다른 버전 파일로 다시 시도",
             LanguageOption::English => "try again with a different version file",
-            LanguageOption::Russian => "повторите с файлом другой версии",
+            LanguageOption::Russian => "повторите попытку с файлом другой версии",
             LanguageOption::Japanese => "別バージョンのファイルで再試行",
             LanguageOption::TraditionalChinese => "使用其他版本檔案重試",
             LanguageOption::Vietnamese => "thử lại bằng tệp phiên bản khác",
             LanguageOption::Greek => "δοκιμάστε ξανά με αρχείο άλλης έκδοσης",
             LanguageOption::Hindi => "किसी दूसरे संस्करण की फ़ाइल से फिर प्रयास करें",
             LanguageOption::Georgian => "სხვა ვერსიის ფაილით სცადეთ თავიდან",
-            LanguageOption::Dutch => "probeer opnieuw met een ander versiebestand",
+            LanguageOption::Dutch => "probeer het opnieuw met een bestand van een andere versie",
             LanguageOption::Arabic => "المحاولة مرة أخرى باستخدام ملف إصدار آخر",
             LanguageOption::Spanish => "inténtelo de nuevo con un archivo de otra versión",
         });
@@ -9058,7 +5616,7 @@ fn lpm_rom_folder_validation_action_text(
             LanguageOption::Vietnamese => "chọn thư mục image phù hợp với thiết bị",
             LanguageOption::Greek => "επιλέξτε φάκελο image που ταιριάζει στη συσκευή",
             LanguageOption::Hindi => "डिवाइस से मेल खाने वाला image फ़ोल्डर चुनें",
-            LanguageOption::Georgian => "აირჩიეთ მოწყობილობაზე მორგებული image საქაღალდე",
+            LanguageOption::Georgian => "აირჩიეთ მოწყობილობის შესაბამისი image საქაღალდე",
             LanguageOption::Dutch => "selecteer een image-map die bij het apparaat past",
             LanguageOption::Arabic => "اختيار مجلد image المتوافق مع الجهاز",
             LanguageOption::Spanish => "seleccione una carpeta image compatible con el dispositivo",
@@ -9076,7 +5634,7 @@ fn lpm_rom_folder_validation_action_text(
             LanguageOption::Greek => "φορτίστε τουλάχιστον στο 25% και δοκιμάστε ξανά",
             LanguageOption::Hindi => "कम से कम 25% चार्ज करके फिर प्रयास करें",
             LanguageOption::Georgian => "დატენეთ მინიმუმ 25%-მდე და სცადეთ თავიდან",
-            LanguageOption::Dutch => "laad op tot minimaal 25% en probeer opnieuw",
+            LanguageOption::Dutch => "laad het apparaat op tot minstens 25% en probeer het opnieuw",
             LanguageOption::Arabic => "الشحن إلى 25% على الأقل ثم المحاولة مرة أخرى",
             LanguageOption::Spanish => "cargue al menos al 25% e inténtelo de nuevo",
         });
@@ -9084,18 +5642,18 @@ fn lpm_rom_folder_validation_action_text(
 
     if state.vc_runtime_missing {
         actions.push(match lang {
-            LanguageOption::Korean => "Microsoft Visual C++ x86/x64 런타임을 설치",
-            LanguageOption::English => "install Microsoft Visual C++ Runtime x86/x64",
-            LanguageOption::Russian => "установите среду выполнения Microsoft Visual C++ x86/x64",
-            LanguageOption::Japanese => "Microsoft Visual C++ x86/x64 ランタイムをインストール",
-            LanguageOption::TraditionalChinese => "安裝 Microsoft Visual C++ x86/x64 執行階段",
-            LanguageOption::Vietnamese => "cài đặt Microsoft Visual C++ Runtime x86/x64",
-            LanguageOption::Greek => "εγκαταστήστε το Microsoft Visual C++ Runtime x86/x64",
-            LanguageOption::Hindi => "Microsoft Visual C++ x86/x64 Runtime इंस्टॉल करें",
-            LanguageOption::Georgian => "დააყენეთ Microsoft Visual C++ x86/x64 Runtime",
-            LanguageOption::Dutch => "installeer Microsoft Visual C++ Runtime x86/x64",
-            LanguageOption::Arabic => "تثبيت Microsoft Visual C++ Runtime لإصداري x86 وx64",
-            LanguageOption::Spanish => "instale Microsoft Visual C++ Runtime x86/x64",
+            LanguageOption::Korean => "Microsoft Visual C++ 런타임을 설치",
+            LanguageOption::English => "install the Microsoft Visual C++ Runtime",
+            LanguageOption::Russian => "установите среду выполнения Microsoft Visual C++",
+            LanguageOption::Japanese => "Microsoft Visual C++ ランタイムをインストール",
+            LanguageOption::TraditionalChinese => "安裝 Microsoft Visual C++ 執行階段",
+            LanguageOption::Vietnamese => "cài đặt Microsoft Visual C++ Runtime",
+            LanguageOption::Greek => "εγκαταστήστε το Microsoft Visual C++ Runtime",
+            LanguageOption::Hindi => "Microsoft Visual C++ Runtime इंस्टॉल करें",
+            LanguageOption::Georgian => "დააყენეთ Microsoft Visual C++ Runtime",
+            LanguageOption::Dutch => "installeer Microsoft Visual C++ Runtime",
+            LanguageOption::Arabic => "تثبيت Microsoft Visual C++ Runtime",
+            LanguageOption::Spanish => "instale Microsoft Visual C++ Runtime",
         });
     }
 
@@ -9107,10 +5665,10 @@ fn lpm_rom_folder_validation_action_text(
             LanguageOption::Japanese => "MTKドライバーをインストール",
             LanguageOption::TraditionalChinese => "安裝 MTK 驅動程式",
             LanguageOption::Vietnamese => "cài đặt driver MTK",
-            LanguageOption::Greek => "εγκαταστήστε τον οδηγό MTK",
+            LanguageOption::Greek => "εγκαταστήστε το πρόγραμμα οδήγησης MTK",
             LanguageOption::Hindi => "MTK ड्राइवर इंस्टॉल करें",
             LanguageOption::Georgian => "დააყენეთ MTK დრაივერი",
-            LanguageOption::Dutch => "installeer de MTK-driver",
+            LanguageOption::Dutch => "installeer het MTK-stuurprogramma",
             LanguageOption::Arabic => "تثبيت تعريف MTK",
             LanguageOption::Spanish => "instale el controlador MTK",
         });
@@ -9122,14 +5680,14 @@ fn lpm_rom_folder_validation_action_text(
         match lang {
             LanguageOption::Korean => format!("{}해주세요.", actions.join(", ")),
             LanguageOption::English => format!("Please {}.", actions.join(", ")),
-            LanguageOption::Russian => format!("Выполните: {}.", actions.join(", ")),
+            LanguageOption::Russian => format!("Что сделать: {}.", actions.join(", ")),
             LanguageOption::Japanese => format!("{}してください。", actions.join("、")),
             LanguageOption::TraditionalChinese => format!("請{}。", actions.join("、")),
             LanguageOption::Vietnamese => format!("Vui lòng {}.", actions.join(", ")),
             LanguageOption::Greek => format!("Παρακαλώ {}.", actions.join(", ")),
             LanguageOption::Hindi => format!("कृपया {}।", actions.join(", ")),
             LanguageOption::Georgian => format!("გთხოვთ, {}.", actions.join(", ")),
-            LanguageOption::Dutch => format!("Gelieve {}.", actions.join(", ")),
+            LanguageOption::Dutch => format!("Voer het volgende uit: {}.", actions.join(", ")),
             LanguageOption::Arabic => format!("يرجى {}.", actions.join("، ")),
             LanguageOption::Spanish => format!("Por favor, {}.", actions.join(", ")),
         }
@@ -9154,7 +5712,7 @@ fn lpm_rom_folder_validation_log_text(
             LanguageOption::Greek => "Προχωρήστε στο επόμενο βήμα.",
             LanguageOption::Hindi => "अगले चरण पर जाएँ।",
             LanguageOption::Georgian => "გადადით შემდეგ ეტაპზე.",
-            LanguageOption::Dutch => "Ga door naar de volgende stap.",
+            LanguageOption::Dutch => "Ga verder naar de volgende stap.",
             LanguageOption::Arabic => "انتقل إلى الخطوة التالية.",
             LanguageOption::Spanish => "Continúe con el siguiente paso.",
         }
@@ -9207,19 +5765,45 @@ fn rom_firmware_error_panel(&self, error: &str) -> Element<'static, Message> {
     .into()
 }
 
-fn rom_prc_block_panel(&self, image_version: &str, model: &str) -> Element<'static, Message> {
+fn rom_old_firmware_blocked(&self) -> bool {
+    !self.rom_old_firmware_accepted
+        && self.rom_firmware_info.as_ref().is_some_and(|info| {
+            needs_old_firmware_consent(
+                &self.dashboard_info.firmware_version,
+                info.version.as_deref(),
+                info.region,
+            )
+        })
+}
+
+fn reset_old_firmware_consent(&mut self) {
+    self.rom_old_firmware_checked = false;
+    self.rom_old_firmware_accepted = false;
+}
+
+fn rom_old_firmware_panel(&self, info: &FirmwareInfo) -> Element<'_, Message> {
+    let checked = self.rom_old_firmware_checked;
     let template = lpm_translate_owned(
-        "선택한 펌웨어 {VER}는 구버전 파일입니다. 태블릿에 보안을 위해 Software Fix에서 {MODEL} 최신 버전 펌웨어를 다운로드 받은 후 다시 시도해주세요.".to_string()
+        "선택한 펌웨어 {VER}는 구버전 파일입니다. 태블릿의 보안을 위해 Software Fix에서 {MODEL} 최신 버전 펌웨어를 다운로드 받은 후 다시 시도해주세요.".to_string()
     );
     let body = template
-        .replace("{VER}", image_version)
-        .replace("{MODEL}", model);
+        .replace("{VER}", info.version.as_deref().unwrap_or("").trim_end_matches("_ST"))
+        .replace("{MODEL}", &info.model);
     container(
         column![
-            text("펌웨어 설치 불가능").size(14).font(lpm_bold_font()),
+            text("구버전 펌웨어 주의").size(14).font(lpm_bold_font()),
             raw_iced_text(body).size(12),
+            text("구버전을 설치하면 태블릿이 켜지지 않거나 재부팅을 반복할 수 있습니다. 문제가 생기면 최신 버전 펌웨어로 기기 복구를 실행해주세요.")
+                .size(12),
+            iced::widget::checkbox(checked)
+                .label(lpm_translate_owned("구버전 펌웨어 사용에 따른 위험을 감수하고 계속 진행합니다.".to_string()))
+                .on_toggle(Message::RomOldFirmwareToggled)
+                .size(20)
+                .text_size(14),
+            shell_action(self.catalog("lpm.disclaimer.continue"),
+                Message::RomOldFirmwareConfirm, checked, true),
         ]
-        .spacing(5),
+        .spacing(10),
     )
     .width(Length::Fill)
     .padding(12)
@@ -9228,7 +5812,6 @@ fn rom_prc_block_panel(&self, image_version: &str, model: &str) -> Element<'stat
 }
 
 fn rom_routine_select_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
-    let lang = active_language_option();
     let restore_only_mode = lpm_is_unknown_text(&self.dashboard_info.product_device);
     let installed_rom = normalize_rom_label_for_option(&self.dashboard_info.installed_rom);
     let image_rom = match info.region {
@@ -9259,35 +5842,32 @@ fn rom_routine_select_panel(&self, info: &FirmwareInfo) -> Element<'static, Mess
     };
 
     let row_update_description = if restore_only_mode {
-        lpm_rom_routine_ui_text(lang, "기기가 연결되어 있지 않아 실행할 수 없습니다.")
+        "기기가 연결되어 있지 않아 실행할 수 없습니다."
     } else if installed_rom == "ROW" && matches!(info.region, RomRegion::Row) {
-        lpm_rom_routine_ui_text(lang, "ROW(글로벌롬) 버전을 업데이트합니다.")
+        "ROW(글로벌롬) 버전을 업데이트합니다."
     } else if installed_rom == "PRC" {
-        lpm_rom_routine_ui_text(lang, "기기가 PRC(중국 내수롬)이므로 불가능 합니다.")
+        "기기가 PRC(중국 내수롬)이므로 불가능합니다."
     } else if matches!(info.region, RomRegion::Prc) {
-        lpm_rom_routine_ui_text(lang, "image 폴더 유형이 PRC(중국 내수롬)이므로 불가능 합니다.")
+        "image 폴더 유형이 PRC(중국 내수롬)이므로 불가능합니다."
     } else {
-        lpm_rom_routine_ui_text(lang, "ROM 타입을 확인할 수 없어 업데이트 실행을 보류합니다.")
+        "ROM 타입을 확인할 수 없어 업데이트 실행을 보류합니다."
     };
 
     let install_description = if restore_only_mode {
-        lpm_rom_routine_ui_text(lang, "기기가 연결되어 있지 않아 설치를 실행할 수 없습니다.")
+        "기기가 연결되어 있지 않아 설치를 실행할 수 없습니다."
     } else if installed_rom == "ROW" && matches!(info.region, RomRegion::Prc) {
-        lpm_rom_routine_ui_text(lang, "ROW(글로벌롬)기기에 PRC(중국 내수롬)을 설치합니다.")
+        "ROW(글로벌롬) 기기에 PRC(중국 내수롬)을 설치합니다."
     } else if installed_rom == "PRC" && matches!(info.region, RomRegion::Row) {
-        lpm_rom_routine_ui_text(lang, "PRC(중국 내수롬)기기에 ROW(글로벌롬)을 설치합니다.")
+        "PRC(중국 내수롬) 기기에 ROW(글로벌롬)을 설치합니다."
     } else if installed_rom == "ROW" && matches!(info.region, RomRegion::Row) {
-        lpm_rom_routine_ui_text(lang, "ROW(글로벌롬) 업데이트로 진행해 주세요.")
+        "ROW(글로벌롬) 업데이트로 진행해 주세요."
     } else if installed_rom == "PRC" && matches!(info.region, RomRegion::Prc) {
-        lpm_rom_routine_ui_text(lang, "PRC(중국 내수롬) 업데이트는 지원하지 않습니다.")
+        "PRC(중국 내수롬) 업데이트는 지원하지 않습니다."
     } else {
-        lpm_rom_routine_ui_text(lang, "ROM 타입을 확인할 수 없어 설치 실행을 보류합니다.")
+        "ROM 타입을 확인할 수 없어 설치 실행을 보류합니다."
     };
 
-    let reinstall_description = lpm_rom_routine_ui_text(
-        lang,
-        "기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다.",
-    );
+    let reinstall_description = "기기가 켜지지 않거나, 무한 재부팅 등 다양한 오류를 고칩니다.";
 
     let dark_icons = self.uses_dark_icon_palette();
     let install_icon = if dark_icons {
@@ -9310,12 +5890,12 @@ fn rom_routine_select_panel(&self, info: &FirmwareInfo) -> Element<'static, Mess
         install_icon,
         self.warning_icon_handle.clone(),
         RomSlideTarget::Install,
-        lpm_rom_routine_ui_text(lang, "PRC ↔ ROW 설치"),
+        "PRC ↔ ROW 설치",
         install_description,
-        lpm_rom_routine_ui_text(lang, "PRC ↔ ROW 설치 루틴"),
-        lpm_rom_routine_ui_text(lang, "중국 내수롬과 글로벌롬을 자유롭게 변경 가능"),
-        lpm_rom_routine_ui_text(lang, "데이터 초기화가 필수이기 때문에"),
-        lpm_rom_routine_ui_text(lang, "시작하기 전 데이터 백업 후 진행해주세요."),
+        "PRC ↔ ROW 설치 루틴",
+        "중국 내수롬과 글로벌롬을 자유롭게 변경 가능",
+        "데이터 초기화가 필수이기 때문에",
+        "시작하기 전 데이터 백업 후 진행해주세요.",
         install_message,
         install_disabled,
     );
@@ -9324,12 +5904,12 @@ fn rom_routine_select_panel(&self, info: &FirmwareInfo) -> Element<'static, Mess
         update_icon,
         self.warning_icon_handle.clone(),
         RomSlideTarget::Update,
-        lpm_rom_routine_ui_text(lang, "ROW(글로벌롬) 업데이트"),
+        "ROW(글로벌롬) 업데이트",
         row_update_description,
-        lpm_rom_routine_ui_text(lang, "ROW(글로벌롬) 업데이트 루틴"),
-        lpm_rom_routine_ui_text(lang, "글로벌롬 펌웨어 버전을 업데이트합니다."),
-        lpm_rom_routine_ui_text(lang, "기기에 설치된 버전보다 낮을 경우/초기화 O."),
-        lpm_rom_routine_ui_text(lang, "기기에 설치된 버전보다 높은 경우/초기화 X."),
+        "ROW(글로벌롬) 업데이트 루틴",
+        "글로벌롬 펌웨어 버전을 업데이트합니다.",
+        "기기에 설치된 버전보다 낮을 경우/초기화 O.",
+        "기기에 설치된 버전보다 높은 경우/초기화 X.",
         row_update_message,
         row_update_disabled,
     );
@@ -9338,12 +5918,12 @@ fn rom_routine_select_panel(&self, info: &FirmwareInfo) -> Element<'static, Mess
         repair_icon,
         self.warning_icon_handle.clone(),
         RomSlideTarget::Reinstall,
-        lpm_rom_routine_ui_text(lang, "기기 복구"),
+        "기기 복구",
         reinstall_description,
-        lpm_rom_routine_ui_text(lang, "기기 복구 루틴"),
-        lpm_rom_routine_ui_text(lang, "'The current system is not compatible',"),
-        lpm_rom_routine_ui_text(lang, "'Red state that restarts every 5 seconds',"),
-        lpm_rom_routine_ui_text(lang, "'펌웨어 설치 실패' 등 기기를 복구합니다."),
+        "기기 복구 루틴",
+        "'The current system is not compatible',",
+        "'Red state that restarts every 5 seconds',",
+        "'펌웨어 설치 실패' 등 기기를 복구합니다.",
         Message::StartReinstallWipe,
         false,
     );
@@ -9375,11 +5955,6 @@ fn rom_routine_select_panel(&self, info: &FirmwareInfo) -> Element<'static, Mess
 }
 
 fn apply_rom_option_wipe_rule(&mut self, target: RomSlideTarget) {
-    let force = self
-        .rom_firmware_info
-        .as_ref()
-        .and_then(|info| self.rom_option_force_wipe_reason(target, info));
-
     if self
         .rom_firmware_info
         .as_ref()
@@ -9393,14 +5968,19 @@ fn apply_rom_option_wipe_rule(&mut self, target: RomSlideTarget) {
         self.rom_country_code_search.clear();
     }
 
-    if force.is_some() {
-        self.rom_option_data_wipe = true;
-        self.rom_option_data_wipe_locked = true;
-        return;
-    }
+    self.rom_option_data_wipe = self.rom_option_wipe_forced()
+        || self.rom_firmware_info.as_ref().is_some_and(|info| {
+            firmware_version_is_lower(
+                info.version.as_deref(),
+                &self.dashboard_info.firmware_version,
+            )
+        });
+}
 
-    self.rom_option_data_wipe = false;
-    self.rom_option_data_wipe_locked = false;
+fn rom_option_wipe_forced(&self) -> bool {
+    self.rom_option_target
+        .zip(self.rom_firmware_info.as_ref())
+        .is_some_and(|(target, info)| self.rom_option_force_wipe_reason(target, info).is_some())
 }
 
 fn rom_country_code_locked_for_current_option(&self) -> bool {
@@ -9417,55 +5997,18 @@ fn rom_option_force_wipe_reason(
     target: RomSlideTarget,
     info: &FirmwareInfo,
 ) -> Option<&'static str> {
-    if target == RomSlideTarget::Reinstall {
-        return Some("안정성을 위해 데이터 초기화를 필수적으로 해야합니다.");
+    if target == RomSlideTarget::Install && info.region == RomRegion::Prc {
+        return Some("prc_install_wipe_required");
     }
 
-    let original_rom = normalize_rom_label_for_option(&self.dashboard_info.original_rom);
-    let installed_rom = normalize_rom_label_for_option(&self.dashboard_info.installed_rom);
+    let forced = target != RomSlideTarget::Update
+        || normalize_rom_label_for_option(&self.dashboard_info.original_rom) == "PRC"
+            && firmware_version_is_lower(
+                info.version.as_deref(),
+                &self.dashboard_info.firmware_version,
+            );
 
-    let image_rom = match info.region {
-        RomRegion::Prc => "PRC",
-        RomRegion::Row => "ROW",
-        RomRegion::Unknown => "",
-    };
-
-    let connected_model = normalize_lenovo_model_for_compare(&self.dashboard_info.product_device);
-    let image_model = normalize_lenovo_model_for_compare(&info.model);
-
-    if target == RomSlideTarget::Install
-        && model_rom_kind_from_suffix(&connected_model)
-            .zip(model_rom_kind_from_suffix(&image_model))
-            .map(|(device_kind, image_kind)| device_kind != image_kind)
-            .unwrap_or(false)
-    {
-        return Some("안정성을 위해 데이터 초기화를 필수적으로 해야합니다");
-    }
-
-    if target == RomSlideTarget::Install && image_rom == "PRC" {
-        return Some("PRC(중국 내수롬) 설치는 데이터 초기화가 필수입니다.");
-    }
-
-    if target == RomSlideTarget::Install && original_rom == "PRC" && image_rom == "ROW" {
-        return Some("안정성을 위해 데이터 초기화를 필수적으로 해야합니다.");
-    }
-
-    if target == RomSlideTarget::Install && installed_rom == "ROW" && image_rom == "PRC" {
-        return Some("안정성을 위해 데이터 초기화를 필수적으로 해야합니다.");
-    }
-
-    if original_rom == "PRC"
-        && installed_rom == "ROW"
-        && image_rom == "ROW"
-        && firmware_version_is_lower(
-            info.version.as_deref(),
-            &self.dashboard_info.firmware_version,
-        )
-    {
-        return Some("안정성을 위해 데이터 초기화를 필수적으로 해야합니다.");
-    }
-
-    None
+    forced.then_some("wipe_required")
 }
 
 fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
@@ -9473,11 +6016,7 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
     let target = self.rom_option_target.unwrap_or(RomSlideTarget::Install);
     let force = self.rom_option_force_wipe_reason(target, info);
     let wipe_locked = force.is_some();
-    let wipe_enabled = if wipe_locked {
-        true
-    } else {
-        self.rom_option_data_wipe
-    };
+    let wipe_enabled = wipe_locked || self.rom_option_data_wipe;
 
     let detected_country = {
         let value = self.dashboard_info.country_code.trim();
@@ -9499,18 +6038,7 @@ fn rom_options_panel(&self, info: &FirmwareInfo) -> Element<'static, Message> {
             .unwrap_or_else(|| lpm_rom_option_text(lang, "not_selected").to_string())
     };
 
-    let wipe_description = if target == RomSlideTarget::Update {
-        lpm_rom_option_text(lang, "wipe_if_enabled")
-    } else if wipe_locked {
-        let reason = force.unwrap_or("안정성을 위해 데이터 초기화를 필수적으로 해야합니다.");
-        if reason.contains("PRC") && reason.contains("설치") {
-            lpm_rom_option_text(lang, "prc_install_wipe_required")
-        } else {
-            lpm_rom_option_text(lang, "wipe_required")
-        }
-    } else {
-        lpm_rom_option_text(lang, "wipe_required")
-    };
+    let wipe_description = lpm_rom_option_text(lang, force.unwrap_or("wipe_if_enabled"));
 
     let country_description = if country_code_locked {
         lpm_rom_option_text(lang, "country_locked")
@@ -9961,45 +6489,52 @@ fn rom_country_popup_view(&self) -> Element<'_, Message> {
     )
 }
 
-fn rom_should_show_vc_runtime_popup(&self) -> bool {
-    self.active_nav == NavPage::Rom
-        && self.image_dir.is_some()
-        && self.rom_firmware_info.is_some()
-        && !self.rom_show_routine_select
-        && self.rom_option_target.is_none()
-        && !self.busy
-        && (self.rom_vc_runtime_error.is_some()
-            || self
-                .rom_vc_runtime_status
-                .map(|status| !status.all_installed())
-                .unwrap_or(false))
-}
+fn vc_runtime_popup_view(&self) -> Element<'_, Message> {
+    let install_buttons = row(self.vc_runtime_missing.iter().map(|&arch| {
+        let label = match arch {
+            "x86" => lpm_translate_fixed_or("x86(32비트) 설치", "Install x86 (32-bit)"),
+            _ => lpm_translate_fixed_or("x64(64비트) 설치", "Install x64 (64-bit)"),
+        };
+        button(text(label).size(12))
+            .padding([8.0, 18.0])
+            .on_press(Message::InstallVcRuntime(arch))
+            .into()
+    }))
+    .spacing(10);
 
-fn rom_vc_runtime_popup_view(&self) -> Element<'_, Message> {
     let popup_content = container(
         column![
-            text("Microsoft Visual C++ 런타임 설치가 필요합니다!")
+            text(lpm_translate_fixed_or(
+                "Microsoft Visual C++ 런타임 설치가 필요합니다!",
+                "Microsoft Visual C++ Runtime is required!",
+            ))
                 .size(17)
                 .font(lpm_bold_font())
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
                 .wrapping(iced::widget::text::Wrapping::Word),
 
-            text("VCRUNTIME140.dll / MSVCP140.dll 오류를 방지하기 위해\nMicrosoft Visual C++ x86(32비트) 및 x64(64비트) 런타임을 설치해주세요.")
+            text(lpm_translate_fixed_or(
+                "VCRUNTIME140.dll / MSVCP140.dll 오류를 방지하기 위해\n아래에 표시된 런타임을 모두 설치해주세요.",
+                "To prevent VCRUNTIME140.dll / MSVCP140.dll errors,\ninstall every runtime shown below.",
+            ))
                 .size(13)
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
                 .wrapping(iced::widget::text::Wrapping::Word),
 
-            button(text("Visual C++ 설치").size(12))
+            install_buttons,
+
+            button(text(lpm_translate_fixed_or("닫기", "Close")).size(12))
                 .padding([8.0, 18.0])
-                .on_press(Message::InstallVcRuntime),
+                .style(lpm_rounded_secondary_button_style)
+                .on_press(Message::CloseVcRuntimePopup),
         ]
         .spacing(14)
         .width(Length::Fill)
         .align_x(iced::Alignment::Center),
     )
-    .width(Length::Fixed(390.0))
+    .width(Length::Fixed(520.0))
     .height(Length::Shrink)
     .padding([24.0, 28.0])
     .style(lpm_nav_mtk_driver_popup_card_style);
@@ -10029,31 +6564,30 @@ fn rom_should_show_mtk_driver_popup(&self) -> bool {
         && !self.rom_show_routine_select
         && self.rom_option_target.is_none()
         && !self.busy
-        && !(self.rom_vc_runtime_error.is_some()
-            || self
-                .rom_vc_runtime_status
-                .map(|status| !status.all_installed())
-                .unwrap_or(false))
         && self.rom_mtk_driver_installed == Some(false)
+        && !self.mtk_driver_popup_closed
 }
 
 fn rom_mtk_driver_popup_view(&self) -> Element<'_, Message> {
     let popup_content = container(
         column![
-            text("MTK 드라이버 설치가 필요합니다!")
+            text(lpm_translate_fixed_or("MTK 드라이버 설치가 필요합니다!", "MTK driver is required!"))
                 .size(17)
                 .font(lpm_bold_font())
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
-                .wrapping(iced::widget::text::Wrapping::None),
+                .wrapping(iced::widget::text::Wrapping::Word),
 
-            text("LPMBOX를 사용하기 위해선\n반드시 설치가 필요합니다\n드라이버 설치를 해주세요.")
+            text(lpm_translate_fixed_or(
+                "LPMBOX를 사용하기 위해선\n반드시 설치가 필요합니다\n드라이버 설치를 해주세요.",
+                "Install the MTK driver before using LPMBox.",
+            ))
                 .size(13)
                 .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
                 .wrapping(iced::widget::text::Wrapping::Word),
 
-            button(text("드라이버 설치").size(12))
+            button(text(lpm_translate_fixed_or("드라이버 설치", "Install driver")).size(12))
                 .padding([8.0, 18.0])
                 .on_press(Message::InstallMtkDriver),
         ]
@@ -10061,7 +6595,7 @@ fn rom_mtk_driver_popup_view(&self) -> Element<'_, Message> {
         .width(Length::Fill)
         .align_x(iced::Alignment::Center),
     )
-    .width(Length::Fixed(310.0))
+    .width(Length::Fixed(400.0))
     .height(Length::Shrink)
     .padding([24.0, 28.0])
     .style(lpm_nav_mtk_driver_popup_card_style);
@@ -10096,11 +6630,26 @@ fn cn_rom_popup_view(&self) -> Element<'_, Message> {
         .spacing(10)
         .align_y(iced::Alignment::Center);
 
+        let lookup = self.cn_rom_lookup.get(entry.model);
+        let (version_label, version_text) = match lookup {
+            Some(CnRomLookupState::Fetched(latest)) => (
+                lpm_translate_fixed_or("최신 버전", "Latest version"),
+                latest.version.clone(),
+            ),
+            Some(CnRomLookupState::InProgress) => (
+                lpm_translate_fixed_or("최신 버전", "Latest version"),
+                lpm_translate_fixed_or("최신 버전 조회 중...", "Fetching latest version..."),
+            ),
+            _ => (
+                lpm_translate_fixed_or("저장된 버전", "Saved version"),
+                entry.version.to_string(),
+            ),
+        };
         let version_row = row![
-            text(lpm_translate_fixed_or("최신 버전", "Latest version"))
+            text(version_label)
                 .size(11)
                 .width(Length::Fixed(label_col_width)),
-            text(entry.version).size(11).font(Font::MONOSPACE),
+            text(version_text).size(11).font(lpm_font()),
         ]
         .spacing(8)
         .align_y(iced::Alignment::Center);
@@ -10114,7 +6663,10 @@ fn cn_rom_popup_view(&self) -> Element<'_, Message> {
         .padding([10.0, 16.0])
         .width(Length::Fill)
         .style(lpm_rounded_primary_button_style)
-        .on_press(Message::OpenCnRomDownloadUrl(entry.download_url));
+        .on_press_maybe(
+            (!matches!(lookup, Some(CnRomLookupState::InProgress)))
+                .then_some(Message::OpenCnRomDownloadUrl(entry.model)),
+        );
 
         let card = container(
             column![card_header, version_row, download_btn]
@@ -10139,7 +6691,7 @@ fn cn_rom_popup_view(&self) -> Element<'_, Message> {
             .width(Length::Fixed(label_col_width)),
         text(cn_rom_catalog::UNZIP_PASSWORD)
             .size(11)
-            .font(Font::MONOSPACE),
+            .font(lpm_font()),
         button(text(copy_label).size(11))
             .padding([5.0, 14.0])
             .style(lpm_rounded_secondary_button_style)
@@ -10562,7 +7114,8 @@ fn return_to_rom_image_info_after_device_state_changed(
     was_device_unknown: bool,
     now_device_unknown: bool,
 ) {
-    if self.active_nav != NavPage::Rom
+    if self.busy
+        || self.active_nav != NavPage::Rom
         || self.image_dir.is_none()
         || self.rom_firmware_info.is_none()
         || (!self.rom_show_routine_select && self.rom_option_target.is_none())
@@ -10570,7 +7123,7 @@ fn return_to_rom_image_info_after_device_state_changed(
         return;
     }
 
-    if was_device_unknown == now_device_unknown {
+    if was_device_unknown == now_device_unknown && !self.rom_old_firmware_blocked() {
         return;
     }
 
@@ -10585,7 +7138,7 @@ fn return_to_rom_image_info_after_device_state_changed(
 
     if now_device_unknown {
         self.push_log("[ROM] 기기 연결이 끊겼습니다. 선택한 image 폴더 정보 화면으로 돌아갑니다.");
-        self.push_log("[ROM] PC 후면 연결(노트북은 상관 없음), 올바른 데이터 케이블을 사용해주세요. (QnA 참고)");
+        self.push_log("[ROM] PC 후면 연결(노트북은 상관없음), 올바른 데이터 케이블을 사용해주세요. (QnA 참고)");
     } else {
         self.push_log("[ROM] 기기가 다시 감지되었습니다.");
     }
@@ -10598,7 +7151,9 @@ fn return_to_rom_image_info_after_device_state_changed(
         }
 
         let Some(image_dir) = self.image_dir.clone() else {
-            return self.update(Message::SelectImageFolder);
+            let task = self.update(Message::SelectImageFolder);
+            self.pending_country_reset = Some(selected_country_code);
+            return task;
         };
 
         self.active_nav = NavPage::Log;
@@ -10653,6 +7208,7 @@ fn return_to_rom_image_info_after_device_state_changed(
         {
             let overflow = self.log_lines.len() - 5000;
             self.log_lines.drain(0..overflow);
+            self.runtime_log_start_index = self.runtime_log_start_index.saturating_sub(overflow);
         }
         self.refresh_log_content();
     }
@@ -10704,8 +7260,8 @@ fn return_to_rom_image_info_after_device_state_changed(
         }
 
         fn push_common_failure_guidance(&mut self) {
-            self.push_log("[Error] 1) 데이터 케이블을 PC 후면에 연결한 뒤 다시 시도해주세요. (노트북은 상관 없음)");
-            self.push_log("[Error] 2) LPMBOX QnA에 설명드린 케이블로 시도해주세요.");
+            self.push_log("[Error] 1) 데이터 케이블을 PC 후면에 연결한 뒤 다시 시도해주세요. (노트북은 상관없음)");
+            self.push_log("[Error] 2) LPMBOX QnA에서 설명드린 케이블로 시도해주세요.");
             self.push_log("[Error] 3) 케이블 PC 후면 연결, 설명한 케이블로 시도했음에도 실패할 경우 다른 PC 또는 노트북으로 시도해주세요.");
         }
 
@@ -10743,6 +7299,16 @@ fn return_to_rom_image_info_after_device_state_changed(
         });
     }
 
+    fn require_vc_runtime_if_missing(&mut self, error: &str) {
+        if lpmbox_spft::spft_error_needs_vc_runtime(error) {
+            self.vc_runtime_missing = lpmbox_device::missing_vc_runtimes();
+            if !self.vc_runtime_missing.contains(&"x86") {
+                self.vc_runtime_missing.insert(0, "x86");
+            }
+            self.vc_runtime_popup_open = true;
+        }
+    }
+
     fn handle_live_event(&mut self, event: ProinfoLiveEvent) -> bool {
     match event {
 ProinfoLiveEvent::Log(message) => {
@@ -10758,14 +7324,9 @@ ProinfoLiveEvent::Log(message) => {
         self.rom_mtk_driver_error = None;
     }
 
-    if message.contains("[Runtime] Microsoft Visual C++ 런타임 설치 작업이 완료되었습니다.")
-        || message.contains("[Runtime] Microsoft Visual C++ x86/x64 런타임 설치 감지 완료")
-    {
-        self.rom_vc_runtime_status = Some(lpmbox_device::VcRuntimeStatus {
-            x86_installed: true,
-            x64_installed: true,
-        });
-        self.rom_vc_runtime_error = None;
+    if message.contains("런타임 설치 작업이 완료되었습니다.") {
+        self.vc_runtime_missing.retain(|arch| !message.contains(arch));
+        self.vc_runtime_popup_open = !self.vc_runtime_missing.is_empty();
     }
 
     let flow_completed = is_runtime_flow_completion_log(&message);
@@ -10803,6 +7364,14 @@ ProinfoLiveEvent::Log(message) => {
 
         ProinfoLiveEvent::Error(err) => {
             self.runtime_last_outcome = Some(false);
+            self.require_vc_runtime_if_missing(&err);
+            let vc_runtime_failed = err.starts_with("Microsoft Visual C++ 런타임 설치 실패");
+            let mtk_driver_failed = err.starts_with("MTK 드라이버 설치 실패");
+            self.vc_runtime_popup_open &= !vc_runtime_failed;
+            self.mtk_driver_popup_closed |= mtk_driver_failed;
+            if vc_runtime_failed || mtk_driver_failed {
+                self.install_error = Some(err.clone());
+            }
             let should_show_failure_guidance = self.active_log_flow.is_some()
                 && error_is_usb_transport_related(&err);
 
@@ -10819,11 +7388,6 @@ ProinfoLiveEvent::Log(message) => {
                 self.push_log(
                     "[경고] 작업 오류: 태블릿 확인에 실패했습니다, 올바른 데이터 케이블을 사용해주세요.",
                 );
-            } else if err.contains("ADB_UNAUTHORIZED_RETRY")
-                || err.contains("ADB unauthorized")
-                || err.contains("unauthorized")
-            {
-
             } else {
                 self.push_log(format!("작업 오류: {err}"));
             }
@@ -11125,9 +7689,32 @@ fn cleanup_external_processes_on_exit() {
 
 fn ensure_block_firmware_rules_for_flow(tx: &mpsc::Sender<ProinfoLiveEvent>) -> bool {
     let _ = tx.send(ProinfoLiveEvent::Log(
-        "[Image] 펌웨어 버전 설치 금지 목록 조회를 생략합니다.          모델·플랫폼·LK 해시 검증은 계속 적용합니다.".to_string(),
+        "[Image] 펌웨어 버전 설치 금지 목록 조회를 생략합니다. 모델·플랫폼·LK 해시 검증은 계속 적용합니다.".to_string(),
     ));
     true
+}
+
+fn run_cable_integrity_check_for_flash(tx: &mpsc::Sender<ProinfoLiveEvent>) -> Result<(), String> {
+    let mut last_log_at = std::time::Instant::now();
+    lpmbox_device::run_cable_integrity_test(
+        |message| {
+            let _ = tx.send(ProinfoLiveEvent::Log(message));
+        },
+        |done, total| {
+            if last_log_at.elapsed().as_millis() < 200 && done != total {
+                return;
+            }
+            last_log_at = std::time::Instant::now();
+            let percent = done * 100 / total;
+            let done_mb = done / (1024 * 1024);
+            let total_mb = total / (1024 * 1024);
+            let _ = tx.send(ProinfoLiveEvent::Log(internal_spinner_message(
+                "cable_test_progress",
+                &format!("[케이블] 덤프 전송 중: {done_mb} / {total_mb} MB ({percent}%)"),
+            )));
+        },
+    )
+    .map_err(|err| err.to_string())
 }
 
 fn run_flash_flow(
@@ -11187,14 +7774,14 @@ fn run_flash_flow(
     };
 
     let validation = match mode {
-        InstallMode::RowUpdateKeepData =>
+        InstallMode::RowUpdateKeepData | InstallMode::RowUpdateWipe =>
             validate_device_and_firmware_for_row_update_keep_data(&device, &firmware),
         _ => validate_device_and_firmware_for_convert_wipe(&device, &firmware),
     };
     let route_message = match validation {
         Ok(message) => message,
         Err(message) => {
-            let _ = tx.send(ProinfoLiveEvent::Log(message));
+            let _ = tx.send(ProinfoLiveEvent::Error(message));
             return;
         }
     };
@@ -11203,7 +7790,7 @@ fn run_flash_flow(
 
     if device.android_major == Some(14) && matches!(mode, InstallMode::ConvertWipe) {
         let _ = tx.send(ProinfoLiveEvent::Log(
-            "[ADB] Android 14 지원 모델 계열의 PRC/ROW 전환을 허용합니다.              LK·DTBO·scatter 검증 및 Fastboot 슬롯 A 검사는 계속 적용합니다.              AVB/rollback 정상 부팅 여부는 별도 검증이 필요합니다."
+            "[ADB] Android 14 지원 모델 계열의 PRC/ROW 전환을 허용합니다. LK·DTBO·scatter 검증 및 Fastboot 슬롯 A 검사는 계속 적용합니다. AVB/rollback 정상 부팅 여부는 별도 검증이 필요합니다."
                 .to_string()
         ));
     }
@@ -11216,6 +7803,12 @@ fn run_flash_flow(
         let _=tx.send(ProinfoLiveEvent::Error(format!(
             "[LK 사전검사] 국가 코드 변경·기기 재부팅·플래싱 전에 설치를 중단했습니다: {err}"
         )));
+        return;
+    }
+
+    let _cleanup = lpmbox_device::RoutineCleanup::default();
+    if let Err(err) = run_cable_integrity_check_for_flash(&tx) {
+        let _ = tx.send(ProinfoLiveEvent::Error(err));
         return;
     }
 
@@ -11266,7 +7859,7 @@ fn run_flash_flow(
             if message.contains("MT6835 전용으로 실제 부팅/서명이 검증된 LK 패치")
                 || message.contains("모델별 LK 패치 필수") {
                 let _=tx.send(ProinfoLiveEvent::Log(
-                    "[LK 안전성 차단] image 폴더와 ADB 연결은 확인되었습니다.                     연결 기기의 모델과 펌웨어에 대한 부팅·서명 검증 LK 패치가 없어                     Flash Plan 생성을 중단했습니다. 다른 칩셋의 LK를 사용하거나                     검증을 생략하지 않습니다.".into()
+                    "[LK 안전성 차단] image 폴더와 ADB 연결은 확인되었습니다. 연결 기기의 모델과 펌웨어에 대한 부팅·서명 검증 LK 패치가 없어 Flash Plan 생성을 중단했습니다. 다른 칩셋의 LK를 사용하거나 검증을 생략하지 않습니다.".into()
                 ));
             }
             let _ = tx.send(ProinfoLiveEvent::Error(
@@ -11309,7 +7902,7 @@ fn run_flash_flow(
     ));
 
     if slot_route == lpmbox_device::SlotAStageRoute::AlreadyA {
-    let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
+    let preloader_watch = lpmbox_device::PreloaderWatch::start(45);
     if !preloader_watch.is_armed() {
         let _ = tx.send(ProinfoLiveEvent::Error(
             "PreLoader 감시 초기화 실패: USB/COM 감시가 준비되지 않아 안전을 위해 재부팅을 취소합니다.".to_string()
@@ -11346,7 +7939,7 @@ fn run_flash_flow(
             "[안내] Android 재부팅에서 PreLoader USB가 나타나지 않는 기기는 전원을 완전히 끈 뒤 USB를 다시 연결해야 할 수 있습니다. 플래싱은 시작되지 않았습니다.".to_string()
         ));
         let _ = tx.send(ProinfoLiveEvent::Error(format!(
-            "PreLoader 포트 감지 실패: 30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
+            "PreLoader 포트 감지 실패: MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
             detect.checked_tokens.join(" / ")
         )));
         return;
@@ -11373,11 +7966,16 @@ fn run_flash_flow(
         Ok(()) => {
             let completion = match mode {
                 InstallMode::RowUpdateKeepData => ROW_KEEP_DATA_COMPLETE_LOG,
+                InstallMode::RowUpdateWipe => ROW_WIPE_COMPLETE_LOG,
                 _ => PRC_ROW_INSTALL_COMPLETE_LOG,
             };
+            if mode != InstallMode::RowUpdateKeepData {
+                let _ = tx.send(ProinfoLiveEvent::Log(FIRST_BOOT_GUIDE_LOG.to_string()));
+            }
             let _ = tx.send(ProinfoLiveEvent::Log(completion.to_string()));
         }
         Err(err) => {
+            let _ = tx.send(ProinfoLiveEvent::Log(FLASH_FAILURE_GUIDE_LOG.to_string()));
             let _ = tx.send(ProinfoLiveEvent::Error(format!(
                 "SPFlashToolV6 download 실패: {err}"
             )));
@@ -11386,10 +7984,7 @@ fn run_flash_flow(
 }
 
 fn run_reinstall_wipe_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent>) {
-    let tx_fb = tx.clone();
-    lpmbox_device::reboot_from_fastboot_if_present(move |m| {
-        let _ = tx_fb.send(ProinfoLiveEvent::Log(m));
-    });
+    let _cleanup = lpmbox_device::RoutineCleanup::default();
 
     let _ = tx.send(ProinfoLiveEvent::Log(
         "[1단계] 사전 파일 준비".to_string(),
@@ -11504,10 +8099,10 @@ fn run_reinstall_wipe_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent
     ));
 
     let _ = tx.send(ProinfoLiveEvent::Log(
-        "[6단계] MediaTek PreLoader 포트 감지 (제한 시간 30초)".to_string(),
+        "[6단계] MediaTek PreLoader 포트 감지 (제한 시간 45초)".to_string(),
     ));
 
-    let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
+    let preloader_watch = lpmbox_device::PreloaderWatch::start(45);
     if !preloader_watch.is_armed() {
         let _ = tx.send(ProinfoLiveEvent::Error(
             "PreLoader 감시 초기화 실패: USB/COM 감시가 준비되지 않아 안전을 위해 재부팅을 취소합니다.".to_string()
@@ -11519,7 +8114,7 @@ fn run_reinstall_wipe_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent
     });
 
     let _ = tx.send(ProinfoLiveEvent::Log(
-        internal_spinner_message("preloader_detect", "[Port] PreLoader 포트 감지 중... (30초) │"),
+        internal_spinner_message("preloader_detect", "[Port] PreLoader 포트 감지 중... (45초) │"),
     ));
 
     let detect = preloader_watch.wait();
@@ -11540,7 +8135,7 @@ fn run_reinstall_wipe_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent
             "[안내] Android 재부팅에서 PreLoader USB가 나타나지 않는 기기는 전원을 완전히 끈 뒤 USB를 다시 연결해야 할 수 있습니다. 플래싱은 시작되지 않았습니다.".to_string()
         ));
         let _ = tx.send(ProinfoLiveEvent::Error(format!(
-            "PreLoader 포트 감지 실패: 30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
+            "PreLoader 포트 감지 실패: MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
             detect.checked_tokens.join(" / ")
         )));
         return;
@@ -11565,6 +8160,7 @@ fn run_reinstall_wipe_flow(image_dir: PathBuf, tx: mpsc::Sender<ProinfoLiveEvent
             ));
         }
         Err(err) => {
+            let _ = tx.send(ProinfoLiveEvent::Log(FLASH_FAILURE_GUIDE_LOG.to_string()));
             let _ = tx.send(ProinfoLiveEvent::Error(format!(
                 "SPFlashToolV6 기기 복구 실패: {err}"
             )));
@@ -11610,17 +8206,16 @@ fn run_mtk_driver_install_flow(tx: mpsc::Sender<ProinfoLiveEvent>) {
     }
 }
 
-fn run_vc_runtime_install_flow(tx: mpsc::Sender<ProinfoLiveEvent>) {
-    let result = lpmbox_device::install_vc_runtimes(|message| {
+fn run_vc_runtime_install_flow(arch: &str, tx: mpsc::Sender<ProinfoLiveEvent>) {
+    let result = lpmbox_device::install_vc_runtime(arch, |message| {
         let _ = tx.send(ProinfoLiveEvent::Log(message));
     });
 
     match result {
         Ok(()) => {
-            let _ = tx.send(ProinfoLiveEvent::Log(
-                "[Runtime] Microsoft Visual C++ 런타임 설치 작업이 완료되었습니다."
-                    .to_string(),
-            ));
+            let _ = tx.send(ProinfoLiveEvent::Log(format!(
+                "[Runtime] Microsoft Visual C++ {arch} 런타임 설치 작업이 완료되었습니다."
+            )));
         }
         Err(err) => {
             let _ = tx.send(ProinfoLiveEvent::Error(format!(
@@ -11672,6 +8267,10 @@ fn run_country_reset_flow(
         let _ = tx.send(ProinfoLiveEvent::Error(message));
         return;
     }
+
+    let mut cleanup = lpmbox_device::RoutineCleanup::with_usb_data_off(|message| {
+        let _ = tx.send(ProinfoLiveEvent::Log(message));
+    });
 
     let _ = tx.send(ProinfoLiveEvent::Log(
         "[2단계] image 폴더 기본 검사".to_string(),
@@ -11725,7 +8324,7 @@ fn run_country_reset_flow(
         "[6단계] 수정한 proinfo 플래싱용 재부팅".to_string(),
     ));
 
-    let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
+    let preloader_watch = lpmbox_device::PreloaderWatch::start(45);
     if !preloader_watch.is_armed() {
         let _ = tx.send(ProinfoLiveEvent::Error(
             "PreLoader 감시 초기화 실패: USB/COM 감시가 준비되지 않아 안전을 위해 재부팅을 취소합니다.".to_string()
@@ -11737,11 +8336,11 @@ fn run_country_reset_flow(
     });
 
     let _ = tx.send(ProinfoLiveEvent::Log(
-        "[7단계] MediaTek PreLoader 포트 감지 (제한 시간 30초)".to_string(),
+        "[7단계] MediaTek PreLoader 포트 감지 (제한 시간 45초)".to_string(),
     ));
 
     let _ = tx.send(ProinfoLiveEvent::Log(
-        internal_spinner_message("country_reset_preloader_detect", "[Port] PreLoader 포트 감지 중... (30초) │"),
+        internal_spinner_message("country_reset_preloader_detect", "[Port] PreLoader 포트 감지 중... (45초) │"),
     ));
 
     let detect = preloader_watch.wait();
@@ -11762,7 +8361,7 @@ fn run_country_reset_flow(
             "[안내] Android 재부팅에서 PreLoader USB가 나타나지 않는 기기는 전원을 완전히 끈 뒤 USB를 다시 연결해야 할 수 있습니다. 플래싱은 시작되지 않았습니다.".to_string()
         ));
         let _ = tx.send(ProinfoLiveEvent::Error(format!(
-            "PreLoader 포트 감지 실패: 30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
+            "PreLoader 포트 감지 실패: MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
             detect.checked_tokens.join(" / ")
         )));
         return;
@@ -11782,6 +8381,9 @@ fn run_country_reset_flow(
 
     match result {
         Ok(()) => {
+            cleanup.restore_usb_mode(|message| {
+                let _ = tx.send(ProinfoLiveEvent::Log(message));
+            });
             let _ = tx.send(ProinfoLiveEvent::Log(format!(
                 "[완료] 국가 코드 재설정 작업이 완료되었습니다: {country_code}"
             )));
@@ -11836,14 +8438,14 @@ fn ensure_mtk_driver_installed_for_flow(tx: &mpsc::Sender<ProinfoLiveEvent>) -> 
     match lpmbox_device::check_mtk_driver_installed() {
         Ok(true) => true,
         Ok(false) => {
-            let _ = tx.send(ProinfoLiveEvent::Log(
-                "[Driver] MediaTek 드라이버가 설치 되어있지 않습니다, MTK 드라이버 설치 후 다시 시도해주세요."
+            let _ = tx.send(ProinfoLiveEvent::Error(
+                "[Driver] MediaTek 드라이버가 설치되어 있지 않습니다, MTK 드라이버 설치 후 다시 시도해주세요."
                     .to_string(),
             ));
             false
         }
         Err(err) => {
-            let _ = tx.send(ProinfoLiveEvent::Log(format!(
+            let _ = tx.send(ProinfoLiveEvent::Error(format!(
                 "[Driver] MTK 드라이버 설치 여부 확인 실패: {err}"
             )));
             false
@@ -11943,7 +8545,7 @@ fn run_optional_country_proinfo_backup(
     let _ = tx.send(ProinfoLiveEvent::Log(
         "[backup] SP Flash Tool V6 proinfo 읽기 준비 완료: USB PreLoader 연결 대기 중".to_string()
     ));
-    let preloader_watch = lpmbox_device::PreloaderWatch::start(30);
+    let preloader_watch = lpmbox_device::PreloaderWatch::start(45);
     if !preloader_watch.is_armed() {
         prearmed_readback.cancel();
         let _ = tx.send(ProinfoLiveEvent::Error(
@@ -11978,7 +8580,7 @@ fn run_optional_country_proinfo_backup(
             "[안내] Android 재부팅에서 PreLoader USB가 나타나지 않는 기기는 전원을 완전히 끈 뒤 USB를 다시 연결해야 할 수 있습니다. 플래싱은 시작되지 않았습니다.".to_string()
         ));
         let _ = tx.send(ProinfoLiveEvent::Error(format!(
-            "[backup] proinfo 백업 실패: 30초 안에 MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
+            "[backup] proinfo 백업 실패: MediaTek PreLoader USB VCOM 포트를 찾지 못했습니다. 감지 문자열: {}",
             detect.checked_tokens.join(" / ")
         )));
         return false;
@@ -12049,11 +8651,11 @@ fn run_optional_country_proinfo_backup(
     ));
 
     let _ = tx.send(ProinfoLiveEvent::Log(format!(
-        "[backup] 사용자가 선택한 국가 코드:{country_code}"
+        "[backup] 사용자가 선택한 국가 코드: {country_code}"
     )));
 
     let _ = tx.send(ProinfoLiveEvent::Log(
-        "[backup] proinfo에 국가 코드를 변경합니다.".to_string(),
+        "[backup] proinfo의 국가 코드를 변경합니다.".to_string(),
     ));
 
     let patch_message = match patch_proinfo_country_file(&root_backup_proinfo, &country_code) {
@@ -12096,7 +8698,7 @@ fn run_optional_country_proinfo_backup(
     }
 
     let _ = tx.send(ProinfoLiveEvent::Log(
-        "[backup] proinfo 파일에 국가 코드가 설정 되었는지 확인합니다.".to_string(),
+        "[backup] proinfo 파일에 국가 코드가 설정되었는지 확인합니다.".to_string(),
     ));
 
     if !verify_proinfo_country_file(&image_proinfo, &country_code)
@@ -12609,7 +9211,7 @@ fn validate_device_and_firmware_for_row_update_keep_data(
 
     match (device.region, firmware.region) {
         (RomRegion::Row, RomRegion::Row) => {
-            Ok("[Image] 기기에 ROW(글로벌롬) 버전을 업데이트 합니다.".to_string())
+            Ok("[Image] 기기의 ROW(글로벌롬) 버전을 업데이트합니다.".to_string())
         }
 
         (RomRegion::Prc, RomRegion::Prc) => Err(
@@ -12680,7 +9282,6 @@ fn flash_prepared_log_messages(output: &FlashPreparedOutput) -> Vec<String> {
 async fn check_firmware_worker(image_dir: PathBuf) -> Result<RomFirmwareCheckResult, String> {
     tokio::task::spawn_blocking(move || {
         let driver_check = lpmbox_device::check_mtk_driver_installed();
-        let vc_runtime_check = lpmbox_device::check_vc_runtime_installed();
 
         let firmware = lpmbox_firmware::inspect_firmware(&image_dir)
             .map_err(|err| err.to_string())?;
@@ -12690,28 +9291,22 @@ async fn check_firmware_worker(image_dir: PathBuf) -> Result<RomFirmwareCheckRes
             Err(err) => (None, Some(err.to_string())),
         };
 
-        let (vc_runtime_status, vc_runtime_error) = match vc_runtime_check {
-            Ok(status) => (Some(status), None),
-            Err(err) => (None, Some(err.to_string())),
-        };
-
         Ok(RomFirmwareCheckResult {
             firmware,
             mtk_driver_installed,
             mtk_driver_error,
-            vc_runtime_status,
-            vc_runtime_error,
+            vc_runtime_missing: lpmbox_device::missing_vc_runtimes(),
         })
     })
     .await
     .unwrap_or_else(|err| Err(format!("펌웨어 검사 작업 스레드 오류: {err}")))
 }
 
-async fn load_dashboard_snapshot_worker() -> Result<DashboardSnapshot, String> {
+async fn load_dashboard_snapshot_worker() -> (bool, Result<DashboardSnapshot, String>) {
     tokio::task::spawn_blocking(|| {
 
         let fastboot_present = lpmbox_device::fastboot_has_device();
-        match lpmbox_device::read_dashboard_device_info() {
+        let result = match lpmbox_device::read_dashboard_device_info() {
             Ok(info) => Ok(DashboardSnapshot { info, fastboot_present }),
 
             Err(_) if fastboot_present => Ok(DashboardSnapshot {
@@ -12719,13 +9314,25 @@ async fn load_dashboard_snapshot_worker() -> Result<DashboardSnapshot, String> {
                 fastboot_present,
             }),
             Err(err) => Err(err.to_string()),
-        }
+        };
+        (lpmbox_device::adb_server_running(), result)
     })
     .await
-    .unwrap_or_else(|err| Err(format!("대시보드 갱신 작업 스레드 오류: {err}")))
+    .unwrap_or_else(|err| (false, Err(format!("대시보드 갱신 작업 스레드 오류: {err}"))))
 }
 
-fn build_loading_progress_handles(dark: bool) -> Vec<iced::widget::image::Handle> {
+fn map_in_threads<T: Send, R: Send, const N: usize>(items: [T; N], job: fn(T) -> R) -> [R; N] {
+    std::thread::scope(|scope| {
+        items
+            .map(|item| scope.spawn(move || job(item)))
+            .map(|thread| thread.join().expect("image thread"))
+    })
+}
+
+fn build_loading_progress_handles(
+    frames: &[Option<image_crate::RgbaImage>],
+    dark: bool,
+) -> Vec<iced::widget::image::Handle> {
     let mut stacked_image = image_crate::RgbaImage::from_pixel(
         LOADING_PROGRESS_SIZE,
         LOADING_PROGRESS_SIZE,
@@ -12736,14 +9343,10 @@ fn build_loading_progress_handles(dark: bool) -> Vec<iced::widget::image::Handle
         },
     );
 
-    let mut handles = Vec::with_capacity(LOADING_PROGRESS_FRAME_BYTES.len());
+    let mut handles = Vec::with_capacity(frames.len());
 
-    for bytes in LOADING_PROGRESS_FRAME_BYTES {
-        let Some(frame_image) = load_loading_progress_active_dot_png(bytes) else {
-            continue;
-        };
-
-        overlay_loading_progress_active_dot(&mut stacked_image, &frame_image, dark);
+    for frame_image in frames.iter().flatten() {
+        overlay_loading_progress_active_dot(&mut stacked_image, frame_image, dark);
 
         if let Some(handle) = loading_progress_handle_from_rgba(&stacked_image) {
             handles.push(handle);
@@ -13016,8 +9619,8 @@ fn split_log_display_message(message: &str) -> Vec<String> {
 }
 
 fn format_log_message(message: &str) -> String {
-    if message.contains("PC(노트북)와 연결한 태블릿에 잠금 해제")
-        || message.contains("메세지 창 왼쪽 중간 체크 박스 체크")
+    if message.contains("PC(노트북)와 연결한 태블릿의 잠금 해제")
+        || message.contains("메시지 창 왼쪽 중간 체크 박스 체크")
         || message.contains("Allow(허용)")
     {
         return message.to_string();
@@ -13081,10 +9684,14 @@ fn is_usb_debugging_shell_error(message: &str) -> bool {
         || message.contains("getprop ro.build.version.release")
 }
 
+const FIRST_BOOT_GUIDE_LOG: &str = "[안내] 첫 부팅은 몇 분 걸릴 수 있습니다. Can't load Android system 화면이 나오면 Factory data reset을 선택하고, 재부팅이 반복되면 기기 복구를 실행해주세요.";
+const FLASH_FAILURE_GUIDE_LOG: &str = "[안내] 플래싱이 중간에 멈췄다면 태블릿이 켜지지 않거나 재부팅을 반복할 수 있습니다. 케이블이나 USB 포트를 바꾼 뒤 기기 복구를 실행해주세요.";
 const PRC_ROW_INSTALL_COMPLETE_LOG: &str =
     "[완료] 1번 옵션 PRC/ROW ROM 기록 작업을 완료했습니다.";
 const ROW_KEEP_DATA_COMPLETE_LOG: &str =
-    "[완료] 2번 옵션 ROW(글로벌) 펌웨어 기록 [데이터 유지]을 완료했습니다.";
+    "[완료] 2번 옵션 ROW(글로벌) 펌웨어 기록 [데이터 유지]를 완료했습니다.";
+const ROW_WIPE_COMPLETE_LOG: &str =
+    "[완료] 2번 옵션 ROW(글로벌) 펌웨어 기록 [데이터 초기화]를 완료했습니다.";
 
 fn should_report_interrupted_flow(
     disconnected: bool,
@@ -13107,6 +9714,7 @@ fn is_rom_routine_completion_log(message: &str) -> bool {
     let terminal = message.trim();
     terminal == PRC_ROW_INSTALL_COMPLETE_LOG
         || terminal == ROW_KEEP_DATA_COMPLETE_LOG
+        || terminal == ROW_WIPE_COMPLETE_LOG
         || terminal == "[완료] 1번 옵션 PRC/ROW 펌웨어 설치 작업이 완료되었습니다."
         || terminal == "[완료] 2번 옵션 ROW(글로벌) 펌웨어 업데이트 [데이터 유지] 작업이 완료되었습니다."
         || message.contains("[완료] 기기 복구 [데이터 초기화] 작업이 완료되었습니다.")
@@ -13116,102 +9724,23 @@ fn normalize_log_message(message: &str) -> Option<String> {
     let trimmed = message.trim();
 
     if is_usb_debugging_shell_error(trimmed) {
-        return Some("작업 오류: 개발자 옵션에서 'USB 디버깅'을 활성화로 설정 한 다음 다시 시도해주세요.".to_string());
+        return Some("작업 오류: 개발자 옵션에서 'USB 디버깅'을 활성화로 설정한 다음 다시 시도해주세요.".to_string());
     }
 
     let hide_patterns = [
-        "원본 flash.xml:",
-        "원본 scatter:",
-        "작업 flash.xml:",
-        "작업 scatter.xml:",
         "DA 파일:",
         "SPFlashToolV6.exe:",
         "flash.xml:",
         "SPFlashToolV6 download 실행 시작",
-        "SPFlashToolV6 download 완료",
-        "[ADB] 현재 slot:",
-        "[Reboot] Fastboot reboot 실행",
-        "[ADB] 현재 slot:",
-        "[Reboot] Fastboot reboot 실행",
-        "SPFlashToolV6 경고: Warning:DA SLA Disabled",
-        "SPFlashToolV6 경고: Warning: DA SLA Disabled",
         "DA SLA Disabled",
         "Manifest file do not exists",
         "Manifast file do not exists",
-        "PreLoader 감지 방식:",
-        "SPFlashToolV6 readback 실행 시작",
         "SPFlashToolV6 작업 완료",
-        "[2단계] SPFlashToolV6 proinfo readback 완료",
-        "내장 SPFlashToolV6 도구 폴더:",
-        "SPFlashToolV6 종료 코드:",
-        "포트가 감지되면 SPFlashToolV6 readback을 바로 실행합니다.",
-        "주의: 이 작업은 실제 SPFlashToolV6 download를 실행합니다.",
-        "SPFlashToolV6 예정 명령:",
         "ADB USB 직접 연결 실패",
-        "cann ot find USB devices matching the signature of an ADB device",
-        "오류: ADB 오류: ADB USB 직접 연결 실패",
-        "외부 adb.exe server가 USB를 점유 중일 수 있습니다",
-        "외부 adb server가 감지되어",
     ];
 
-    for pattern in hide_patterns {
-        if trimmed.contains(pattern) {
-            return None;
-        }
-    }
-
-    if trimmed.contains("[Slot] current slot A 강제 단계를 시작합니다.") {
+    if hide_patterns.iter().any(|pattern| trimmed.contains(pattern)) {
         return None;
-    }
-
-    if trimmed.contains("[Slot] ADB bootctl set-active-boot-slot 0 실행") {
-        return Some("[ADB] ADB 명령어로 Slot 설정 중...".to_string());
-    }
-
-    if trimmed.contains("[Slot] ADB bootctl set-active-boot-slot 0 완료") {
-        return Some("[ADB] ADB 명령어로 Slot 설정 완료".to_string());
-    }
-
-    if trimmed.contains("[ADB] adb reboot bootloader 실행") {
-        return Some("[ADB] bootloader 모드 설정".to_string());
-    }
-
-    if trimmed.contains("[Fastboot] Fastboot 기기 재감지 중") {
-        return Some("[Fastboot] 기기 감지 중".to_string());
-    }
-
-    if trimmed.starts_with("PreLoader 포트 감지: 성공") {
-        return Some("[Port] PreLoader 포트 감지 완료".to_string());
-    }
-
-    if trimmed.contains("SPFlashToolV6 proinfo readback 실행") {
-        return Some("proinfo 파티션 추출 중...".to_string());
-    }
-
-    if trimmed.contains("SPFlashToolV6 proinfo readback 완료") {
-        return Some("proinfo 파티션 추출 성공".to_string());
-    }
-
-    if trimmed.contains("SPFlashToolV6 도구 방식: 프로그램 내장 ZIP 자동 추출") {
-        return Some("ROOT 경로에 SPFlashToolV6 저장하는 중...".to_string());
-    }
-
-    if trimmed.contains(
-        "[3단계] 재시작 명령은 readback_config.xml 안의 REBOOT COLD-RESET으로 수행됩니다.",
-    ) {
-        return Some("[3단계] 태블릿 재부팅 중...".to_string());
-    }
-
-    if trimmed == "SPFlashToolV6 download 실행 시작" {
-        return Some("[SPFT] SPFlashToolV6 download 실행 시작".to_string());
-    }
-
-    if trimmed == "DA 모드 진입 시작" {
-        return Some("[SPFT] DA 모드 진입 시작".to_string());
-    }
-
-    if trimmed.starts_with("PreLoader 포트 감지: 성공") {
-        return Some("[Port] PreLoader 포트 감지 완료".to_string());
     }
 
     Some(trimmed.to_string())
@@ -13226,18 +9755,6 @@ fn normalize_rom_label_for_option(value: &str) -> &'static str {
         "ROW"
     } else {
         ""
-    }
-}
-
-fn model_rom_kind_from_suffix(model: &str) -> Option<&'static str> {
-    let normalized = normalize_lenovo_model_for_compare(model);
-
-    if normalized.ends_with("FC") {
-        Some("PRC")
-    } else if normalized.ends_with("FU") {
-        Some("ROW")
-    } else {
-        None
     }
 }
 
@@ -13304,15 +9821,28 @@ fn lpm_clean_display_value(value: &str) -> String {
     }
 }
 
-fn prc_blocks_row_install(device_version: &str, image_version: Option<&str>) -> bool {
-    let Some(dev_tail) = device_version.find("ZUX").map(|i| &device_version[i..]) else {
+fn needs_old_firmware_consent(
+    device_version: &str,
+    image_version: Option<&str>,
+    image_region: RomRegion,
+) -> bool {
+    if !device_version.contains("ZUX") {
+        return false;
+    }
+    let Some(device) = extract_version_numbers(device_version) else { return false; };
+    let Some(mut image) = extract_version_numbers(image_version.unwrap_or_default()) else {
         return false;
     };
-    let img_s = image_version.unwrap_or_default();
-    let img_tail = img_s.find("ZUI").map(|i| &img_s[i..]).unwrap_or(img_s);
-    let Some(dev) = extract_version_numbers(dev_tail) else { return false; };
-    let Some(img) = extract_version_numbers(img_tail) else { return false; };
-    dev >= vec![1, 5, 10, 103] && img <= vec![17, 5, 10, 57]
+
+    device >= vec![1, 5, 10, 103]
+        && if image_region == RomRegion::Prc {
+            if image[0] >= 16 {
+                image[0] -= 16;
+            }
+            image < device
+        } else {
+            image <= vec![17, 5, 10, 57]
+        }
 }
 
 fn firmware_version_is_lower(image_version: Option<&str>, device_version: &str) -> bool {
@@ -13328,30 +9858,15 @@ fn firmware_version_is_lower(image_version: Option<&str>, device_version: &str) 
 }
 
 fn extract_version_numbers(value: &str) -> Option<Vec<u32>> {
-    let mut numbers = Vec::new();
-    let mut current = String::new();
+    let (_, version) = value[value.find("ZU")?..].split_once('_')?;
+    let numbers = version
+        .split(|ch: char| !ch.is_ascii_digit() && ch != '.')
+        .next()?
+        .split('.')
+        .filter_map(|number| number.parse().ok())
+        .collect::<Vec<_>>();
 
-    for ch in value.chars() {
-        if ch.is_ascii_digit() {
-            current.push(ch);
-        } else if !current.is_empty() {
-            if let Ok(number) = current.parse::<u32>() {
-                numbers.push(number);
-            }
-            current.clear();
-        }
-    }
-
-    if !current.is_empty()
-        && let Ok(number) = current.parse::<u32>() {
-            numbers.push(number);
-        }
-
-    if numbers.is_empty() {
-        None
-    } else {
-        Some(numbers)
-    }
+    (!numbers.is_empty()).then_some(numbers)
 }
 
 fn spft_stage_label(stage: &str) -> String {
@@ -13650,11 +10165,16 @@ fn lpm_nav_divider_style(theme: &Theme) -> container::Style {
 async fn check_program_update_worker(
     current_version: String,
 ) -> Result<ProgramUpdateCheckResult, String> {
-    check_program_update_blocking(&current_version)
+    tokio::task::spawn_blocking(move || check_program_update_blocking(&current_version))
+        .await
+        .unwrap_or_else(|err| Err(err.to_string()))
 }
 
 fn check_program_update_blocking(current_version: &str) -> Result<ProgramUpdateCheckResult, String> {
     let mut response = ureq::get(LPMBOX_RELEASES_API_URL)
+        .config()
+        .timeout_global(Some(Duration::from_secs(10)))
+        .build()
         .header("User-Agent", "LPMBox")
         .header("Accept", "application/vnd.github+json")
         .call()
@@ -14059,11 +10579,7 @@ mod lpm_i18n_tests {
                 continue;
             }
 
-            let output = enforce_selected_language_output(
-                language,
-                "ADB 기기 감지 실패: TB375FC",
-                "ADB 기기 감지 실패: TB375FC".to_string(),
-            );
+            let output = lpm_translate_for(language, "ADB 기기 확인 실패: TB375FC".to_string());
             assert!(!contains_hangul(&output));
             assert!(output.contains("TB375FC"));
         }
@@ -14089,9 +10605,8 @@ mod lpm_i18n_tests {
             "[Fastboot] fastboot reboot 1회 실행 중...",
             "[Fastboot] fastboot reboot 1회 실행 완료",
             "[Fastboot] fastboot reboot 1회 실행 실패, PreLoader 감지를 계속합니다.",
-            "[Image] 온라인 차단 펌웨어 규칙을 확인합니다: https://example.invalid/rules.ini",
-            "[Image] 온라인 차단 펌웨어 규칙 확인 완료: 128 bytes",
-            "온라인 차단 펌웨어 규칙 확인 실패: 파일을 찾을 수 없습니다: 차단 펌웨어 규칙 응답이 비어 있습니다.",
+            "온라인 차단 펌웨어 규칙 검사: TB375FC 차단 펌웨어 규칙을 온라인에서 확인하지 못했습니다.",
+            "온라인 차단 펌웨어 규칙 검사: TB375FC ZUI_17.5.10.060_ST 버전은 설치 금지 목록에 포함되어 있지 않습니다.",
         ];
 
         for language in LANGUAGE_OPTIONS {
@@ -14100,9 +10615,8 @@ mod lpm_i18n_tests {
             }
 
             for message in messages {
-                let translated = lpm_translate_v312_runtime_message(language, message)
-                    .expect("v3.1.2 runtime message translation");
-                assert!(!contains_hangul(&translated));
+                let translated = lpm_translate_for(language, message.to_string());
+                assert!(!contains_hangul(&translated), "{language:?}: {translated}");
             }
         }
     }
@@ -14115,22 +10629,21 @@ mod lpm_i18n_tests {
     }
 
     #[test]
-    fn localized_whitespace_cleanup_preserves_explicit_line_breaks() {
-        let output = normalize_localized_whitespace_preserving_lines(
-            "First  line\nSecond   line\nThird line".to_string(),
-        );
-        assert_eq!(output, "First line\nSecond line\nThird line");
-    }
-
-    #[test]
     fn known_runtime_logs_do_not_leave_hangul_in_non_korean_languages() {
         let messages = [
             "[1단계] ADB 기기 감지 및 기기 정보 확인",
             "[Image] image 폴더에 lk_a, lk_b, dtbo_a, dtbo_b 파일을 복사합니다.",
-            "[Image] TB375FC lk, dtbo 파일을 다운로드 합니다.",
+            "[Image] TB375FC lk, dtbo 파일을 다운로드합니다.",
             "[Plan] 작업 scatter XML 재파싱: 성공 / root: root / partition 86개",
             "[Log] PRC ↔ ROW 설치 작업 로그를 C:\\Temp\\log.txt에 저장합니다.",
             "TB375FC ZUI_17.5.10.060_ST 버전은 설치 금지 목록에 포함되어 있습니다.",
+            "필수 partition 상세: proinfo=있음, userdata=없음, lk_ab=있음",
+            "patch plan 미리보기: 일반 설치 [데이터 초기화]: 사용 가능 / actions 61개 / 재설치 [데이터 초기화]: 사용 불가 / actions 61개, 경고 1개 / 국가 코드 재설정 [proinfo only]: 사용 가능 / actions 2개",
+            "patch 적용 미리보기: 일반 설치 [데이터 초기화]: 적용됨 / 변경 65개 / ROW 업데이트 [데이터 유지]: 미적용 / 변경 0개",
+            "patch 결과 재검증 미리보기: 일반 설치 [데이터 초기화]: 통과 / 재설치 [데이터 초기화]: 실패, 오류 2개, 경고 1개",
+            "[ADB] region: PRC(중국 내수롬)",
+            "[SPFT] [backup] DA 설정 (100%)",
+            "SP Flash Tool 오류: scatter에서 유효한 파티션을 찾지 못했습니다. / 재부팅 명령 전송됨 (정상 부팅 미확인)",
         ];
 
         for language in LANGUAGE_OPTIONS {
@@ -14139,12 +10652,91 @@ mod lpm_i18n_tests {
             }
 
             for message in messages {
-                let translated = lpm_translate_known_runtime_log(language, message)
-                    .expect("known runtime log translation");
+                let translated = lpm_translate_for(language, message.to_string());
                 assert!(
                     !contains_hangul(&translated),
                     "{language:?}: {translated}"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn already_localized_text_keeps_its_spacing() {
+        for language in LANGUAGE_OPTIONS {
+            let line = "   1) Connect the cable.  See the Q&A.";
+            assert_eq!(lpm_translate_for(language, line.to_string()), line, "{language:?}");
+        }
+    }
+
+    #[test]
+    fn korean_folder_names_stay_intact_in_all_languages() {
+        let path = "C:\\Users\\홍길동\\내 문서, 롬\\image";
+        for language in LANGUAGE_OPTIONS {
+            let shown = lpm_translate_for(language, format!("image 폴더 선택됨: {path}"));
+            assert!(shown.ends_with(path), "{language:?}: {shown}");
+        }
+    }
+
+    #[test]
+    fn vc_runtime_messages_name_the_architecture_in_all_languages() {
+        for language in LANGUAGE_OPTIONS {
+            for message in [
+                "[Runtime] Microsoft Visual C++ x64 런타임 설치를 시작합니다.",
+                "[Runtime] Microsoft Visual C++ x64 설치 파일을 다운로드합니다.",
+                "[Runtime] Microsoft Visual C++ x64 설치 파일을 실행합니다: C:\\VC_redist.x64.exe",
+                "[Runtime] Microsoft Visual C++ x64 런타임 설치 작업이 완료되었습니다.",
+                "[Runtime] 더 새로운 Microsoft Visual C++ x64 런타임이 이미 설치되어 있어 그 버전을 복구합니다.",
+                "작업 오류: Microsoft Visual C++ 런타임 설치 실패: Microsoft Visual C++ 런타임 설치 완료를 확인하지 못했습니다: x64. Windows를 재시작한 뒤 다시 시도해주세요. 계속 실패하면 Windows 설정의 앱 목록에서 Microsoft Visual C++ 런타임을 제거한 뒤 다시 설치해주세요.",
+            ] {
+                let shown = lpm_translate_for(language, message.to_string());
+                assert!(shown.contains("x64"), "{language:?}: {shown}");
+                assert!(language.is_korean() || !contains_hangul(&shown), "{language:?}: {shown}");
+            }
+        }
+    }
+
+    #[test]
+    fn error_prefixes_do_not_change_the_message_behind_them() {
+        let cause = "boot_a 덤프 임시 파일이 존재하지 않습니다.";
+        for language in LANGUAGE_OPTIONS {
+            let shown = lpm_translate_for(language, cause.to_string());
+            for prefix in [
+                "작업 오류: ", "[오류] ", "[SPFT 오류] ", "[backup] ", "ADB 오류: ", "Fastboot 오류: ",
+                "SP Flash Tool 오류: ", "SPFlashToolV6 오류: ", "플래싱 준비 실패: ", "차단된 펌웨어 버전입니다: ",
+            ] {
+                let whole = lpm_translate_for(language, format!("{prefix}{cause}"));
+                assert!(whole.ends_with(&shown), "{language:?}: {whole}");
+            }
+        }
+    }
+
+    #[test]
+    fn cable_test_messages_keep_every_word_in_all_languages() {
+        let progress = "[케이블] 덤프 전송 중: 479 / 2048 MB (23%)";
+        let low_space = "[케이블] 태블릿 저장 공간이 부족해 케이블 전송 테스트를 건너뜁니다 (남은 공간 512 MB)";
+        let usb_restore = "[USB] 태블릿이 연결되면 작업 전 USB 모드로 되돌립니다: mtp";
+        let failure = "작업 오류: ADB 오류: ADB push 실패 (/sdcard/a.bin): gone\n[케이블 안내] 사용 중인 USB 케이블이 데이터 전송에 적합하지 않습니다. 태블릿 박스에 동봉된 케이블 또는 다이소/쿠팡의 A-to-C 데이터 케이블로 교체 후 재시도해 주세요.";
+        for language in LANGUAGE_OPTIONS {
+            if language.is_korean() {
+                continue;
+            }
+            for message in [FIRST_BOOT_GUIDE_LOG, FLASH_FAILURE_GUIDE_LOG] {
+                assert!(
+                    lpmbox_core::language_catalog::translate_fixed(language.code(), message).is_some(),
+                    "{language:?}: {message}"
+                );
+            }
+            for message in [progress, failure, low_space, usb_restore] {
+                let expected = lpmbox_core::language_catalog::translate_template(
+                    language.code(),
+                    message,
+                    |arg| lpm_translate_for(language, arg.to_string()),
+                )
+                .expect("template translation");
+                let shown = lpm_translate_for(language, message.to_string());
+                assert_eq!(shown, expected, "{language:?}");
+                assert!(!contains_hangul(&shown), "{language:?}: {shown}");
             }
         }
     }
@@ -14202,6 +10794,11 @@ mod spft_presentation_tests {
 #[cfg(test)]
 mod prc_row_install_gate_tests {
     use super::*;
+
+    fn prc_blocks_row_install(device: &str, image: Option<&str>) -> bool {
+        needs_old_firmware_consent(device, image, RomRegion::Row)
+    }
+
     #[test]
     fn prc_up_to_060_allows_all_row_versions() {
         assert!(!prc_blocks_row_install("TB375FC_ZUX_1.5.10.060_ST", Some("ZUI_17.0.04.266_ST")));
@@ -14244,6 +10841,140 @@ mod prc_row_install_gate_tests {
         }
         for allowed in ["ZUI_17.5.10.107_ST","ZUI_17.5.10.084_ST"] {
             assert!(!prc_blocks_row_install(dev, Some(allowed)), "{allowed} 는 통과 대상");
+        }
+    }
+
+    #[test]
+    fn prc_images_are_compared_with_the_installed_prc_version() {
+        for (device, image, blocked) in [
+            ("ZUXOS_1.5.10.321_ST", "ZUXOS_1.5.10.321_ST", false),
+            ("ZUXOS_1.5.10.172_ST", "ZUXOS_1.5.10.321_ST", false),
+            ("ZUXOS_1.5.10.321_ST", "ZUXOS_1.5.10.172_ST", true),
+            ("ZUXOS_1.5.10.103_ST", "ZUI_17.5.10.103_ST", false),
+            ("ZUXOS_1.5.10.103_ST", "ZUI_16.0.20.130_ST", true),
+            ("ZUXOS_1.5.10.060_ST", "ZUI_16.0.20.130_ST", false),
+            ("TB375FC_CN_OPEN_USER_M21.814_A16_ZUXOS_1.5.10.103_260525", "ZUI_17.5.10.103_ST", false),
+        ] {
+            assert_eq!(needs_old_firmware_consent(device, Some(image), RomRegion::Prc), blocked,
+                "{device} / {image}");
+        }
+    }
+
+    fn device(original: &str, installed: &str, version: &str) -> lpmbox_device::DashboardDeviceInfo {
+        lpmbox_device::DashboardDeviceInfo {
+            product_device: "TB373FU".into(),
+            original_rom: original.into(),
+            installed_rom: installed.into(),
+            firmware_version: version.into(),
+            ..Default::default()
+        }
+    }
+
+    fn load_device(app: &mut App, info: lpmbox_device::DashboardDeviceInfo) {
+        let _ = app.update(Message::DashboardLoaded((false, Ok(DashboardSnapshot {
+            info, fastboot_present: false,
+        }))));
+    }
+
+    fn check_image(app: &mut App, version: &str) {
+        app.image_dir = Some("image".into());
+        let firmware = serde_json::from_value(serde_json::json!({
+            "image_dir": "image", "model": "TB373FU", "version": version, "region": "Row",
+            "platform": "MT6897", "flash_xml": null, "scatter_xml": null, "scatter_xml_info": null,
+            "blocked_firmware_check": {"checked": true, "blocked": false, "source": "", "model": "TB373FU",
+                "version": version, "blocked_versions": [], "matched_version": null, "message": ""},
+        })).unwrap();
+        let _ = app.update(Message::FirmwareChecked(Ok(RomFirmwareCheckResult {
+            firmware, mtk_driver_installed: Some(true), mtk_driver_error: None, vc_runtime_missing: vec![],
+        })));
+    }
+
+    #[test]
+    fn a_folder_picked_during_a_task_does_not_change_the_firmware() {
+        let (mut app, _startup) = App::new();
+        check_image(&mut app, "ZUI_17.5.10.107_ST");
+        app.busy = true;
+        let _ = app.update(Message::ImageFolderPicked(Some("other".into())));
+        assert_eq!(app.image_dir.as_deref(), Some(Path::new("image")));
+        assert!(app.busy && app.rom_firmware_info.is_some());
+    }
+
+    #[test]
+    fn country_reset_waits_only_for_the_folder_picked_for_it() {
+        let (mut app, _startup) = App::new();
+        for cancel in [Message::ImageFolderPicked(None), Message::SelectImageFolder] {
+            let _ = app.start_country_reset_flow("KR".into());
+            assert_eq!(app.pending_country_reset.as_deref(), Some("KR"));
+            let _ = app.update(cancel);
+            assert!(app.pending_country_reset.is_none() && app.live_rx.is_none());
+        }
+    }
+
+    #[test]
+    fn clearing_or_trimming_the_log_keeps_the_task_start() {
+        let (mut app, _startup) = App::new();
+        app.log_refresh_suspended = true;
+        for _ in 0..5000 {
+            app.push_log("old");
+        }
+        app.runtime_log_start_index = app.log_lines.len();
+        app.push_log("first");
+        assert_eq!(app.log_lines[app.runtime_log_start_index].message, "first");
+        let _ = app.update(Message::ClearLog);
+        assert_eq!(app.runtime_log_start_index, 0);
+    }
+
+    #[test]
+    fn old_firmware_needs_consent_for_each_image_and_device() {
+        let (mut app, _startup) = App::new();
+        load_device(&mut app, device("PRC", "PRC", "ZUXOS_1.5.10.103_ST"));
+        check_image(&mut app, "ZUI_17.5.10.057_ST");
+        assert!(app.rom_old_firmware_blocked());
+        for start in [Message::StartConvertWipe, Message::StartRowUpdateKeepData, Message::StartReinstallWipe] {
+            let _ = app.update(start);
+            assert!(app.live_rx.is_none() && app.active_log_flow.is_none());
+        }
+
+        let accept = |app: &mut App| {
+            let _ = app.update(Message::RomOldFirmwareConfirm);
+            assert!(app.rom_old_firmware_blocked());
+            let _ = app.update(Message::RomOldFirmwareToggled(true));
+            assert!(app.rom_old_firmware_blocked());
+            let _ = app.update(Message::RomOldFirmwareConfirm);
+            assert!(!app.rom_old_firmware_blocked());
+        };
+        accept(&mut app);
+        load_device(&mut app, device("PRC", "PRC", "ZUXOS_1.5.10.103_ST"));
+        assert!(!app.rom_old_firmware_blocked());
+
+        app.active_nav = NavPage::Rom;
+        app.rom_show_routine_select = true;
+        load_device(&mut app, device("PRC", "PRC", "ZUXOS_1.5.10.123_ST"));
+        assert!(app.rom_old_firmware_blocked() && !app.rom_show_routine_select);
+
+        accept(&mut app);
+        check_image(&mut app, "ZUI_17.0.04.266_ST");
+        assert!(app.rom_old_firmware_blocked());
+        check_image(&mut app, "ZUI_17.5.10.125_ST");
+        assert!(!app.rom_old_firmware_blocked());
+    }
+
+    #[test]
+    fn row_update_wipes_data_only_when_the_switch_is_on() {
+        for (original, image, wipe, locked) in [
+            ("ROW", "ZUI_17.5.10.125_ST", false, false),
+            ("ROW", "ZUI_17.5.10.107_ST", false, false),
+            ("ROW", "ZUI_17.5.10.084_ST", true, false),
+            ("PRC", "ZUI_17.5.10.125_ST", false, false),
+            ("PRC", "ZUI_17.5.10.084_ST", true, true),
+        ] {
+            let (mut app, _startup) = App::new();
+            load_device(&mut app, device(original, "ROW", "ZUI_17.5.10.107_ST"));
+            check_image(&mut app, image);
+            let _ = app.update(Message::RomOpenOptions(RomSlideTarget::Update));
+            assert_eq!(app.rom_option_data_wipe, wipe, "{original} {image}");
+            let _ = app.update(Message::RomToggleDataWipe);
+            assert_eq!(app.rom_option_data_wipe, wipe != !locked, "{original} {image}");
         }
     }
 }
@@ -14374,6 +11105,68 @@ mod lpmbox_ui_port_tests {
         assert!(wizard.contains("lpmbox-partition-history"));
     }
     #[test]
+    fn cable_transfer_line_drives_progress_bar_until_spft_starts() {
+        let (mut app, _startup) = App::new();
+        let line = |done, percent| {
+            ProinfoLiveEvent::Log(internal_spinner_message(
+                "cable_test_progress",
+                &format!("[케이블] 덤프 전송 중: {done} / 2048 MB ({percent}%)"),
+            ))
+        };
+        let logs_before = app.log_lines.len();
+        app.handle_live_event(line(479, 23));
+        assert_eq!(app.latest_spft_progress().map(|(_, percent)| percent), Some(23));
+        app.handle_live_event(line(1299, 63));
+        assert_eq!(app.latest_spft_progress().map(|(_, percent)| percent), Some(63));
+        assert_eq!(app.log_lines.len(), logs_before + 1);
+        app.handle_live_event(ProinfoLiveEvent::Progress(SpftProgress {
+            stage: "lk_a".to_string(),
+            percent: 5,
+        }));
+        assert_eq!(app.latest_spft_progress(), Some(("lk_a".to_string(), 5)));
+    }
+
+    #[test]
+    fn vc_runtime_popup_drops_each_button_once_installed() {
+        let (mut app, _startup) = App::new();
+        app.vc_runtime_missing = vec!["x86", "x64"];
+        app.vc_runtime_popup_open = true;
+        let installed = |arch| {
+            ProinfoLiveEvent::Log(format!(
+                "[Runtime] Microsoft Visual C++ {arch} 런타임 설치 작업이 완료되었습니다."
+            ))
+        };
+        app.handle_live_event(installed("x86"));
+        assert_eq!(app.vc_runtime_missing, ["x64"]);
+        assert!(app.vc_runtime_popup_open);
+        app.handle_live_event(installed("x64"));
+        assert!(app.vc_runtime_missing.is_empty());
+        assert!(!app.vc_runtime_popup_open);
+        app.handle_live_event(ProinfoLiveEvent::Error("STATUS_DLL_NOT_FOUND / 0xC0000135".to_string()));
+        assert_eq!(app.vc_runtime_missing[0], "x86");
+        assert!(app.vc_runtime_popup_open);
+    }
+
+    #[test]
+    fn failed_install_closes_the_popup_but_keeps_the_requirement() {
+        let (mut app, _startup) = App::new();
+        app.vc_runtime_missing = vec!["x86"];
+        app.vc_runtime_popup_open = true;
+        let _ = app.update(Message::CloseVcRuntimePopup);
+        assert!(!app.vc_runtime_popup_open);
+        assert_eq!(app.vc_runtime_missing, ["x86"]);
+        app.vc_runtime_popup_open = true;
+        app.rom_mtk_driver_installed = Some(false);
+        app.handle_live_event(ProinfoLiveEvent::Error("Microsoft Visual C++ 런타임 설치 실패: 1".to_string()));
+        assert!(!app.vc_runtime_popup_open && !app.mtk_driver_popup_closed);
+        assert_eq!(app.vc_runtime_missing, ["x86"]);
+        app.handle_live_event(ProinfoLiveEvent::Error("MTK 드라이버 설치 실패: 1".to_string()));
+        assert!(app.mtk_driver_popup_closed);
+        assert_eq!(app.rom_mtk_driver_installed, Some(false));
+        assert_eq!(app.install_error.as_deref(), Some("MTK 드라이버 설치 실패: 1"));
+    }
+
+    #[test]
     fn unsupported_root_navigation_does_not_run_firmware_workers() {
         let (mut app, _startup) = App::new();
         assert!(!app.busy);
@@ -14411,6 +11204,46 @@ mod lpmbox_ui_port_tests {
         assert!(lpm_firmware_summary_two_columns(822.0, SIDEBAR_RAIL_WIDTH));
         assert!(!lpm_firmware_summary_two_columns(820.0, SIDEBAR_EXPANDED_WIDTH));
         assert!(lpm_firmware_summary_two_columns(1120.0, SIDEBAR_EXPANDED_WIDTH));
+    }
+
+    #[test]
+    fn bundled_font_serves_regular_and_bold_text() {
+        use iced::advanced::graphics::text::{cosmic_text::fontdb, font_system};
+
+        load_lpm_font();
+        let mut fonts = font_system().write().unwrap();
+        let db = fonts.raw().db();
+        for weight in [fontdb::Weight::NORMAL, fontdb::Weight::BOLD] {
+            assert!(db.faces().any(|face| {
+                face.weight == weight
+                    && matches!(face.source, fontdb::Source::Binary(_))
+                    && face.families.iter().any(|(name, _)| name == LPM_FONT_FAMILY)
+            }));
+        }
+    }
+
+    #[test]
+    fn bundled_font_is_not_stretched_or_squeezed() {
+        use iced::advanced::graphics::text::{
+            cosmic_text::{Attrs, Buffer, CacheKeyFlags, Family, Metrics, Shaping, SwashCache},
+            font_system,
+        };
+
+        assert_eq!(iced::widget::text::Shaping::default(), iced::widget::text::Shaping::Advanced);
+        load_lpm_font();
+        let mut fonts = font_system().write().unwrap();
+        let fonts = fonts.raw();
+        let mut buffer = Buffer::new(fonts, Metrics::new(14.0, 18.0));
+        let attrs = Attrs::new().family(Family::Name(LPM_FONT_FAMILY));
+        buffer.set_text(fonts, "대시보드", &attrs, Shaping::Advanced, None);
+        buffer.shape_until_scroll(fonts, false);
+        let mut cache = SwashCache::new();
+        for glyph in buffer.layout_runs().flat_map(|run| run.glyphs) {
+            let mut key = glyph.physical((0.0, 0.0), 1.0).cache_key;
+            let drawn = cache.get_image_uncached(fonts, key).unwrap().placement.height;
+            key.flags |= CacheKeyFlags::DISABLE_HINTING;
+            assert_eq!(drawn, cache.get_image_uncached(fonts, key).unwrap().placement.height);
+        }
     }
 
     #[test]
@@ -14571,11 +11404,12 @@ mod completion_status_regression_tests {
     fn actual_spft_worker_terminal_messages_are_successful() {
         assert!(is_runtime_flow_completion_log(PRC_ROW_INSTALL_COMPLETE_LOG));
         assert!(is_runtime_flow_completion_log(ROW_KEEP_DATA_COMPLETE_LOG));
+        assert!(is_runtime_flow_completion_log(ROW_WIPE_COMPLETE_LOG));
         assert!(is_runtime_flow_completion_log(
             "[완료] 1번 옵션 PRC/ROW ROM 기록 작업을 완료했습니다."
         ));
         assert!(is_runtime_flow_completion_log(
-            "[완료] 2번 옵션 ROW(글로벌) 펌웨어 기록 [데이터 유지]을 완료했습니다."
+            "[완료] 2번 옵션 ROW(글로벌) 펌웨어 기록 [데이터 유지]를 완료했습니다."
         ));
     }
 

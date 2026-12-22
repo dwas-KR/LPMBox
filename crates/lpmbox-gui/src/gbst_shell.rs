@@ -471,7 +471,8 @@ fn shell_setting_row<'a>(
     control: Element<'a, Message>,
 ) -> Element<'a, Message> {
     container(row![
-        column![text(label).size(13), shell_muted(info, 11)]
+        column![text(label).size(13)]
+            .extend((!info.is_empty()).then(|| shell_muted(info, 11).into()))
             .width(Length::Fill).spacing(4),
         control,
     ].spacing(12).align_y(iced::Alignment::Center))
@@ -876,7 +877,7 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
             "차단 필요" => self.catalog("lpm.device.ota.block_required"),
             "차단 완료" => self.catalog("lpm.device.ota.blocked"),
             "사용 중" => self.catalog("lpm.device.ota.in_use"),
-            "사용 하지 않음" => self.catalog("lpm.device.ota.not_in_use"),
+            "사용하지 않음" => self.catalog("lpm.device.ota.not_in_use"),
             "감지됨" => self.catalog("lpm.device.ota.detected"),
             _ => lpm_translate_owned(d.ota_status.clone()),
         };
@@ -951,6 +952,13 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
     }
 
     fn gbst_dashboard_panel(&self) -> Element<'_, Message> {
+        let fits = Self::shell_device_details_two_columns(
+            self.window_size.0, self.gbst_sidebar_width());
+        let (cards_height, page_height) = if fits {
+            (Length::Fill, Length::Fill)
+        } else {
+            (Length::Fixed(270.0), Length::Shrink)
+        };
         let cards = row![
             self.gbst_dashboard_action_card(
                 "ui.dashboard.donate_title","lpm.dashboard.donate_desc",
@@ -961,9 +969,9 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
             self.gbst_dashboard_action_card(
                 "ui.dashboard.youtube_title","ui.dashboard.youtube_desc",
                 "ui.dashboard.go",Message::OpenDeveloperYoutube,true),
-        ].spacing(8).width(Length::Fill).height(Length::Fill);
+        ].spacing(8).width(Length::Fill).height(cards_height);
         let mut content = column![].spacing(12)
-            .height(Length::Fill).width(Length::Fill);
+            .height(page_height).width(Length::Fill);
         if self.external_adb_server_active {
             let warning_label = self.catalog("lpm.adb.title");
             let warning_message = self.catalog("lpm.adb.conflict");
@@ -976,6 +984,7 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
             let action = button(
                 text(action_label).size(12)
                     .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
+                    .center()
             )
             .height(Length::Fixed(42.0))
             .padding([8.0, 16.0])
@@ -1014,8 +1023,13 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
             content = content.push(warning_card);
         }
         content = content.push(self.gbst_device_card());
-        content = content.push(container(cards).width(Length::Fill).height(Length::Fill));
-        container(content).width(Length::Fill).height(Length::Fill).padding(20).into()
+        content = content.push(container(cards).width(Length::Fill).height(cards_height));
+        let page = container(content).width(Length::Fill).height(page_height).padding(20);
+        if fits {
+            page.into()
+        } else {
+            scrollable(page).height(Length::Fill).into()
+        }
     }
 
     fn gbst_footer(&self) -> Element<'_, Message> {
@@ -1051,7 +1065,13 @@ fn shell_device_details_two_columns(window_width: f32, sidebar_width: f32) -> bo
                 let message = self.log_lines.get(*index)?.message.as_str();
                 let (_, percent) = message.rsplit_once(" (")?;
                 let percent = percent.strip_suffix("%)")?.parse::<u8>().ok()?.min(100);
-                Some((*index, key.strip_prefix("spft:")?.to_string(), percent))
+                let stage = match key.as_str() {
+                    "spinner:cable_test_progress" => {
+                        lpm_translate_fixed_or("케이블 덤프 전송", "Cable dump transfer")
+                    }
+                    _ => key.strip_prefix("spft:")?.to_string(),
+                };
+                Some((*index, stage, percent))
             })
             .max_by_key(|(index, _, _)| *index)
             .map(|(_, stage, percent)| (stage, percent))

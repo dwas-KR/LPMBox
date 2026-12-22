@@ -24,7 +24,7 @@ class SpftReadbackPrearmTests(unittest.TestCase):
         for method in ("run_optional_country_proinfo_backup",):
             body = section(method)
             prearm = body.index("PrearmedProinfoReadback::start(")
-            watcher = body.index("PreloaderWatch::start(30)")
+            watcher = body.index("PreloaderWatch::start(45)")
             reboot = body.index("trigger_rom_install_reboot_commands(")
             self.assertLess(prearm, watcher)
             self.assertLess(watcher, reboot)
@@ -79,7 +79,7 @@ class GbstExecutionUiTests(unittest.TestCase):
                           "hi","ka","nl","ar"]
         keys = ["lpm.exec.status.running","lpm.exec.status.completed",
                 "lpm.exec.status.failed","lpm.exec.status.ready",
-                "lpm.exec.milestones","lpm.exec.stage_basis",
+                "lpm.exec.milestones",
                 "lpm.exec.stage_progress","lpm.exec.connection.adb",
                 "lpm.exec.connection.preloader"]
         for language in language_files:

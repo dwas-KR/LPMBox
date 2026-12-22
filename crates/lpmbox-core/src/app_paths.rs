@@ -201,15 +201,11 @@ pub fn mtk_driver_dir() -> PathBuf {
 }
 
 pub fn mtk_driver_zip_path() -> PathBuf {
-    tool_download_dir().join("MTK-Driver-v5.1632.zip")
+    tool_download_dir().join("MediaTek-SP-Driver-v5.2307.zip")
 }
 
-pub fn vc_redist_x86_path() -> PathBuf {
-    tool_download_dir().join("VC_redist.x86.exe")
-}
-
-pub fn vc_redist_x64_path() -> PathBuf {
-    tool_download_dir().join("VC_redist.x64.exe")
+pub fn vc_redist_path(arch: &str) -> PathBuf {
+    tool_download_dir().join(format!("VC_redist.{arch}.exe"))
 }
 
 pub fn log_dir() -> PathBuf {

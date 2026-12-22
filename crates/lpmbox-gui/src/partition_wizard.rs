@@ -139,6 +139,10 @@ fn sanitized_partition_log(line:&str)->Option<String>{
         .to_string();
     if cleaned.is_empty(){None}else{Some(cleaned)}
 }
+fn translated_partition_log(lines:&[String],separator:&str)->String{
+    lines.iter().map(|line|lpm_translate_owned(line.clone()))
+        .collect::<Vec<_>>().join(separator)
+}
 fn add_partition_log(logs:&Arc<Mutex<Vec<String>>>,text:impl Into<String>){
     let incoming=text.into();
     let Some(cleaned)=sanitized_partition_log(&incoming) else{return;};
@@ -177,7 +181,7 @@ fn run_partition_job(
         }
     };
 
-    let watch=lpmbox_device::PreloaderWatch::start(30);
+    let watch=lpmbox_device::PreloaderWatch::start(45);
     if !watch.is_armed(){
         prearmed.cancel();
         return Err("PreLoader 감시 초기화 실패: adb reboot edl 명령을 실행하지 않았습니다.".into());
@@ -194,7 +198,7 @@ fn run_partition_job(
         prearmed.cancel();
         let detail=detected.method.unwrap_or_else(||"활성 PreLoader COM 미발견".into());
         add_partition_log(&log,format!(
-            "[PreLoader] 실기기 PreLoader를 30초 안에 감지하지 못했습니다: {detail}"
+            "[PreLoader] 실기기 PreLoader를 감지하지 못했습니다: {detail}"
         ));
         report_partition_progress(&progress,0.0,"PreLoader 실패 · 안전한 재부팅 시도");
         let sent=lpmbox_device::recover_partition_after_failure(&serial,|message|
@@ -273,7 +277,7 @@ impl App {
             PartitionWizardMsg::ChooseFirmware=>{
                 if self.busy{return Task::none();}
                 if let Some(path)=rfd::FileDialog::new()
-                    .set_title("MediaTek 펌웨어 image 폴더 선택").pick_folder(){
+                    .set_title(lpm_translate_owned("MediaTek 펌웨어 image 폴더 선택".into())).pick_folder(){
                     let resolved=resolve_image_folder_selection(&path);
                     if let Some(w)=self.partition_wizard.as_mut(){
                         match resolved{
@@ -346,8 +350,8 @@ impl App {
                 if self.busy{return Task::none();}
                 let Some(w)=self.partition_wizard.as_mut()else{return Task::none();};
                 if let Some(file)=rfd::FileDialog::new()
-                    .add_filter("Partition image",&["img","bin"])
-                    .set_title("선택 파티션의 플래싱 이미지 선택").pick_file()
+                    .add_filter(lpm_translate_owned("이미지 파일".into()),&["img","bin"])
+                    .set_title(lpm_translate_owned("선택 파티션의 플래싱 이미지 선택".into())).pick_file()
                     && let Some(row)=w.rows.get_mut(index){
                         row.flash_image=Some(file);
                         row.selected=true;
@@ -372,7 +376,7 @@ impl App {
                 let Some(w)=self.partition_wizard.as_ref()else{return Task::none();};
                 if w.count_size().0==0 || w.count_size().0>256{return Task::none();}
                 if let Some(folder)=rfd::FileDialog::new()
-                    .set_title("파티션 덤프 저장 폴더 선택").pick_folder(){
+                    .set_title(lpm_translate_owned("파티션 덤프 저장 폴더 선택".into())).pick_folder(){
                     return self.run_partition_wizard_job(Some(folder));
                 }
             }
@@ -400,14 +404,15 @@ impl App {
             PartitionWizardMsg::SaveLog=>{
                 if let Some(w)=self.partition_wizard.as_ref()
                     && let Some(file)=rfd::FileDialog::new()
-                        .set_title("파티션 작업 내역 저장")
+                        .set_title(lpm_translate_owned("파티션 작업 내역 저장".into()))
                         .set_file_name("LPMBOX_partition_log.txt")
-                        .add_filter("Text",&["txt"]).save_file(){
-                        let _=std::fs::write(file,w.view_lines.join("\r\n"));
+                        .add_filter(lpm_translate_owned("텍스트 파일".into()),&["txt"]).save_file(){
+                        let _=std::fs::write(file,translated_partition_log(&w.view_lines,"\r\n"));
                     }
             }
             PartitionWizardMsg::Done(result)=>{
                 self.busy=false;
+                if let Err(err)=&result{self.require_vc_runtime_if_missing(err);}
                 if let Some(w)=self.partition_wizard.as_mut(){
                     w.running=false;
                     w.result=Some(result.is_ok());
@@ -682,7 +687,7 @@ impl App {
                 .width(Length::Fixed(140.0)),
         ].spacing(12).align_y(iced::Alignment::Center);
         container(iced::widget::column![
-            text_input("파티션 검색", &w.filter)
+            text_input(&lpm_translate_owned("파티션 검색".into()), &w.filter)
                 .on_input(|s|Message::PartitionWizard(PartitionWizardMsg::Filter(s)))
                 .padding(9).size(13),
             container(iced::widget::column![
@@ -760,7 +765,8 @@ impl App {
             ).push(shell_muted(format!("{stage_label} · {progress_percent:.0}%"),12));
         }
         for (index,stage) in stages.iter().enumerate(){
-            timeline=timeline.push(text(format!("{} {}",index+1,stage)).size(13));
+            timeline=timeline.push(text(format!("{} {}",index+1,
+                lpm_translate_owned(stage.to_string()))).size(13));
         }
         let mut log_block=iced::widget::column![
             text("작업 내역").size(16).font(lpm_bold_font()),
@@ -772,7 +778,7 @@ impl App {
         }
         log_block=log_block.push(
             iced::widget::scrollable(
-                text(lines.join("\n")).size(12)
+                raw_iced_text(translated_partition_log(lines,"\n")).size(12)
                     .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
                     .width(Length::Fill)
             )

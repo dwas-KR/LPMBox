@@ -70,6 +70,9 @@ fn block_firmware_rules_for_inspection() -> Option<String> {
 
 fn download_text(url: &str) -> Result<String> {
     let mut response = ureq::get(url)
+        .config()
+        .timeout_global(Some(std::time::Duration::from_secs(5)))
+        .build()
         .header("User-Agent", concat!("LPMBox/", env!("CARGO_PKG_VERSION")))
         .header("Cache-Control", "no-cache")
         .header("Pragma", "no-cache")
@@ -108,7 +111,7 @@ fn validate_block_firmware_rules(text: &str) -> Result<()> {
 
     if !SUPPORTED_MODELS
         .iter()
-        .any(|model| !blocked_versions_for_model(model, trimmed).is_empty())
+        .any(|model| lower.contains(&model.to_ascii_lowercase()))
     {
         return Err(LpmError::FileNotFound(
             "차단 펌웨어 규칙에서 지원 모델 항목을 찾지 못했습니다.".to_string(),
@@ -542,4 +545,21 @@ fn find_any_scatter_source(image_dir: &Path) -> Option<PathBuf> {
         .into_iter()
         .next()
         .or_else(|| x_candidates.into_iter().next())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_block_list_is_valid_but_other_pages_are_not() {
+        assert!(validate_block_firmware_rules(BLOCK_FIRMWARE_BASELINE).is_ok());
+        for text in ["", "404: Not Found", "<!DOCTYPE html><html>TB375FC</html>"] {
+            assert!(validate_block_firmware_rules(text).is_err(), "{text}");
+        }
+        let version = Some("ZUI_17.0.04.266_ST");
+        let rules = Some("TB336FU: ZUI_17.0.04.266");
+        assert!(check_blocked_firmware("TB336FU", version, rules).blocked);
+        assert!(!check_blocked_firmware("TB373FU", version, rules).blocked);
+    }
 }

@@ -255,10 +255,10 @@ impl PrearmedPartitionBatch {
             },Some(thread_cancel.as_ref()),Some(ready_tx),
             if writing { None } else { Some(timeout) })?;
             if !result.success{
-                return Err(LpmError::Spft(format!(
+                return Err(spft_failure(format!(
                     "SPFlashToolV6 파티션 작업 실패: exit={:?}; stderr={}",
                     result.exit_code,result.stderr_tail
-                )));
+                ),result.exit_code));
             }
             let mut finished=Vec::new();
             if writing{

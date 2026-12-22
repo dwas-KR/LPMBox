@@ -1,5 +1,5 @@
 use super::*;
-use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const PRELOADER_REQUIRED_APPEARANCES: u8 = 4;
 const SLOT_CHANGE_RETRIES: usize = 3;
@@ -54,7 +54,10 @@ impl BootArrivalWatch {
             let mut next_adb_probe = start + Duration::from_secs(1);
             let _ = ready_tx.send(());
             while !stopped.load(Ordering::Relaxed) && start.elapsed() < MONITOR_TIMEOUT {
-                let detected = detect_preloader_once().detected;
+                #[cfg(windows)]
+                let detected = preloader_windows::scan_present_mtk_ports().preloader.is_some();
+                #[cfg(not(windows))]
+                let detected = false;
                 if edges.observe(detected) >= PRELOADER_REQUIRED_APPEARANCES {
                     return BootArrival::FourPreloaders;
                 }

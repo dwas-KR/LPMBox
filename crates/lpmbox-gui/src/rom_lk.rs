@@ -26,7 +26,7 @@ pub(super) fn backup_running_lk_if_required(
 
     let prearmed = lpmbox_spft::PrearmedActiveLkReadback::start(image_dir, &part)
         .map_err(|err| format!("LK SPFT 읽기 준비 실패: {err}"))?;
-    let watch = lpmbox_device::PreloaderWatch::start(30);
+    let watch = lpmbox_device::PreloaderWatch::start(45);
     if !watch.is_armed() {
         prearmed.cancel();
         return Err("LK 리드백 PreLoader 감시 초기화 실패. 재부팅을 실행하지 않았습니다.".into());

@@ -9,7 +9,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "4.1.5"
+version = "4.2.0"
 edition = "2024"
 license = "GPL-3.0-only"
 
@@ -34,7 +34,7 @@ nusb = "0.2"
 pollster = "1"
 
 image = { version = "0.25", default-features = false, features = ["png"] }
-iced = { version = "0.14", features = ["tokio", "svg", "image", "advanced"] }
+iced = { version = "0.14", features = ["tokio", "svg", "image", "advanced", "advanced-shaping"] }
 tokio = { version = "1", features = ["rt", "macros", "time"] }
 
 rfd = "0.18"

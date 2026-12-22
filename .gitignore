@@ -14,7 +14,6 @@ __pycache__/
 /dist/
 /list.txt
 
-# Local configuration, credentials, and generated developer artifacts
 .env
 .env.*
 !.env.example

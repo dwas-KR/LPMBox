@@ -14,7 +14,7 @@ fn redirected(meta: &fs::Metadata) -> bool { meta.file_type().is_symlink() }
 pub fn clean_transient_downloads(root: &Path) -> io::Result<CleanupReport> {
     if root.file_name().is_none_or(|n| n != "download") ||
         root.parent().and_then(|p| p.file_name()).is_none_or(|n| n != "tools") {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput,"Not LPMBox tools/download"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput,"LPMBox 폴더가 아니어서 정리하지 않았습니다."));
     }
     let info = match fs::symlink_metadata(root) {
         Ok(info) => info,
@@ -24,7 +24,7 @@ pub fn clean_transient_downloads(root: &Path) -> io::Result<CleanupReport> {
         Err(err) => return Err(err),
     };
     if !info.is_dir() || redirected(&info) {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied,"Refusing redirected cache root"));
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied,"다른 위치로 연결된 폴더가 있어 정리하지 않았습니다."));
     }
     let mut result=CleanupReport::default();
     for item in fs::read_dir(root)? {

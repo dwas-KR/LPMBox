@@ -119,6 +119,7 @@ where F:FnMut(String){
             String::from_utf8_lossy(&result.stderr)
         )));
     }
+    let _=kill_adb_server_direct();
     on_log("[ADB] reboot edl 명령 전송 완료. 실제 MediaTek PreLoader 진입은 별도 확인합니다.".into());
     Ok(())
 }

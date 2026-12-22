@@ -75,7 +75,7 @@ pub fn decrypt_scatter_x(path: &Path) -> Result<Vec<u8>> {
 
     if signature != expected {
         return Err(LpmError::ScatterDecryptFailed(
-            "invalid signature".to_string(),
+            "서명이 올바르지 않습니다.".to_string(),
         ));
     }
 
@@ -96,7 +96,7 @@ pub fn decrypt_scatter_x(path: &Path) -> Result<Vec<u8>> {
     let actual_hash_slice: &[u8] = actual_hash.as_ref();
 
     if actual_hash_slice != digest {
-        return Err(LpmError::ScatterDecryptFailed("hash mismatch".to_string()));
+        return Err(LpmError::ScatterDecryptFailed("해시가 일치하지 않습니다.".to_string()));
     }
 
     Ok(payload.to_vec())

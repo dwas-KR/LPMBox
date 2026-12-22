@@ -54,7 +54,7 @@ where F: FnMut(String){
         && !matches!(mode,InstallMode::CountryReset)
         && let Err(err)=crate::lk_input_audit::log_prc321_audit(image_dir,on_log){
             on_log(format!(
-                "[LK 출처 참고] TB335FC PRC321 원본 LK 진단: {err}.                  출처 진단은 공통 LK 적용을 제한하지 않습니다."
+                "[LK 출처 참고] TB335FC PRC321 원본 LK 진단: {err}. 출처 진단은 공통 LK 적용을 제한하지 않습니다."
             ));
         }
     if model.eq_ignore_ascii_case("TB361FU")
@@ -477,7 +477,7 @@ where
 
     let requires_current_slot_stage = matches!(
         mode,
-        InstallMode::ConvertWipe | InstallMode::RowUpdateKeepData
+        InstallMode::ConvertWipe | InstallMode::RowUpdateKeepData | InstallMode::RowUpdateWipe
     );
 
     let requires_device_stage = !matches!(mode, InstallMode::ReinstallWipe);
@@ -652,7 +652,7 @@ where
     }
 
     on_log(format!(
-        "[Image] {package_name} lk, dtbo 파일을 다운로드 합니다."
+        "[Image] {package_name} lk, dtbo 파일을 다운로드합니다."
     ));
 
     download_binary_file(url, &zip_path)?;
@@ -735,7 +735,7 @@ fn resolve_flash_xml(image_dir: &Path) -> Result<PathBuf> {
     }
 
     Err(LpmError::FileNotFound(format!(
-        "{} 또는 {}",
+        "{} / {}",
         image_dir.join("download_agent").join("flash.xml").display(),
         image_dir.join("flash.xml").display()
     )))
@@ -756,7 +756,7 @@ fn resolve_da_path(image_dir: &Path) -> Result<PathBuf> {
     }
 
     Err(LpmError::FileNotFound(format!(
-        "{} 또는 {}",
+        "{} / {}",
         image_dir.join("download_agent").join("DA_BR.bin").display(),
         image_dir.join("DA_BR.bin").display()
     )))
@@ -850,7 +850,7 @@ fn resolve_scatter_referenced_by_flash_xml(
     }
 
     Err(LpmError::FileNotFound(format!(
-        "{} 또는 {}",
+        "{} / {}",
         image_dir
             .join(format!("{expected_platform}_Android_scatter.xml"))
             .display(),
@@ -1010,7 +1010,7 @@ fn extract_tag_text_case_insensitive(text: &str, tag: &str) -> Option<String> {
 
 fn install_mode_to_patch_mode(mode: InstallMode) -> PatchPlanMode {
     match mode {
-        InstallMode::ConvertWipe => PatchPlanMode::ConvertWipe,
+        InstallMode::ConvertWipe | InstallMode::RowUpdateWipe => PatchPlanMode::ConvertWipe,
         InstallMode::RowUpdateKeepData => PatchPlanMode::RowUpdateKeepData,
         InstallMode::ReinstallWipe => PatchPlanMode::ReinstallWipe,
         InstallMode::CountryReset => PatchPlanMode::CountryReset,
@@ -1021,6 +1021,7 @@ fn install_mode_title(mode: InstallMode) -> &'static str {
     match mode {
         InstallMode::ConvertWipe => "설치 [데이터 초기화]",
         InstallMode::RowUpdateKeepData => "ROW 업데이트 [데이터 유지]",
+        InstallMode::RowUpdateWipe => "ROW 업데이트 [데이터 초기화]",
         InstallMode::ReinstallWipe => "기기 복구 [데이터 초기화]",
         InstallMode::CountryReset => "국가 코드 재설정",
     }
@@ -1561,6 +1562,10 @@ fn extract_zip_file_to_dir(zip_path: &Path, target_dir: &Path) -> Result<()> {
 
 fn download_binary_file(url: &str, out_path: &Path) -> Result<()> {
     let response = ureq::get(url)
+        .config()
+        .timeout_connect(Some(std::time::Duration::from_secs(20)))
+        .timeout_per_read(Some(std::time::Duration::from_secs(30)))
+        .build()
         .header("User-Agent", "Mozilla/5.0")
         .call()
         .map_err(|err| {

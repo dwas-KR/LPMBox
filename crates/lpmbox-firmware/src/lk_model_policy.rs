@@ -110,7 +110,7 @@ where F: FnMut(String) {
         }
         LkRequirement::Mt6835NoBinaryPatch => {
             on_log(format!(
-                "[LK 정책] {} {}: MT6835 계열은 별도 LK 바이너리 패치 단계를 생략합니다.                  기존 펌웨어 준비, LK/DTBO 파일 배치 및 서명 검사는 그대로 진행합니다.                  이 설정이 실기기 부팅 호환성을 증명하는 것은 아닙니다.",
+                "[LK 정책] {} {}: MT6835 계열은 별도 LK 바이너리 패치 단계를 생략합니다. 기존 펌웨어 준비, LK/DTBO 파일 배치 및 서명 검사는 그대로 진행합니다. 이 설정이 실기기 부팅 호환성을 증명하는 것은 아닙니다.",
                 model,version.unwrap_or("UNKNOWN")
             ));
             Ok(())
@@ -147,7 +147,7 @@ where F: FnMut(String) {
             on_log(format!("[LK 정책] {} {}: LK 패치가 필요하지만 대상 버전의 서명 검증된 패치가 없습니다.",
                 model,version.unwrap_or("UNKNOWN")));
             if model.eq_ignore_ascii_case("TB365FC"){
-                on_log("[LK 연구] TB365FC PRC122 원본과 TB361FU ROW375의 첫 cert1 해시는 일치합니다.                     PRC122 연구 후보 생성은 lpmbox_lk_research.exe에서 지원하지만,                     PRC 1.1.10.122 초과 실펌웨어 및 SPFT 인증 성공 근거가 없어                     이를 자동 LK_A 플래싱에 사용하지 않습니다.".into());
+                on_log("[LK 연구] TB365FC PRC122 원본과 TB361FU ROW375의 첫 cert1 해시는 일치합니다. PRC122 연구 후보 생성은 lpmbox_lk_research.exe에서 지원하지만, PRC 1.1.10.122 초과 실펌웨어 및 SPFT 인증 성공 근거가 없어 이를 자동 LK_A 플래싱에 사용하지 않습니다.".into());
             }
             Err(LpmError::InvalidFirmwareFolder(format!(
                 "{} {}: 사용할 수 있는 서명/부팅 검증된 LK 패치 파일이 없어 플래싱을 중단했습니다.",

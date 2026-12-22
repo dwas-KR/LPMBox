@@ -161,7 +161,7 @@ fn patch_prc_103_compatible_layout(stock: &[u8]) -> Result<Vec<u8>> {
         || stock[E2+995..E2+1008].iter().any(|byte| *byte != 0)
     {
         return Err(invalid(
-            "미확인 PRC LK에 PRC 103의 RSA-4096/cert2 레이아웃을 확인할 수 없어              안전하지 않은 바이트 패치를 거부합니다."
+            "미확인 PRC LK에 PRC 103의 RSA-4096/cert2 레이아웃을 확인할 수 없어 안전하지 않은 바이트 패치를 거부합니다."
         ));
     }
 
@@ -378,7 +378,7 @@ where F: FnMut(String) {
         &image_dir.join(LPMBOX_PATCHED_LK_FILENAME),&patched,&output_sha
     )?;
     on_log(format!(
-        "[LK] PRC {} LK 패치 결과 준비 완료: SHA-256={} / 공식 참조 출력 검증={} /          순정 lk.img·dtbo.img·원본 scatter.xml은 변경하지 않음.",
+        "[LK] PRC {} LK 패치 결과 준비 완료: SHA-256={} / 공식 참조 출력 검증={} / 순정 lk.img·dtbo.img·원본 scatter.xml은 변경하지 않음.",
         version.unwrap_or("UNKNOWN"),output_sha,verified_reference
     ));
     Ok(true)

@@ -31,6 +31,44 @@ fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+pub fn spft_exit_code_hint(code: Option<i32>) -> Option<&'static str> {
+    match code {
+        Some(-1073741515) => Some(
+            "추정 원인: SPFlashToolV6 실행 환경 DLL 로드 실패 (STATUS_DLL_NOT_FOUND / 0xC0000135). [조치] Microsoft Visual C++ 재배포 패키지 2015-2026 x86 설치 — https://aka.ms/vc14/vc_redist.x86.exe"
+        ),
+        Some(-1073741502) => Some(
+            "추정 원인: SPFlashToolV6 DLL 초기화 실패 (STATUS_DLL_INIT_FAILED / 0xC0000142). [조치] VC++ 재배포 패키지 재설치 + Windows 재부팅"
+        ),
+        Some(-1073741819) => Some(
+            "추정 원인: SPFlashToolV6 Access Violation (STATUS_ACCESS_VIOLATION / 0xC0000005). [조치] (1) USB 포트 교체 (2) MTK 드라이버 재설치 (3) LPMBox 재실행"
+        ),
+        Some(-1073740771) => Some(
+            "추정 원인: SPFlashToolV6 처리되지 않은 예외 (0xC000041D). [조치] VC++ 런타임 손상 가능 — 재설치 후 재시도"
+        ),
+        Some(-1073741510) => Some(
+            "SPFlashToolV6가 사용자/시스템에 의해 중단됨 (0xC000013A). [조치] 안티바이러스/USB 모니터링 소프트웨어가 차단했는지 확인 후 재시도"
+        ),
+        Some(1) | Some(2) => Some(
+            "SPFlashToolV6 내부 오류 (일반 실패 코드). [조치] SPFT 로그 폴더의 brom/da 로그 확인 — USB 안정성 또는 DA 파일 매칭 문제일 가능성"
+        ),
+        _ => None,
+    }
+}
+
+pub fn spft_error_needs_vc_runtime(error: &str) -> bool {
+    ["0xC0000135", "0xC0000142", "0xC000041D"]
+        .iter()
+        .any(|status| error.contains(status))
+}
+
+fn spft_failure(mut message: String, exit_code: Option<i32>) -> LpmError {
+    if let Some(hint) = spft_exit_code_hint(exit_code) {
+        message.push('\n');
+        message.push_str(hint);
+    }
+    LpmError::Spft(message)
+}
+
 fn ascii_readback_workspace() -> Result<PathBuf> {
     let process_dir = format!("process_{}", std::process::id());
     let project = app_paths::runtime_root();
@@ -139,7 +177,7 @@ pub fn prepare_proinfo_readback(selected_path: &Path) -> Result<ProinfoReadbackP
 
     let flash_xml = find_flash_xml(&image_dir).ok_or_else(|| {
         LpmError::FileNotFound(format!(
-            "{} 또는 {}",
+            "{} / {}",
             image_dir.join("download_agent").join("flash.xml").display(),
             image_dir.join("flash.xml").display()
         ))
@@ -330,7 +368,20 @@ where F: FnMut(ProinfoLiveEvent),
         proinfo_size,
     };
     if !output.success {
-        let diagnostic = format!(
+        let combined_tail = format!(
+            "{} {}",
+            result.stdout_tail.to_ascii_lowercase(),
+            result.stderr_tail.to_ascii_lowercase(),
+        );
+        let driver_hint = if combined_tail.contains("create com file failed")
+            || combined_tail.contains("connect brom failed")
+            || combined_tail.contains("conn_brom")
+        {
+            Some("추정 원인: MTK VCOM 드라이버 비정상 또는 COM 포트 점유. [조치] (1) 태블릿 USB 분리 후 다른 포트에 연결 (2) 장치 관리자 → 'MediaTek USB Port' 가 노란색/오류 상태라면 MTK 드라이버 재설치 (3) 안티바이러스/USB 모니터링 소프트웨어 일시 종료 후 재시도")
+        } else {
+            None
+        };
+        let mut diagnostic = format!(
             "SPFlashToolV6 readback 실패 / exit_code={:?} / elapsed={}ms / stdout={} / stderr={} / SPFT 로그 폴더={}",
             result.exit_code,
             begin.elapsed().as_millis(),
@@ -339,7 +390,11 @@ where F: FnMut(ProinfoLiveEvent),
             result.plan.log_dir.display(),
         );
         on_event(ProinfoLiveEvent::Log(format!("[SPFT] {diagnostic}")));
-        return Err(LpmError::Spft(diagnostic));
+        if let Some(hint) = driver_hint {
+            diagnostic.push('\n');
+            diagnostic.push_str(hint);
+        }
+        return Err(spft_failure(diagnostic, result.exit_code));
     }
     if !produced || !result.proinfo_exists || result.proinfo_size == 0 {
         return Err(LpmError::Spft(format!(
@@ -401,10 +456,13 @@ where
     let output = run_spflashtoolv6_streaming(command, &mut on_event, None, None, None)?;
 
     if !output.success {
-        return Err(LpmError::Spft(format!(
-            "SPFlashToolV6 download 실패 / exit_code={:?} / stderr={}",
-            output.exit_code, output.stderr_tail
-        )));
+        return Err(spft_failure(
+            format!(
+                "SPFlashToolV6 download 실패 / exit_code={:?} / stderr={}",
+                output.exit_code, output.stderr_tail
+            ),
+            output.exit_code,
+        ));
     }
 
     Ok(())
@@ -815,8 +873,8 @@ fn ensure_embedded_spflashtoolv6_tool() -> Result<PathBuf> {
 
     fs::create_dir_all(&tool_dir)?;
 
-    let zip_result = download_official_spflashtoolv6_zip()
-        .or_else(|_download_err| cached_official_spflashtoolv6_zip());
+    let zip_result = cached_official_spflashtoolv6_zip()
+        .or_else(|_cache_err| download_official_spflashtoolv6_zip());
 
     match zip_result {
         Ok(zip_path) => {
@@ -858,6 +916,10 @@ fn download_official_spflashtoolv6_zip() -> Result<PathBuf> {
     }
 
     let response = ureq::get(SPFT_OFFICIAL_ZIP_URL)
+        .config()
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .build()
         .header("User-Agent", "Mozilla/5.0")
         .call()
         .map_err(|err| LpmError::Spft(format!("공식 SPFlashToolV6 다운로드 실패: {err}")))?;
@@ -897,17 +959,10 @@ fn download_official_spflashtoolv6_zip() -> Result<PathBuf> {
 fn cached_official_spflashtoolv6_zip() -> Result<PathBuf> {
     let zip_path = app_paths::spflashtoolv6_zip_path();
 
-    if !zip_path.is_file() {
-        return Err(LpmError::FileNotFound(zip_path.display().to_string()));
-    }
-
-    let size = fs::metadata(&zip_path)?.len();
-
-    if size == 0 {
-        return Err(LpmError::Spft(format!(
-            "SPFlashToolV6 ZIP 파일 크기가 0입니다: {}",
-            zip_path.display()
-        )));
+    if sha256_hex(&fs::read(&zip_path)?) != SPFT_OFFICIAL_ZIP_SHA256 {
+        return Err(LpmError::Spft(
+            "공식 SPFlashToolV6 ZIP 무결성 검증 실패: SHA-256 불일치".to_string(),
+        ));
     }
 
     Ok(zip_path)
@@ -1230,3 +1285,63 @@ mod partition_tools;
 pub use partition_tools::{prepare_partition_dump, start_partition_dump, execute_partition_flash_streaming};
 mod partition_batch;
 pub use partition_batch::{ScatterPartition, PartitionSelection, PrearmedPartitionBatch, scan_firmware_partition_table};
+
+#[cfg(test)]
+mod exit_code_hint_tests {
+    use super::spft_exit_code_hint;
+
+    #[test]
+    fn dll_not_found_covered() {
+        let hint = spft_exit_code_hint(Some(-1073741515)).expect("DLL_NOT_FOUND hint");
+        assert!(hint.contains("STATUS_DLL_NOT_FOUND"));
+        assert!(hint.contains("vc_redist.x86.exe"));
+        assert!(super::spft_error_needs_vc_runtime(hint));
+    }
+
+    #[test]
+    fn dll_init_failed_covered() {
+        let hint = spft_exit_code_hint(Some(-1073741502)).expect("DLL_INIT_FAILED hint");
+        assert!(hint.contains("STATUS_DLL_INIT_FAILED"));
+    }
+
+    #[test]
+    fn access_violation_covered() {
+        let hint = spft_exit_code_hint(Some(-1073741819)).expect("ACCESS_VIOLATION hint");
+        assert!(hint.contains("STATUS_ACCESS_VIOLATION"));
+        assert!(hint.contains("USB"));
+    }
+
+    #[test]
+    fn unhandled_exception_covered() {
+        assert!(spft_exit_code_hint(Some(-1073740771)).is_some());
+    }
+
+    #[test]
+    fn user_termination_covered() {
+        let hint = spft_exit_code_hint(Some(-1073741510)).expect("CTRL_C_EXIT hint");
+        assert!(hint.contains("안티바이러스"));
+    }
+
+    #[test]
+    fn generic_failure_codes_covered() {
+        assert!(spft_exit_code_hint(Some(1)).is_some());
+        assert!(spft_exit_code_hint(Some(2)).is_some());
+    }
+
+    #[test]
+    fn success_and_unknown_return_none() {
+        assert!(spft_exit_code_hint(Some(0)).is_none());
+        assert!(spft_exit_code_hint(Some(42)).is_none());
+        assert!(spft_exit_code_hint(None).is_none());
+    }
+
+    #[test]
+    fn failure_keeps_the_message_and_adds_the_hint() {
+        let failure = super::spft_failure("SPFlashToolV6 download 실패".into(), Some(-1073741515));
+        let text = failure.to_string();
+        assert!(text.contains("SPFlashToolV6 download 실패\n"));
+        assert!(super::spft_error_needs_vc_runtime(&text));
+        let plain = super::spft_failure("SPFlashToolV6 download 실패".into(), Some(42)).to_string();
+        assert!(!plain.contains('\n') && !super::spft_error_needs_vc_runtime(&plain));
+    }
+}
